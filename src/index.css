@@ -535,6 +535,7 @@ svg.neck {
 .drum-grid {
   --drum-label: 90px;
   --drum-cell: 22px;
+  --beat-gap: 2px;
   display: grid;
   gap: 4px;
   min-width: 520px;
@@ -560,10 +561,6 @@ svg.neck {
 
 .drum-cell.odd-beat {
   background: var(--mantine-color-gray-0);
-}
-
-.drum-cell.beat-start:not(:nth-child(2)) {
-  margin-left: 6px;
 }
 
 .drum-cell:hover {
@@ -854,13 +851,10 @@ body {
 
   .drum-grid {
     --drum-label: 58px;
+    --beat-gap: 0px;
     --drum-cell: 0px;
     gap: 2px;
     min-width: 0;
-  }
-
-  .drum-cell.beat-start:not(:nth-child(2)) {
-    margin-left: 3px;
   }
 
   .drum-label {

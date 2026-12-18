@@ -32,6 +32,8 @@ const HIT_STATES: Record<Hit, { name: string; className: string }> = {
 export function DrumsSection(props: Props) {
   const steps = props.rows.kick.length
   const perBeat = steps / 4
+  const beatColumns = `repeat(${perBeat}, minmax(var(--drum-cell), 1fr))`
+  const columns = `var(--drum-label) ${Array.from({ length: 4 }, () => beatColumns).join(' var(--beat-gap) ')}`
   const [step, setStep] = useState<number | null>(null)
 
   useEffect(() => {
@@ -97,13 +99,10 @@ export function DrumsSection(props: Props) {
         )}
       </Group>
       <div className="neck-scroll">
-        <div
-          className="drum-grid"
-          style={{ gridTemplateColumns: `var(--drum-label) repeat(${steps}, minmax(var(--drum-cell), 1fr))` }}
-        >
-          {DRUM_VOICES.map((voice) => (
+        <div className="drum-grid" style={{ gridTemplateColumns: columns }}>
+          {DRUM_VOICES.map((voice, row) => (
             <div key={voice} className="drum-row">
-              <Text fz="xs" fw={600} c="dimmed" className="drum-label">
+              <Text fz="xs" fw={600} c="dimmed" className="drum-label" style={{ gridRow: row + 1, gridColumn: 1 }}>
                 {VOICE_LABELS[voice]}
               </Text>
               {props.rows[voice].map((hit, k) => (
@@ -113,11 +112,11 @@ export function DrumsSection(props: Props) {
                   className={[
                     'drum-cell',
                     HIT_STATES[hit].className,
-                    k % perBeat === 0 ? 'beat-start' : '',
                     Math.floor(k / perBeat) % 2 === 1 ? 'odd-beat' : '',
                     current === k ? 'current' : '',
                     `voice-${voice}`,
                   ].join(' ')}
+                  style={{ gridRow: row + 1, gridColumn: 2 + k + Math.floor(k / perBeat) }}
                   onClick={() => props.onToggle(voice, k)}
                 />
               ))}

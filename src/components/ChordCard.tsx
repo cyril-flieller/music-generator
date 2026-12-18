@@ -33,6 +33,8 @@ export type View = 'piano' | 'guitar' | 'both'
 const PIANO_HEIGHT = 76
 
 interface Props {
+  index: number
+  lifted?: boolean
   chord: Chord
   slot: Slot
   scale: SpelledNote[]
@@ -115,7 +117,8 @@ export function ChordCard(props: Props) {
       radius="lg"
       padding="md"
       shadow={props.playing ? 'md' : 'xs'}
-      className={`chord-card ${props.playing ? 'playing' : ''} ${slot.locked ? 'locked' : ''} ${props.dragOver ? 'drag-over' : ''}`}
+      className={`chord-card ${props.playing ? 'playing' : ''} ${slot.locked ? 'locked' : ''} ${props.dragOver ? 'drag-over' : ''} ${props.lifted ? 'lifted' : ''}`}
+      data-reorder-index={props.index}
       draggable
       {...props.drag}
     >

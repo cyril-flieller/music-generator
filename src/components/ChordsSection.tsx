@@ -8,6 +8,7 @@ import { RANDOM, type Progression } from '../theory/progression'
 import { getMode } from '../theory/scales'
 import { TUNINGS, type GuitarShape } from '../voicing/guitar'
 import { ChordCard, type View } from './ChordCard'
+import { useTouchReorder } from '../hooks/useTouchReorder'
 import { ChordTab } from './ChordTab'
 import { namedOptions } from './selectData'
 import { Section } from './Section'
@@ -57,6 +58,8 @@ export function ChordsSection(p: Props) {
   const isRandom = progression.source === RANDOM
   const dragFrom = useRef<number | null>(null)
   const [dragOver, setDragOver] = useState<number | null>(null)
+  const grid = useRef<HTMLDivElement>(null)
+  const touch = useTouchReorder(grid, p.onSwap)
 
   return (
     <Section
@@ -114,10 +117,11 @@ export function ChordsSection(p: Props) {
         />
       </Box>
 
-      <SimpleGrid cols={GRID_COLS} spacing={GRID_GAP}>
+      <SimpleGrid cols={GRID_COLS} spacing={GRID_GAP} ref={grid}>
         {chords.map((chord, i) => (
           <ChordCard
             key={i}
+            index={i}
             chord={chord}
             slot={progression.slots[i]}
             scale={p.scale}
@@ -130,7 +134,8 @@ export function ChordsSection(p: Props) {
             shapeCount={p.shapeCounts[i]}
             onShape={(dir) => p.onShape(i, dir)}
             playing={p.playing === i}
-            dragOver={dragOver === i}
+            dragOver={dragOver === i || (touch.dragging !== null && touch.over === i && touch.over !== touch.dragging)}
+            lifted={touch.dragging === i}
             rerollHint={isRandom ? 'Reroll with any chord of the scale' : 'Reroll with a chord of the same function'}
             onPlay={() => p.onPlayChord(i)}
             onToggleLock={() => p.onToggleLock(i)}

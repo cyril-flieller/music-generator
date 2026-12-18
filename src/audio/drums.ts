@@ -101,7 +101,7 @@ function noiseBuffer(ctx: AudioContext) {
 }
 
 export function playDrum(voice: DrumVoice, kitId: string, delay = 0, velocity = 1) {
-  const { ctx, master } = context()
+  const { ctx, master } = context('drums')
   const kit = DRUM_KITS[kitId] ?? DRUM_KITS.acoustic
   const t = startTime(delay)
   const out = ctx.createGain()

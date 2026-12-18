@@ -1,7 +1,8 @@
 import { Button, Group, SegmentedControl, Select, Stack, Text } from '@mantine/core'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState, type RefObject } from 'react'
 import { IconPlayerPlayFilled, IconPlayerStopFilled } from '@tabler/icons-react'
-import { MELODY_SOUNDS, playMelody, stopAll } from '../audio'
+import { MELODY_SOUNDS } from '../audio'
+import type { ImprovLayer, ImprovNote } from '../hooks/usePlayback'
 import { buildChord, roleOfPc, toneOfPc, type Chord } from '../theory/chords'
 import { pcMarks } from '../theory/marks'
 import {
@@ -29,27 +30,26 @@ interface Props {
   scale: SpelledNote[]
   view: View
   playing: number | null
-  bpm: number
   tuning: number[]
-  onStart: () => void
+  active: boolean
+  sounding: ImprovNote | null
+  layerRef: RefObject<ImprovLayer | null>
+  onToggle: (on: boolean) => void
 }
 
-interface PlayEvent {
-  midi: number
-  cell?: string
-}
-
-export function ImprovSection({ chords, scale, view, playing, bpm, tuning, onStart }: Props) {
+export function ImprovSection({
+  chords,
+  scale,
+  view,
+  playing,
+  tuning,
+  active,
+  sounding: note,
+  layerRef,
+  onToggle,
+}: Props) {
   const [sound, setSound] = useState('lead')
-  const [localSounding, setSounding] = useState<PlayEvent | null>(null)
-  const timers = useRef<number[]>([])
-  const sounding = playing === null ? localSounding : null
-  const stopLocal = () => {
-    timers.current.forEach(clearTimeout)
-    timers.current = []
-    setSounding(null)
-  }
-  useEffect(() => stopLocal, [])
+  const sounding = active ? note : null
 
   const [selected, setSelected] = useState(0)
   const [penta, setPenta] = useState(false)
@@ -65,7 +65,16 @@ export function ImprovSection({ chords, scale, view, playing, bpm, tuning, onSta
   const pcs = new Set(tones.map((t) => t.pc))
   const allPositions = positions(pcs, positionAnchors(scale, buildChord(scale, 0)), tuning)
   const pos = allPositions[Math.min(position, allPositions.length - 1)]
-  const triad = buildChord(scale, chord.degree, 'triad')
+  const triadOf = (i: number) => {
+    const t = buildChord(scale, chords[Math.min(i, chords.length - 1)].degree, 'triad')
+    const found = triadShapes(
+      t.tones.map((x) => x.pc),
+      STRING_SETS[stringSet],
+      tuning,
+    ).sort((a, b) => a.frets[0] - b.frets[0])
+    return { triad: t, shapes: found }
+  }
+  const { triad, shapes } = triadOf(index)
 
   const noteMark = (string: number, fret: number, c: Chord | null): NeckMark | null => {
     const midi = tuning[string] + fret
@@ -76,11 +85,6 @@ export function ImprovSection({ chords, scale, view, playing, bpm, tuning, onSta
     return null
   }
 
-  const shapes = triadShapes(
-    triad.tones.map((t) => t.pc),
-    STRING_SETS[stringSet],
-    tuning,
-  ).sort((a, b) => a.frets[0] - b.frets[0])
   const cells = tuning.flatMap((_, s) => Array.from({ length: NECK_FRETS + 1 }, (_, f) => [s, f]))
   let marks: NeckMark[] = []
   let lines: { points: { string: number; fret: number }[] }[] = []
@@ -113,12 +117,13 @@ export function ImprovSection({ chords, scale, view, playing, bpm, tuning, onSta
     return tuning[st] + f
   }
 
-  const sequence = (): PlayEvent[] => {
-    const upDown = (events: PlayEvent[]) => [...events, ...events.slice(0, -1).reverse()]
+  const sequence = (i: number): ImprovNote[] => {
+    const upDown = (events: ImprovNote[]) => [...events, ...events.slice(0, -1).reverse()]
     if (neckMode === 'positions') {
       return upDown([...pos.notes].map((cell) => ({ midi: cellMidi(cell), cell })).sort((a, b) => a.midi - b.midi))
     }
     if (neckMode === 'triads') {
+      const { triad, shapes } = triadOf(i)
       if (view === 'piano') {
         let bass = KEYBOARD_RANGE[0]
         while (mod(bass, 12) !== triad.root.pc) bass++
@@ -139,18 +144,9 @@ export function ImprovSection({ chords, scale, view, playing, bpm, tuning, onSta
     return upDown(ascending.map((midi) => ({ midi })))
   }
 
-  const play = () => {
-    onStart()
-    stopLocal()
-    stopAll()
-    const events = sequence()
-    const step = 60 / bpm / 2
-    events.forEach((e, i) => {
-      playMelody(e.midi, step, i * step, sound)
-      timers.current.push(window.setTimeout(() => setSounding(e), i * step * 1000))
-    })
-    timers.current.push(window.setTimeout(() => setSounding(null), events.length * step * 1000))
-  }
+  useEffect(() => {
+    layerRef.current = { sound, sequence }
+  })
 
   const isSounding = (string: number, fret: number) =>
     sounding !== null &&
@@ -176,13 +172,13 @@ export function ImprovSection({ chords, scale, view, playing, bpm, tuning, onSta
               onChange={(v) => setSelected(Number(v))}
               data={chords.map((c, i) => ({ value: String(i), label: c.symbol }))}
             />
-            {sounding === null ? (
+            {!active ? (
               <Button
                 size="xs"
                 variant="gradient"
                 gradient={{ from: 'teal.6', to: 'green.5', deg: 120 }}
                 leftSection={<IconPlayerPlayFilled size={14} />}
-                onClick={play}
+                onClick={() => onToggle(true)}
               >
                 {playLabel}
               </Button>
@@ -191,10 +187,7 @@ export function ImprovSection({ chords, scale, view, playing, bpm, tuning, onSta
                 size="xs"
                 color="red"
                 leftSection={<IconPlayerStopFilled size={14} />}
-                onClick={() => {
-                  stopLocal()
-                  stopAll()
-                }}
+                onClick={() => onToggle(false)}
               >
                 Stop
               </Button>

@@ -14,7 +14,9 @@ import {
   Tooltip,
 } from '@mantine/core'
 import {
+  IconAdjustmentsAlt,
   IconAdjustmentsHorizontal,
+  IconArrowsRightLeft,
   IconChevronUp,
   IconDice5,
   IconGuitarPick,
@@ -32,7 +34,8 @@ import {
 import { useMediaQuery } from '@mantine/hooks'
 import { useState, type ReactNode } from 'react'
 import { CHORD_SOUNDS } from '../audio'
-import { CHORD_RHYTHMS } from '../theory/comping'
+import { Mixer } from './Mixer'
+import { CHANGE_PATTERNS, CHORD_RHYTHMS } from '../theory/comping'
 import { KEY_ROOTS, displayKey } from '../theory/notes'
 import { FEELS, feelOf, type Preset } from '../theory/presets'
 import { FAMILIES, getMode, modeId } from '../theory/scales'
@@ -69,6 +72,8 @@ interface Props {
   onChordSound: (sound: string) => void
   chordRhythm: string
   onChordRhythm: (rhythm: string) => void
+  changes: string
+  onChanges: (changes: string) => void
 }
 
 const viewOption = (value: View, label: string, icon: ReactNode) => ({
@@ -85,9 +90,16 @@ export function Toolbar(p: Props) {
   const { family } = getMode(p.mode)
   const compact = useMediaQuery('(max-width: 48em)', false, { getInitialValueInEffect: false })
   const [open, setOpen] = useState(!compact)
+  const [mixerOpen, setMixerOpen] = useState(false)
   const summary = `${displayKey(p.root)} ${getMode(p.mode).name} · ${p.isRandom ? 'Random' : p.source}`
   return (
-    <Paper withBorder radius="lg" p={compact ? 'xs' : 'md'} shadow="sm" className={`toolbar ${open ? 'open' : ''}`}>
+    <Paper
+      withBorder
+      radius="lg"
+      p={compact ? 'xs' : 'md'}
+      shadow="sm"
+      className={`toolbar ${open || mixerOpen ? 'open' : ''}`}
+    >
       <Group gap="xs" wrap="nowrap" className="toolbar-bar">
         {p.playing === null ? (
           <Button
@@ -136,6 +148,18 @@ export function Toolbar(p: Props) {
         <Text fz="sm" fw={600} truncate className="toolbar-summary">
           {summary}
         </Text>
+        <Tooltip label={mixerOpen ? 'Hide mixer' : 'Mixer'} openDelay={300}>
+          <ActionIcon
+            size="lg"
+            variant={mixerOpen ? 'light' : 'default'}
+            color="violet"
+            aria-label={mixerOpen ? 'Hide mixer' : 'Show mixer'}
+            aria-expanded={mixerOpen}
+            onClick={() => setMixerOpen((o) => !o)}
+          >
+            <IconAdjustmentsAlt size={18} />
+          </ActionIcon>
+        </Tooltip>
         <Tooltip label={open ? 'Hide settings' : 'Show settings'} openDelay={300}>
           <ActionIcon
             size="lg"
@@ -266,8 +290,21 @@ export function Toolbar(p: Props) {
               value={p.chordRhythm}
               onChange={(v) => v && p.onChordRhythm(v)}
             />
+            <Select
+              w={190}
+              size="sm"
+              allowDeselect={false}
+              leftSection={<IconArrowsRightLeft size={16} />}
+              aria-label="Chord changes"
+              data={namedOptions(CHANGE_PATTERNS)}
+              value={p.changes}
+              onChange={(v) => v && p.onChanges(v)}
+            />
           </Group>
         </Stack>
+      </Collapse>
+      <Collapse expanded={mixerOpen}>
+        <Mixer />
       </Collapse>
     </Paper>
   )

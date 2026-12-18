@@ -1,18 +1,134 @@
 import type { Instrument } from './instruments'
 
-let ctx: AudioContext | null = null
-let master: GainNode | null = null
+export type Bus = 'chords' | 'bass' | 'drums' | 'melody'
+
+export const BUSES: Bus[] = ['chords', 'bass', 'drums', 'melody']
+
+export interface Channel {
+  volume: number
+  muted: boolean
+  reverb: number
+  compression: number
+  drive: number
+}
+
+export interface Mix {
+  master: number
+  masterMuted: boolean
+  channels: Record<Bus, Channel>
+}
+
+export const DEFAULT_MIX: Mix = {
+  master: 1,
+  masterMuted: false,
+  channels: {
+    chords: { volume: 1, muted: false, reverb: 0.2, compression: 0.2, drive: 0 },
+    bass: { volume: 1, muted: false, reverb: 0.05, compression: 0.5, drive: 0.15 },
+    drums: { volume: 1, muted: false, reverb: 0.12, compression: 0.3, drive: 0 },
+    melody: { volume: 1, muted: false, reverb: 0.3, compression: 0.2, drive: 0 },
+  },
+}
+
+const TRIM: Record<Bus, number> = { chords: 0.75, bass: 1.5, drums: 0.9, melody: 0.9 }
+
+interface Strip {
+  input: GainNode
+  shaper: WaveShaperNode
+  compressor: DynamicsCompressorNode
+  output: GainNode
+  send: GainNode
+}
+
+interface Graph {
+  ctx: AudioContext
+  strips: Record<Bus, Strip>
+  out: GainNode
+}
+
+let graph: Graph | null = null
+let mix: Mix = structuredClone(DEFAULT_MIX)
 let active: { stop: () => void }[] = []
 
-export function context(): { ctx: AudioContext; master: GainNode } {
-  if (!ctx || !master) {
-    ctx = new AudioContext()
-    master = ctx.createGain()
-    master.gain.value = 0.6
-    master.connect(ctx.destination)
+function impulse(ctx: AudioContext, seconds = 2.4) {
+  const length = Math.floor(ctx.sampleRate * seconds)
+  const buffer = ctx.createBuffer(2, length, ctx.sampleRate)
+  for (let c = 0; c < 2; c++) {
+    const data = buffer.getChannelData(c)
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 3
   }
-  if (ctx.state === 'suspended') void ctx.resume()
-  return { ctx, master }
+  return buffer
+}
+
+function build(): Graph {
+  const ctx = new AudioContext()
+  const out = ctx.createGain()
+  const limiter = ctx.createDynamicsCompressor()
+  limiter.threshold.value = -3
+  limiter.ratio.value = 20
+  limiter.attack.value = 0.003
+  limiter.release.value = 0.1
+  out.connect(limiter).connect(ctx.destination)
+  const reverb = ctx.createConvolver()
+  reverb.buffer = impulse(ctx)
+  reverb.connect(out)
+  const strip = (): Strip => {
+    const input = ctx.createGain()
+    const shaper = ctx.createWaveShaper()
+    shaper.oversample = '2x'
+    const compressor = ctx.createDynamicsCompressor()
+    compressor.attack.value = 0.008
+    compressor.release.value = 0.2
+    compressor.knee.value = 12
+    const output = ctx.createGain()
+    const send = ctx.createGain()
+    input.connect(shaper).connect(compressor).connect(output).connect(out)
+    output.connect(send).connect(reverb)
+    return { input, shaper, compressor, output, send }
+  }
+  const strips = { chords: strip(), bass: strip(), drums: strip(), melody: strip() }
+  return { ctx, strips, out }
+}
+
+function applyMix(g: Graph) {
+  const t = g.ctx.currentTime
+  const set = (param: AudioParam, value: number) => param.setTargetAtTime(value, t, 0.02)
+  for (const bus of BUSES) {
+    const c = mix.channels[bus]
+    const s = g.strips[bus]
+    set(s.input.gain, c.muted ? 0 : c.volume * TRIM[bus])
+    s.shaper.curve = c.drive > 0 ? driveCurve(1 + Math.round(c.drive * 20) / 2) : null
+    set(s.compressor.threshold, -c.compression * 36)
+    set(s.compressor.ratio, 1 + c.compression * 11)
+    set(s.output.gain, (1 + c.compression * 0.9) * (1 - c.drive * 0.35))
+    set(s.send.gain, c.reverb * 0.7)
+  }
+  set(g.out.gain, mix.masterMuted ? 0 : mix.master * 0.6)
+}
+
+export const getMix = () => mix
+
+export function setMaster(next: Partial<Pick<Mix, 'master' | 'masterMuted'>>) {
+  mix = { ...mix, ...next }
+  if (graph) applyMix(graph)
+}
+
+export function setChannel(bus: Bus, next: Partial<Channel>) {
+  mix = { ...mix, channels: { ...mix.channels, [bus]: { ...mix.channels[bus], ...next } } }
+  if (graph) applyMix(graph)
+}
+
+export function resetMix() {
+  mix = structuredClone(DEFAULT_MIX)
+  if (graph) applyMix(graph)
+}
+
+export function context(bus: Bus = 'chords'): { ctx: AudioContext; master: AudioNode } {
+  if (!graph) {
+    graph = build()
+    applyMix(graph)
+  }
+  if (graph.ctx.state === 'suspended') void graph.ctx.resume()
+  return { ctx: graph.ctx, master: graph.strips[bus].input }
 }
 
 export const LATENCY = 0.02
@@ -38,8 +154,15 @@ function driveCurve(amount: number) {
   return curve
 }
 
-export function note(midi: number, start: number, duration: number, level: number, inst: Instrument) {
-  const { ctx, master } = context()
+export function note(
+  midi: number,
+  start: number,
+  duration: number,
+  level: number,
+  inst: Instrument,
+  bus: Bus = 'chords',
+) {
+  const { ctx, master } = context(bus)
   const end = start + duration
   const attack = Math.min(inst.attack, duration * 0.3)
   const release = Math.max(Math.min(inst.release, duration * 0.3), 0.01)

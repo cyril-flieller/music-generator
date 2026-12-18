@@ -1,16 +1,27 @@
-import { useEffect, useRef, useState } from 'react'
-import { LATENCY, audioTime, playBass, playChord, playDrum, stopAll } from '../audio'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { LATENCY, audioTime, playBass, playChord, playDrum, playMelody, stopAll } from '../audio'
 import type { BassNote } from '../theory/bass'
 import type { Chord } from '../theory/chords'
-import { CHORD_RHYTHMS, arpeggioOrder } from '../theory/comping'
+import { CHANGE_PATTERNS, CHORD_RHYTHMS, arpeggioOrder, chordSpans, fitToLength } from '../theory/comping'
 import { DRUM_VOICES, velocity, type DrumVoice, type Hit } from '../theory/drums'
 
 const TICK_MS = 25
 const SCHEDULE_AHEAD = 0.15
 const START_DELAY = 0.08
 
+export interface ImprovNote {
+  midi: number
+  cell?: string
+}
+
+export interface ImprovLayer {
+  sound: string
+  sequence: (chordIndex: number) => ImprovNote[]
+}
+
 export interface PlaybackInputs {
   chordRhythm: string
+  changes?: string
   chords: Chord[]
   bass: BassNote[][]
   bpm: number
@@ -22,33 +33,43 @@ export interface PlaybackInputs {
   drumRows: Record<DrumVoice, Hit[]>
   drumKit: string
   withDrums: boolean
+  improvOn?: boolean
+  improvLayer?: RefObject<ImprovLayer | null>
+  onImprovNote?: (note: ImprovNote | null) => void
 }
 
-export function scheduleBar(inputs: PlaybackInputs, index: number, delay: number, bar: number) {
-  const beat = bar / 4
+export function scheduleChord(inputs: PlaybackInputs, index: number, delay: number, beat: number, length = 4) {
   const { midi, strum } = inputs.voicingFor(index)
   const comp = CHORD_RHYTHMS[inputs.chordRhythm] ?? CHORD_RHYTHMS.sustain
   const sorted = [...midi].sort((a, b) => a - b)
-  const order = arpeggioOrder(sorted.length, comp.hits.length, comp.arpeggio)
-  comp.hits.forEach((h, k) => {
+  const hits = fitToLength(comp.hits, length)
+  const order = arpeggioOrder(sorted.length, hits.length, comp.arpeggio)
+  hits.forEach((h, k) => {
     const notes = h.kind === 'arp' ? [sorted[order[k]]] : midi
     const strummed = strum || h.kind === 'down' || h.kind === 'up'
     playChord(notes, strummed, h.beats * beat, delay + h.beat * beat, inputs.chordSound, h.velocity, h.kind === 'up')
   })
   if (inputs.withBass) {
-    for (const n of inputs.bass[index] ?? []) {
+    for (const n of fitToLength(inputs.bass[index] ?? [], length)) {
       if (n.tied) continue
       playBass(n.midi, (n.hold ?? n.beats) * beat * 0.95, delay + n.beat * beat, inputs.bassSound, n.velocity)
     }
   }
-  if (inputs.withDrums) {
-    const steps = inputs.drumRows.kick.length
-    for (const voice of DRUM_VOICES) {
-      inputs.drumRows[voice].forEach((hit, k) => {
-        if (hit !== '.') playDrum(voice, inputs.drumKit, delay + (k * bar) / steps, velocity(hit))
-      })
-    }
+}
+
+export function scheduleDrums(inputs: PlaybackInputs, delay: number, bar: number) {
+  if (!inputs.withDrums) return
+  const steps = inputs.drumRows.kick.length
+  for (const voice of DRUM_VOICES) {
+    inputs.drumRows[voice].forEach((hit, k) => {
+      if (hit !== '.') playDrum(voice, inputs.drumKit, delay + (k * bar) / steps, velocity(hit))
+    })
   }
+}
+
+export function scheduleBar(inputs: PlaybackInputs, index: number, delay: number, bar: number) {
+  scheduleChord(inputs, index, delay, bar / 4)
+  scheduleDrums(inputs, delay, bar)
 }
 
 export function usePlayback(inputs: PlaybackInputs) {
@@ -77,35 +98,76 @@ export function usePlayback(inputs: PlaybackInputs) {
     timers.current = []
     stopAll()
     setPlaying(null)
+    live.current.onImprovNote?.(null)
   }
 
   useEffect(() => stop, [])
 
-  const play = () => {
+  const play = (overrides: Partial<PlaybackInputs> = {}) => {
     stop()
-    let index = 0
-    let barTime = audioTime() + START_DELAY
+    live.current = { ...live.current, ...overrides }
+    const t0 = audioTime() + START_DELAY
+    let chordIndex = 0
+    let chordTime = t0
+    let drumTime = t0
+    let endTime = Infinity
+    let improvTime = t0
+    let improvStep = 0
+    let timeline: { time: number; index: number }[] = []
     const tick = () => {
       const now = audioTime()
-      while (barTime < now + SCHEDULE_AHEAD) {
-        const current = live.current
-        const delay = Math.max(0, barTime - now)
-        if (index >= current.chords.length && current.loop) index = 0
-        if (index >= current.chords.length) {
-          stopScheduler()
-          later(delay, () => setPlaying(null))
-          return
+      const current = live.current
+      const beat = 60 / current.bpm
+      const pattern = CHANGE_PATTERNS[current.changes ?? 'bar'] ?? CHANGE_PATTERNS.bar
+      const spans = chordSpans(current.chords.length, pattern)
+      while (endTime === Infinity) {
+        if (chordIndex >= current.chords.length) {
+          if (!current.loop && !current.improvOn) {
+            endTime = chordTime
+            later(Math.max(0, chordTime - now), () => setPlaying(null))
+            break
+          }
+          chordIndex = 0
         }
-        const bar = (60 / current.bpm) * 4
-        scheduleBar(current, index, delay, bar)
-        const i = index
-        const start = barTime + LATENCY
-        later(delay, () => {
-          setPlaying(i)
-          setBarStart(start)
-        })
-        index++
-        barTime += bar
+        const span = spans[chordIndex]
+        const nominal = pattern.lengths[chordIndex % pattern.lengths.length]
+        const push = span.length - nominal
+        const start = chordTime - push * beat
+        if (start >= now + SCHEDULE_AHEAD) break
+        scheduleChord(current, chordIndex, Math.max(0, start - now), beat, span.length)
+        const i = chordIndex
+        timeline.push({ time: chordTime, index: i })
+        later(Math.max(0, start - now), () => setPlaying(i))
+        chordTime += nominal * beat
+        chordIndex++
+      }
+      while (drumTime < now + SCHEDULE_AHEAD && drumTime < endTime) {
+        const bar = beat * 4
+        scheduleDrums(current, Math.max(0, drumTime - now), bar)
+        const begin = drumTime + LATENCY
+        later(Math.max(0, drumTime - now), () => setBarStart(begin))
+        drumTime += bar
+      }
+      while (improvTime < now + SCHEDULE_AHEAD && improvTime < endTime) {
+        const layer = current.improvOn ? current.improvLayer?.current : null
+        if (!layer) improvStep = 0
+        else {
+          const entry = timeline.findLast((t) => t.time <= improvTime + 1e-6) ?? timeline[0]
+          const sequence = entry ? layer.sequence(entry.index) : []
+          if (sequence.length > 0) {
+            const n = sequence[improvStep % sequence.length]
+            const step = beat / 2
+            playMelody(n.midi, step * 0.95, Math.max(0, improvTime - now), layer.sound, improvStep % 2 ? 0.8 : 1)
+            later(Math.max(0, improvTime - now), () => live.current.onImprovNote?.(n))
+          }
+          improvStep++
+        }
+        improvTime += beat / 2
+      }
+      if (timeline.length > 16) timeline = timeline.slice(-8)
+      if (endTime !== Infinity && drumTime >= endTime) {
+        later(Math.max(0, endTime - now), () => live.current.onImprovNote?.(null))
+        stopScheduler()
       }
     }
     tick()

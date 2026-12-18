@@ -18,9 +18,9 @@ export function playChord(
 }
 
 export function playBass(midi: number, duration: number, delay = 0, sound = 'finger', velocity = 1) {
-  note(midi, startTime(delay), duration, 0.5 * velocity, BASS_SOUNDS[sound] ?? BASS_SOUNDS.finger)
+  note(midi, startTime(delay), duration, 0.5 * velocity, BASS_SOUNDS[sound] ?? BASS_SOUNDS.finger, 'bass')
 }
 
-export function playMelody(midi: number, duration: number, delay = 0, sound = 'lead') {
-  note(midi, startTime(delay), duration, 0.35, MELODY_SOUNDS[sound] ?? MELODY_SOUNDS.lead)
+export function playMelody(midi: number, duration: number, delay = 0, sound = 'lead', velocity = 1) {
+  note(midi, startTime(delay), duration, 0.35 * velocity, MELODY_SOUNDS[sound] ?? MELODY_SOUNDS.lead, 'melody')
 }

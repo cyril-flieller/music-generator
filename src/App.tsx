@@ -1,5 +1,5 @@
 import { Box, Container, Stack, Text, Title } from '@mantine/core'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { playChord } from './audio'
 import { BassSection } from './components/BassSection'
 import type { View } from './components/ChordCard'
@@ -8,7 +8,7 @@ import { DrumsSection } from './components/DrumsSection'
 import { ImprovSection } from './components/ImprovSection'
 import type { PickerItem } from './components/ProgressionPicker'
 import { Toolbar } from './components/Toolbar'
-import { usePlayback } from './hooks/usePlayback'
+import { usePlayback, type ImprovLayer, type ImprovNote } from './hooks/usePlayback'
 import { useVoicings } from './hooks/useVoicings'
 import { BASS_TUNINGS, RHYTHMS, bassLine, defaultStyleRhythm, type BassOptions, type BassStyle } from './theory/bass'
 import { buildChord, type ChordType } from './theory/chords'
@@ -55,6 +55,7 @@ export default function App() {
 
   const [chordSound, setChordSound] = useState('keys')
   const [chordRhythm, setChordRhythm] = useState(INITIAL_FEEL.comp)
+  const [changes, setChanges] = useState('bar')
 
   const [drumPattern, setDrumPattern] = useState(INITIAL_FEEL.drums)
   const [drumKit, setDrumKit] = useState('acoustic')
@@ -108,8 +109,14 @@ export default function App() {
       : { midi: voicings.piano[i], strum: false }
   }
 
-  const { playing, barStart, play, stop } = usePlayback({
+  const [improvOn, setImprovOn] = useState(false)
+  const [improvNote, setImprovNote] = useState<ImprovNote | null>(null)
+  const improvLayer = useRef<ImprovLayer | null>(null)
+  const startedByImprov = useRef(false)
+
+  const transport = usePlayback({
     chordRhythm,
+    changes,
     chords,
     bass,
     bpm,
@@ -121,7 +128,31 @@ export default function App() {
     drumRows,
     drumKit,
     withDrums,
+    improvOn,
+    improvLayer,
+    onImprovNote: setImprovNote,
   })
+  const { playing, barStart } = transport
+
+  const play = () => {
+    startedByImprov.current = false
+    transport.play()
+  }
+
+  const stop = () => {
+    startedByImprov.current = false
+    setImprovOn(false)
+    transport.stop()
+  }
+
+  const toggleImprov = (on: boolean) => {
+    setImprovOn(on)
+    if (on && playing === null) {
+      startedByImprov.current = true
+      transport.play({ improvOn: true })
+    }
+    if (!on && startedByImprov.current) stop()
+  }
 
   const changeBassStyle = (style: BassStyle) => {
     setBassStyle(style)
@@ -245,6 +276,8 @@ export default function App() {
           onChordSound={setChordSound}
           chordRhythm={chordRhythm}
           onChordRhythm={setChordRhythm}
+          changes={changes}
+          onChanges={setChanges}
         />
 
         <ChordsSection
@@ -334,9 +367,11 @@ export default function App() {
           scale={scale}
           view={view}
           playing={playing}
-          bpm={bpm}
           tuning={tuning}
-          onStart={stop}
+          active={improvOn}
+          sounding={improvNote}
+          layerRef={improvLayer}
+          onToggle={toggleImprov}
         />
       </Stack>
     </Container>

@@ -197,13 +197,15 @@ export default function App() {
   ]
 
   return (
-    <Container size="xl" py="xl">
+    <Container size="xl" py="xl" className="app">
       <Stack gap="lg">
         <Box>
           <Title order={1} className="app-title">
             Chord progression generator
           </Title>
-          <Text c="dimmed">Pick a key and a mode, then build a progression for piano or guitar.</Text>
+          <Text c="dimmed" className="app-subtitle">
+            Pick a key and a mode, then build a progression for piano or guitar.
+          </Text>
         </Box>
 
         <Toolbar

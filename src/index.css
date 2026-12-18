@@ -533,6 +533,8 @@ svg.neck {
 }
 
 .drum-grid {
+  --drum-label: 90px;
+  --drum-cell: 22px;
   display: grid;
   gap: 4px;
   min-width: 520px;
@@ -775,4 +777,93 @@ svg.neck {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.toolbar-bar {
+  min-width: 0;
+}
+
+.toolbar-summary {
+  flex: 1;
+  min-width: 0;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+@media (max-width: 48em) {
+  html {
+    font-size: 87.5%;
+  }
+
+  .mantine-Input-input {
+    font-size: 16px;
+  }
+
+  .app {
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 12px;
+  }
+
+  .app-title {
+    font-size: 1.5rem;
+  }
+
+  .app-subtitle {
+    display: none;
+  }
+
+  .toolbar {
+    top: 4px;
+  }
+
+  .toolbar.open {
+    max-height: calc(100dvh - 8px);
+    overflow-y: auto;
+  }
+
+  .toolbar .play-button {
+    min-width: 0;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .section {
+    padding: 10px !important;
+  }
+
+  .chord-card {
+    padding: 12px !important;
+  }
+
+  .chord-name p:first-child {
+    font-size: 22px !important;
+  }
+
+  svg.guitar {
+    max-width: 120px;
+  }
+
+  .piano-frame {
+    max-width: 260px;
+    margin: 0 auto;
+  }
+
+  .drum-grid {
+    --drum-label: 58px;
+    --drum-cell: 0px;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .drum-cell.beat-start:not(:nth-child(2)) {
+    margin-left: 3px;
+  }
+
+  .drum-label {
+    font-size: 10px !important;
+  }
 }

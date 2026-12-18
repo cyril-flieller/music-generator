@@ -97,7 +97,10 @@ export function DrumsSection(props: Props) {
         )}
       </Group>
       <div className="neck-scroll">
-        <div className="drum-grid" style={{ gridTemplateColumns: `90px repeat(${steps}, minmax(22px, 1fr))` }}>
+        <div
+          className="drum-grid"
+          style={{ gridTemplateColumns: `var(--drum-label) repeat(${steps}, minmax(var(--drum-cell), 1fr))` }}
+        >
           {DRUM_VOICES.map((voice) => (
             <div key={voice} className="drum-row">
               <Text fz="xs" fw={600} c="dimmed" className="drum-label">

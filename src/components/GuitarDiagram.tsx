@@ -1,6 +1,6 @@
 import { roleOfPc, toneOfPc, type Chord } from '../theory/chords'
 import { noteName } from '../theory/notes'
-import type { GuitarShape } from '../voicing/guitar'
+import { frettedOf, type GuitarShape } from '../voicing/guitar'
 
 const FRETS = 5
 const STRING_GAP = 18
@@ -15,7 +15,7 @@ interface Props {
 
 export function GuitarDiagram({ chord, shape }: Props) {
   if (!shape) return <p className="no-shape">No playable shape found</p>
-  const fretted = shape.frets.filter((f): f is number => f !== null && f > 0)
+  const fretted = frettedOf(shape.frets)
   const maxFret = fretted.length ? Math.max(...fretted) : 0
   const base = maxFret <= FRETS ? 1 : Math.min(...fretted)
   const width = LEFT * 2 + STRING_GAP * 5

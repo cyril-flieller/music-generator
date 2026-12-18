@@ -421,11 +421,11 @@ svg.neck {
   max-width: 560px;
 }
 
-.bass-tab {
+.tab-row {
   width: 100%;
 }
 
-.bass-tab svg {
+.tab-row svg {
   display: block;
 }
 
@@ -635,9 +635,9 @@ svg.neck {
   }
 }
 
-.bass-tab svg line,
-.bass-tab svg text,
-.bass-tab svg g rect {
+.tab-row svg line,
+.tab-row svg text,
+.tab-row svg g rect {
   pointer-events: none;
 }
 

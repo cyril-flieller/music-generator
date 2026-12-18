@@ -1,10 +1,9 @@
 import type { Chord } from '../theory/chords'
+import { GUITAR_TUNING } from '../theory/neck'
 import { mod, noteName, spell } from '../theory/notes'
 
-export const TUNING = [40, 45, 50, 55, 59, 64]
-
 export const TUNINGS: Record<string, { name: string; notes: number[] }> = {
-  standard: { name: 'Standard (EADGBE)', notes: TUNING },
+  standard: { name: 'Standard (EADGBE)', notes: GUITAR_TUNING },
   dropD: { name: 'Drop D (DADGBE)', notes: [38, 45, 50, 55, 59, 64] },
   halfDown: { name: 'Half step down (E♭)', notes: [39, 44, 49, 54, 58, 63] },
   dStandard: { name: 'D standard (DGCFAD)', notes: [38, 43, 48, 53, 57, 62] },
@@ -15,6 +14,7 @@ export const TUNINGS: Record<string, { name: string; notes: number[] }> = {
   openE: { name: 'Open E (EBEG♯BE)', notes: [40, 47, 52, 56, 59, 64] },
   openC: { name: 'Open C (CGCGCE)', notes: [36, 43, 48, 55, 60, 64] },
 }
+
 const SHARP_LETTERS = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6]
 const FLAT_LETTERS = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6]
 
@@ -33,8 +33,10 @@ export interface GuitarShape {
 export const shapeMidi = (shape: GuitarShape) =>
   shape.frets.flatMap((f, s) => (f === null ? [] : [shape.tuning[s] + f]))
 
+export const frettedOf = (frets: (number | null)[]) => frets.filter((f): f is number => f !== null && f > 0)
+
 function fingersNeeded(frets: (number | null)[]): number {
-  const fretted = frets.filter((f): f is number => f !== null && f > 0)
+  const fretted = frettedOf(frets)
   if (fretted.length === 0) return 0
   const hasOpen = frets.some((f) => f === 0)
   const min = Math.min(...fretted)
@@ -46,7 +48,7 @@ function fingersNeeded(frets: (number | null)[]): number {
 function evaluate(chord: Chord, frets: (number | null)[], relaxed: boolean, tuning: number[]): number | null {
   const first = frets.findIndex((f) => f !== null)
   if (first < 0 || frets.slice(first).some((f) => f === null)) return null
-  const sounding = 6 - first
+  const sounding = frets.length - first
   if (sounding < (relaxed ? 3 : 4)) return null
   if (mod(tuning[first] + (frets[first] as number), 12) !== chord.root.pc) return null
 
@@ -58,13 +60,12 @@ function evaluate(chord: Chord, frets: (number | null)[], relaxed: boolean, tuni
 
   const fingers = fingersNeeded(frets)
   if (fingers > 4) return null
-  const fretted = frets.filter((f): f is number => f !== null && f > 0)
-  const maxFret = fretted.length ? Math.max(...fretted) : 0
+  const maxFret = Math.max(0, ...frettedOf(frets))
   const missingFifth = present.has(fifth.pc) ? 0 : 1
-  return maxFret + (6 - sounding) * 1.5 + fingers * 0.3 + missingFifth
+  return maxFret + (frets.length - sounding) * 1.5 + fingers * 0.3 + missingFifth
 }
 
-export function findShapes(chord: Chord, tuning: number[] = TUNING): GuitarShape[] {
+export function findShapes(chord: Chord, tuning: number[] = GUITAR_TUNING): GuitarShape[] {
   const strict = searchShapes(chord, false, tuning)
   return strict.length > 0 ? strict : searchShapes(chord, true, tuning)
 }
@@ -77,7 +78,7 @@ function searchShapes(chord: Chord, relaxed: boolean, tuning: number[]): GuitarS
     const allowed = pos <= 4 ? [0, pos, pos + 1, pos + 2, pos + 3] : [pos, pos + 1, pos + 2, pos + 3]
     const options = tuning.map((open) => [null, ...allowed.filter((f) => pcs.has(mod(open + f, 12)))])
     const walk = (s: number, acc: (number | null)[]) => {
-      if (s === 6) {
+      if (s === tuning.length) {
         const score = evaluate(chord, acc, relaxed, tuning)
         const key = acc.join(',')
         if (score !== null && !seen.has(key)) seen.set(key, { frets: [...acc], score, tuning })
@@ -91,19 +92,19 @@ function searchShapes(chord: Chord, relaxed: boolean, tuning: number[]): GuitarS
 }
 
 const centroid = (shape: GuitarShape) => {
-  const fretted = shape.frets.filter((f): f is number => f !== null && f > 0)
+  const fretted = frettedOf(shape.frets)
   return fretted.length ? fretted.reduce((a, b) => a + b, 0) / fretted.length : 0
 }
 
 export function voiceGuitar(
   chords: Chord[],
   forced: (number | undefined)[] = [],
-  tuning: number[] = TUNING,
+  tuning: number[] = GUITAR_TUNING,
 ): (GuitarShape | null)[] {
   const options = chords.map((c, i) => {
     const all = findShapes(c, tuning)
     const pick = forced[i]
-    return pick === undefined || all.length === 0 ? all : [all[((pick % all.length) + all.length) % all.length]]
+    return pick === undefined || all.length === 0 ? all : [all[mod(pick, all.length)]]
   })
   if (options.length === 0) return []
   if (options.some((o) => o.length === 0)) {

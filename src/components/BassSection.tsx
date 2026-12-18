@@ -1,5 +1,6 @@
 import { Button, Card, Group, Select, SimpleGrid, Stack, Switch, Text } from '@mantine/core'
 import { IconInfoCircle, IconRefresh } from '@tabler/icons-react'
+import { BASS_SOUNDS } from '../audio'
 import {
   BASS_TUNINGS,
   RHYTHMS,
@@ -12,12 +13,15 @@ import {
 } from '../theory/bass'
 import { toneOfPc, type Chord } from '../theory/chords'
 import { mod, noteName, spell, type SpelledNote } from '../theory/notes'
+import { stringName } from '../voicing/guitar'
+import { keyboardRange } from '../voicing/piano'
 import { BassTab } from './BassTab'
 import type { View } from './ChordCard'
-import { stringName } from '../voicing/guitar'
 import { Fretboard, type NeckMark } from './Fretboard'
+import { genreOptions, namedOptions } from './selectData'
 import { Piano, type KeyMark } from './Piano'
 import { Section } from './Section'
+import { GRID_COLS, GRID_GAP } from './tabLayout'
 
 const STYLE_GROUPS: [string, BassStyle[]][] = [
   ['Basics', ['pedal', 'root-fifth', 'octave', 'arpeggio', 'smooth']],
@@ -71,7 +75,6 @@ interface Props {
   locks: boolean[]
   sound: string
   onSound: (sound: string) => void
-  sounds: { value: string; label: string }[]
   view: View
   playing: number | null
 }
@@ -83,15 +86,69 @@ function nameOf(midi: number, chord: Chord, scale: SpelledNote[]) {
   return noteName(below ? spell(below.letter, midi) : spell(chord.root.letter, midi))
 }
 
-function keyboardRange(line: BassNote[][]): [number, number] {
-  const all = line.flat().map((n) => n.midi)
-  const lo = Math.floor(Math.min(...all) / 12) * 12
-  const hi = Math.max(Math.ceil((Math.max(...all) + 1) / 12) * 12 - 1, lo + 23)
-  return [lo, hi]
+interface CardProps {
+  chord: Chord
+  scale: SpelledNote[]
+  notes: BassNote[]
+  strings: number
+  view: View
+  playing: boolean
+}
+
+function BassCard({ chord, scale, notes, strings, view, playing }: CardProps) {
+  const frets = notes.map((n) => n.fret)
+  const lowest = Math.min(...frets)
+  const lo = Math.max(0, lowest - 1)
+  const from = lo <= 1 ? 0 : lo
+  const columns = Math.max(5, Math.max(...frets) - lowest + 2)
+  const to = from === 0 ? columns : from + columns - 1
+
+  const neck = new Map<string, NeckMark>()
+  const keys = new Map<number, KeyMark>()
+  for (const n of notes) {
+    const label = n.role === 'ghost' ? 'x' : nameOf(n.midi, chord, scale)
+    const cell = `${n.string}:${n.fret}`
+    if (!neck.has(cell)) neck.set(cell, { string: n.string, fret: n.fret, role: n.role, label })
+    if (!keys.has(n.midi)) keys.set(n.midi, { role: n.role, label })
+  }
+
+  return (
+    <Card withBorder radius="lg" padding="md" className={`bass-card ${playing ? 'playing' : ''}`}>
+      <Stack gap="xs">
+        <Group gap="xs" align="baseline">
+          <Text fw={700} fz={20}>
+            {chord.symbol}
+          </Text>
+          <Text c="dimmed" ff="Georgia, serif" fz="sm">
+            {chord.roman}
+          </Text>
+        </Group>
+        {view !== 'piano' && (
+          <Fretboard
+            strings={strings}
+            frets={[from, to]}
+            marks={[...neck.values()]}
+            label={`Bass line over ${chord.symbol}`}
+            compact
+            height={110}
+          />
+        )}
+        {view !== 'guitar' && (
+          <Piano
+            marks={keys}
+            range={keyboardRange([notes.map((n) => n.midi)])}
+            label={`Bass line over ${chord.symbol}`}
+            height={76}
+          />
+        )}
+      </Stack>
+    </Card>
+  )
 }
 
 export function BassSection(props: Props) {
-  const { chords, scale, line, view } = props
+  const { chords, scale, line } = props
+  const tuning = BASS_TUNINGS[props.tuning].notes
   const ownRhythm = hasOwnRhythm(props.style)
   const jazzRelevant = props.style === 'walking' || props.style === 'two-feel'
   const labels = chords.map((chord, i) => {
@@ -132,14 +189,8 @@ export function BassSection(props: Props) {
                         items: (STYLE_RHYTHMS[props.style] ?? []).map((r) => ({ value: r.id, label: r.name })),
                       },
                     ]
-                  : [...new Set(Object.values(RHYTHMS).map((r) => r.genre))].map((group) => ({
-                      group,
-                      items: Object.entries(RHYTHMS)
-                        .filter(([, r]) => r.genre === group)
-                        .map(([value, r]) => ({ value, label: r.name })),
-                    }))
+                  : genreOptions(RHYTHMS)
               }
-              maxDropdownHeight={360}
               value={ownRhythm ? (props.options.styleRhythm ?? defaultStyleRhythm(props.style)) : props.rhythm}
               onChange={(v) => {
                 if (!v) return
@@ -152,7 +203,7 @@ export function BassSection(props: Props) {
               size="xs"
               allowDeselect={false}
               aria-label="Bass sound"
-              data={props.sounds}
+              data={namedOptions(BASS_SOUNDS)}
               value={props.sound}
               onChange={(v) => v && props.onSound(v)}
             />
@@ -161,7 +212,7 @@ export function BassSection(props: Props) {
               size="xs"
               allowDeselect={false}
               aria-label="Bass tuning"
-              data={Object.entries(BASS_TUNINGS).map(([value, t]) => ({ value, label: t.name }))}
+              data={namedOptions(BASS_TUNINGS)}
               value={props.tuning}
               onChange={(v) => v && props.onTuning(v)}
             />
@@ -205,7 +256,7 @@ export function BassSection(props: Props) {
     >
       <Stack gap="md">
         <BassTab
-          strings={BASS_TUNINGS[props.tuning].notes.map(stringName)}
+          strings={tuning.map(stringName)}
           labels={labels}
           chords={chords}
           line={line}
@@ -214,65 +265,18 @@ export function BassSection(props: Props) {
           onToggleLock={props.onToggleLock}
           onRegenerateBar={props.onRegenerateBar}
         />
-        <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: 4 }} spacing="md">
-          {chords.map((chord, i) => {
-            const notes = line[i] ?? []
-            const frets = notes.map((n) => n.fret)
-            const lo = Math.max(0, Math.min(...frets) - 1)
-            const from = lo <= 1 ? 0 : lo
-            const columns = Math.max(5, Math.max(...frets) - Math.min(...frets) + 2)
-            const to = from === 0 ? columns : from + columns - 1
-            const label = (n: BassNote) => (n.role === 'ghost' ? 'x' : nameOf(n.midi, chord, scale))
-            const neckCells = new Map<string, NeckMark>()
-            const keys = new Map<number, KeyMark>()
-            for (const n of notes) {
-              const cell = `${n.string}:${n.fret}`
-              if (!neckCells.has(cell))
-                neckCells.set(cell, { string: n.string, fret: n.fret, role: n.role, label: label(n) })
-              if (!keys.has(n.midi)) keys.set(n.midi, { role: n.role, label: label(n) })
-            }
-            const neck = [...neckCells.values()]
-            return (
-              <Card
-                key={i}
-                withBorder
-                radius="lg"
-                padding="md"
-                className={`bass-card ${props.playing === i ? 'playing' : ''}`}
-              >
-                <Stack gap="xs">
-                  <Group justify="space-between" align="center" wrap="nowrap">
-                    <Group gap="xs" align="baseline">
-                      <Text fw={700} fz={20}>
-                        {chord.symbol}
-                      </Text>
-                      <Text c="dimmed" ff="Georgia, serif" fz="sm">
-                        {chord.roman}
-                      </Text>
-                    </Group>
-                  </Group>
-                  {view !== 'piano' && (
-                    <Fretboard
-                      strings={BASS_TUNINGS[props.tuning].notes.length}
-                      frets={[from, to]}
-                      marks={neck}
-                      label={`Bass line over ${chord.symbol}`}
-                      compact
-                      height={110}
-                    />
-                  )}
-                  {view !== 'guitar' && (
-                    <Piano
-                      marks={keys}
-                      range={keyboardRange([notes])}
-                      label={`Bass line over ${chord.symbol}`}
-                      height={76}
-                    />
-                  )}
-                </Stack>
-              </Card>
-            )
-          })}
+        <SimpleGrid cols={GRID_COLS} spacing={GRID_GAP}>
+          {chords.map((chord, i) => (
+            <BassCard
+              key={i}
+              chord={chord}
+              scale={scale}
+              notes={line[i] ?? []}
+              strings={tuning.length}
+              view={props.view}
+              playing={props.playing === i}
+            />
+          ))}
         </SimpleGrid>
       </Stack>
     </Section>

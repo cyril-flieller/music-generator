@@ -1,7 +1,9 @@
+import { roleOfPc } from './chords'
 import { mod } from './notes'
-import type { BassRole, BassStyle } from './bass'
-import { chordPitches, choose, note, scalePitches, scaleStep } from './bassCore'
-import type { BarContext, Draft, Rng } from './bassCore'
+import { chordPitches, note, scalePitches, scaleStep } from './bassCore'
+import type { BarContext, Draft } from './bassCore'
+import type { BassStyle } from './bassTypes'
+import { pick, type Rng } from './random'
 
 type Cell = [number, number][]
 
@@ -55,12 +57,12 @@ const HALF_CELLS: Cell[] = [
 type Contour = 'down' | 'up' | 'arch' | 'valley' | 'leap'
 
 function fillOnsets(rng: Rng): { start: number; onsets: [number, number][] } {
-  const length = choose([0.5, 1, 1, 1, 2, 2, 4], rng)
+  const length = pick([0.5, 1, 1, 1, 2, 2, 4], rng)
   const start = 4 - length
-  if (length === 0.5) return { start, onsets: choose(HALF_CELLS, rng).map(([o, d]) => [start + o, d]) }
+  if (length === 0.5) return { start, onsets: pick(HALF_CELLS, rng).map(([o, d]) => [start + o, d]) }
   const onsets: [number, number][] = []
   for (let b = start; b < 4; b++) {
-    const cell: Cell = length === 4 && b === 0 ? [[0, 1]] : choose(BEAT_CELLS, rng)
+    const cell: Cell = length === 4 && b === 0 ? [[0, 1]] : pick(BEAT_CELLS, rng)
     for (const [o, d] of cell) onsets.push([b + o, d])
   }
   return { start, onsets }
@@ -68,7 +70,7 @@ function fillOnsets(rng: Rng): { start: number; onsets: [number, number][] } {
 
 function contourPath(contour: Contour, n: number, pool: number[], target: number, rng: Rng): number[] {
   const t = pool.reduce((best, m, i) => (Math.abs(m - target) < Math.abs(pool[best] - target) ? i : best), 0)
-  const step = choose([1, 1, 2], rng)
+  const step = pick([1, 1, 2], rng)
   const clamp = (i: number) => Math.max(0, Math.min(pool.length - 1, i))
   let idx: number[]
   if (contour === 'down') idx = Array.from({ length: n }, (_, k) => t + 1 + (n - 1 - k) * step)
@@ -80,7 +82,7 @@ function contourPath(contour: Contour, n: number, pool: number[], target: number
     const low = Math.ceil(n / 2)
     idx = Array.from({ length: n }, (_, k) => (k < low ? t - 1 - k * step : t - 1 - (n - 1 - k) * step))
   } else {
-    const base = pool[clamp(t + choose([1, -1], rng))]
+    const base = pool[clamp(t + pick([1, -1], rng))]
     return Array.from({ length: n }, (_, k) => ((n - 1 - k) % 2 === 1 ? base + 12 : base))
   }
   return idx.map((i) => pool[clamp(i)])
@@ -92,15 +94,12 @@ export function endingFill(notes: Draft[], ctx: BarContext, target: number, styl
   const n = onsets.length
   const lo = Math.max(range.playableLow, target - 12)
   const hi = Math.min(range.high, target + 14)
-  const roleFor = (midi: number): BassRole => {
-    const i = chord.tones.findIndex((t) => t.pc === mod(midi, 12))
-    return i >= 0 ? chord.roles[i] : 'approach'
-  }
+  const roleFor = (midi: number) => roleOfPc(chord, midi) ?? 'approach'
 
   let midis: number[]
   let ghosts = new Set<number>()
   if (style === 'funk') {
-    const kinds = onsets.map((_, k) => (k === n - 1 ? choose(['R', '8'], rng) : choose(['R', '8', 'G', 'G', '7'], rng)))
+    const kinds = onsets.map((_, k) => (k === n - 1 ? pick(['R', '8'], rng) : pick(['R', '8', 'G', 'G', '7'], rng)))
     const seventh = mod(scale[(chord.degree + 6) % 7].pc - chord.root.pc, 12)
     midis = kinds.map((k) => (k === '8' ? root + 12 : k === '7' ? root + seventh : root))
     ghosts = new Set(kinds.flatMap((k, i) => (k === 'G' ? [i] : [])))
@@ -125,7 +124,7 @@ export function endingFill(notes: Draft[], ctx: BarContext, target: number, styl
         : style === 'arpeggio' || style === 'smooth'
           ? chordPitches(chord, lo, hi).map((p) => p.midi)
           : scalePitches(scale, chord, lo, hi).map((p) => p.midi)
-    const contour = choose<Contour>(['down', 'down', 'up', 'arch', 'valley', 'leap'], rng)
+    const contour = pick<Contour>(['down', 'down', 'up', 'arch', 'valley', 'leap'], rng)
     midis = contourPath(contour, n, pool, target, rng)
     if (rng() < 0.3 && midis.every((m) => m + 12 <= range.high)) midis = midis.map((m) => m + 12)
   }

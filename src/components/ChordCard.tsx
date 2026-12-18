@@ -94,6 +94,16 @@ function Choice({
   )
 }
 
+function Step({ dir, label, onClick }: { dir: 1 | -1; label: string; onClick: (dir: 1 | -1) => void }) {
+  return (
+    <Tooltip label={label} openDelay={300}>
+      <ActionIcon variant="subtle" color="gray" aria-label={label} onClick={() => onClick(dir)}>
+        {dir === 1 ? <IconChevronRight size={18} /> : <IconChevronLeft size={18} />}
+      </ActionIcon>
+    </Tooltip>
+  )
+}
+
 export function ChordCard(props: Props) {
   const { chord, slot, scale, view } = props
   const [open, setOpen] = useState<'note' | 'type' | null>(null)
@@ -202,32 +212,14 @@ export function ChordCard(props: Props) {
         {view !== 'guitar' && (
           <div className="voicing-block">
             <div className="shape-picker">
-              <Tooltip label="Previous piano voicing" openDelay={300}>
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  aria-label="Previous piano voicing"
-                  onClick={() => props.onPiano(-1)}
-                >
-                  <IconChevronLeft size={18} />
-                </ActionIcon>
-              </Tooltip>
+              <Step dir={-1} label="Previous piano voicing" onClick={props.onPiano} />
               <Piano
                 marks={chordMarks(chord, props.pianoNotes)}
                 range={props.range}
                 label={`${chord.symbol} on piano`}
                 height={PIANO_HEIGHT}
               />
-              <Tooltip label="Next piano voicing" openDelay={300}>
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  aria-label="Next piano voicing"
-                  onClick={() => props.onPiano(1)}
-                >
-                  <IconChevronRight size={18} />
-                </ActionIcon>
-              </Tooltip>
+              <Step dir={1} label="Next piano voicing" onClick={props.onPiano} />
             </div>
             <Text fz={11} c="dimmed" ta="center" className="voicing-label">
               {props.pianoLabel || 'Auto'}
@@ -236,31 +228,9 @@ export function ChordCard(props: Props) {
         )}
         {view !== 'piano' && (
           <div className="shape-picker">
-            {props.shapeCount > 1 && (
-              <Tooltip label="Previous guitar shape" openDelay={300}>
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  aria-label="Previous guitar shape"
-                  onClick={() => props.onShape(-1)}
-                >
-                  <IconChevronLeft size={18} />
-                </ActionIcon>
-              </Tooltip>
-            )}
+            {props.shapeCount > 1 && <Step dir={-1} label="Previous guitar shape" onClick={props.onShape} />}
             <GuitarDiagram chord={chord} shape={props.shape} />
-            {props.shapeCount > 1 && (
-              <Tooltip label="Next guitar shape" openDelay={300}>
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  aria-label="Next guitar shape"
-                  onClick={() => props.onShape(1)}
-                >
-                  <IconChevronRight size={18} />
-                </ActionIcon>
-              </Tooltip>
-            )}
+            {props.shapeCount > 1 && <Step dir={1} label="Next guitar shape" onClick={props.onShape} />}
           </div>
         )}
       </Stack>

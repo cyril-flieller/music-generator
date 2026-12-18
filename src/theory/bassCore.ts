@@ -1,10 +1,7 @@
-import { mod } from './notes'
-import type { SpelledNote } from './notes'
-import type { Chord } from './chords'
-import type { BassNote, BassOptions, BassRole } from './bass'
-import type { Rhythm } from './bassRhythms'
-
-export type Rng = () => number
+import { roleOfPc, type Chord } from './chords'
+import { mod, type SpelledNote } from './notes'
+import type { Rng } from './random'
+import type { BassNote, BassOptions, BassRole, Rhythm } from './bassTypes'
 
 export type Draft = Omit<BassNote, 'string' | 'fret'>
 
@@ -30,8 +27,6 @@ export interface BarContext {
   range: BassRange
 }
 
-export const choose = <T>(items: T[], rng: Rng): T => items[Math.floor(rng() * items.length)]
-
 export function scaleStep(from: number, step: 1 | -1, scale: SpelledNote[]) {
   const pcs = new Set(scale.map((s) => s.pc))
   let m = from + step
@@ -44,8 +39,8 @@ export const note = (p: Pitch, beat: number, beats: number, velocity = 1): Draft
 export function chordPitches(chord: Chord, lo: number, hi: number): Pitch[] {
   const out: Pitch[] = []
   for (let m = lo; m <= hi; m++) {
-    const i = chord.tones.findIndex((t) => t.pc === mod(m, 12))
-    if (i >= 0) out.push({ midi: m, role: chord.roles[i] })
+    const role = roleOfPc(chord, m)
+    if (role) out.push({ midi: m, role })
   }
   return out
 }

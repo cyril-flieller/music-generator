@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { scaleOf } from '../test/helpers'
-import { BASS_STYLES, BASS_TUNINGS, RHYTHMS, STYLE_RHYTHMS, bassLine, hasOwnRhythm, seededRng } from './bass'
+import { BASS_STYLES, BASS_TUNINGS, RHYTHMS, STYLE_RHYTHMS, bassLine, hasOwnRhythm } from './bass'
+import { seededRng } from './random'
 import { buildChord } from './chords'
 import { BASS_TUNING } from './neck'
 

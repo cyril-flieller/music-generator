@@ -15,7 +15,11 @@ export function context(): { ctx: AudioContext; master: GainNode } {
   return { ctx, master }
 }
 
+export const LATENCY = 0.02
+
 export const audioTime = () => context().ctx.currentTime
+
+export const startTime = (delay = 0) => audioTime() + LATENCY + delay
 
 const freq = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 
@@ -65,7 +69,7 @@ export function note(midi: number, start: number, duration: number, level: numbe
     filter = shaper
   }
   let lfoGain: GainNode | null = null
-  const extra: OscillatorNode[] = []
+  const lfos: OscillatorNode[] = []
   if (inst.vibrato) {
     const lfo = ctx.createOscillator()
     lfo.frequency.value = inst.vibrato.rate
@@ -75,7 +79,7 @@ export function note(midi: number, start: number, duration: number, level: numbe
     lfo.connect(lfoGain)
     lfo.start(start)
     lfo.stop(end + release * 2)
-    extra.push(lfo)
+    lfos.push(lfo)
   }
   const total = inst.oscs.reduce((s, o) => s + o.gain, 0)
   const oscs = inst.oscs.map((o) => {
@@ -91,11 +95,7 @@ export function note(midi: number, start: number, duration: number, level: numbe
     osc.stop(end + release * 2)
     return osc
   })
-  const entry = { stop: () => [...oscs, ...extra].forEach((o) => o.stop()) }
-  active.push(entry)
-  oscs[0].onended = () => {
-    active = active.filter((a) => a !== entry)
-  }
+  track([...oscs, ...lfos])
 }
 
 export function stopAll() {

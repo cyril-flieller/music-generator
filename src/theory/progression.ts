@@ -2,10 +2,9 @@ import { buildChord } from './chords'
 import type { SpelledNote } from './notes'
 import {
   FEELS,
-  PRESETS,
   feelOf,
-  pick,
   pickerPresets,
+  presetByName,
   presetChords,
   randomChord,
   randomSlots,
@@ -14,10 +13,11 @@ import {
   type Slot,
   type TonicCategory,
 } from './presets'
+import { pick } from './random'
 
 export const RANDOM = 'random'
 export const INITIAL_PRESET = 'Pop axis add9'
-export const INITIAL_FEEL = FEELS[feelOf(PRESETS.find((p) => p.name === INITIAL_PRESET)!)]
+export const INITIAL_FEEL = FEELS[feelOf(presetByName(INITIAL_PRESET))]
 
 export interface Progression {
   source: string

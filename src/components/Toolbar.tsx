@@ -31,8 +31,9 @@ import { CHORD_SOUNDS } from '../audio'
 import { CHORD_RHYTHMS } from '../theory/comping'
 import { KEY_ROOTS, displayKey } from '../theory/notes'
 import { FEELS, feelOf, type Preset } from '../theory/presets'
-import { FAMILIES, modeId } from '../theory/scales'
+import { FAMILIES, getMode, modeId } from '../theory/scales'
 import type { View } from './ChordCard'
+import { genreOptions, namedOptions } from './selectData'
 import { ProgressionPicker, type PickerGroup } from './ProgressionPicker'
 
 interface Props {
@@ -77,7 +78,7 @@ const viewOption = (value: View, label: string, icon: ReactNode) => ({
 })
 
 export function Toolbar(p: Props) {
-  const family = p.mode.split('-')[0]
+  const { family } = getMode(p.mode)
   return (
     <Paper withBorder radius="lg" p="md" shadow="sm" className="toolbar">
       <Stack gap="md">
@@ -95,17 +96,14 @@ export function Toolbar(p: Props) {
             w={170}
             allowDeselect={false}
             data={FAMILIES.map((f) => ({ value: f.id, label: f.name }))}
-            value={family}
+            value={family.id}
             onChange={(v) => v && p.onMode(modeId(v, 0))}
           />
           <Select
             label="Mode"
             w={210}
             allowDeselect={false}
-            data={FAMILIES.find((f) => f.id === family)!.modes.map((name, i) => ({
-              value: modeId(family, i),
-              label: name,
-            }))}
+            data={family.modes.map((name, i) => ({ value: modeId(family.id, i), label: name }))}
             value={p.mode}
             onChange={(v) => v && p.onMode(v)}
           />
@@ -226,7 +224,7 @@ export function Toolbar(p: Props) {
             allowDeselect={false}
             leftSection={<IconVolume size={16} />}
             aria-label="Chord sound"
-            data={Object.entries(CHORD_SOUNDS).map(([value, i]) => ({ value, label: i.name }))}
+            data={namedOptions(CHORD_SOUNDS)}
             value={p.chordSound}
             onChange={(v) => v && p.onChordSound(v)}
           />
@@ -236,13 +234,7 @@ export function Toolbar(p: Props) {
             allowDeselect={false}
             leftSection={<IconMetronome size={16} />}
             aria-label="Chord rhythm"
-            maxDropdownHeight={360}
-            data={[...new Set(Object.values(CHORD_RHYTHMS).map((r) => r.genre))].map((group) => ({
-              group,
-              items: Object.entries(CHORD_RHYTHMS)
-                .filter(([, r]) => r.genre === group)
-                .map(([value, r]) => ({ value, label: r.name })),
-            }))}
+            data={genreOptions(CHORD_RHYTHMS)}
             value={p.chordRhythm}
             onChange={(v) => v && p.onChordRhythm(v)}
           />

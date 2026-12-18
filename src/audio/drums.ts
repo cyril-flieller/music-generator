@@ -1,4 +1,5 @@
-import { context, track } from './engine'
+import type { DrumVoice } from '../theory/drums'
+import { context, startTime, track } from './engine'
 
 export interface DrumKit {
   name: string
@@ -99,10 +100,10 @@ function noiseBuffer(ctx: AudioContext) {
   return noise
 }
 
-export function playDrum(voice: string, kitId: string, delay = 0, velocity = 1) {
+export function playDrum(voice: DrumVoice, kitId: string, delay = 0, velocity = 1) {
   const { ctx, master } = context()
   const kit = DRUM_KITS[kitId] ?? DRUM_KITS.acoustic
-  const t = ctx.currentTime + 0.02 + delay
+  const t = startTime(delay)
   const out = ctx.createGain()
   out.gain.value = kit.level * velocity
   if (kit.lowpass) {
@@ -141,25 +142,31 @@ export function playDrum(voice: string, kitId: string, delay = 0, velocity = 1) 
     return src
   }
 
-  if (voice === 'kick') {
-    const k = kit.kick
-    track([tone('sine', k.from, k.to, k.decay, 1), tone('triangle', 900, 200, 0.02, k.click * 0.5)])
-  } else if (voice === 'snare') {
-    const s = kit.snare
-    track([hiss('bandpass', s.filter, s.decay, 0.9), tone('triangle', s.tone, s.tone * 0.8, 0.12, s.body)])
-  } else if (voice === 'clap') {
-    track([0, 0.012, 0.024, 0.036].map((dt, i) => hiss('bandpass', 1500, i === 3 ? 0.18 : 0.03, 0.7, t + dt)))
-  } else if (voice === 'rim') {
-    track([tone('square', 1700, 1600, 0.03, 0.3), hiss('highpass', 3000, 0.02, 0.3)])
-  } else if (voice === 'closedHat') {
-    track([hiss('highpass', kit.hat.filter, kit.hat.closed, kit.hat.level)])
-  } else if (voice === 'openHat') {
-    track([hiss('highpass', kit.hat.filter, kit.hat.open, kit.hat.level)])
-  } else if (voice === 'ride') {
-    track([hiss('bandpass', 5500, 0.7, 0.25), tone('sine', 3200, 3100, 0.5, 0.05)])
-  } else if (voice === 'crash') {
-    track([hiss('highpass', 4000, 1.4, 0.45)])
-  } else if (voice === 'tom') {
-    track([tone('sine', kit.tom.from, kit.tom.to, kit.tom.decay, 0.9)])
+  const { kick, snare, hat, tom } = kit
+  switch (voice) {
+    case 'kick':
+      return track([
+        tone('sine', kick.from, kick.to, kick.decay, 1),
+        tone('triangle', 900, 200, 0.02, kick.click * 0.5),
+      ])
+    case 'snare':
+      return track([
+        hiss('bandpass', snare.filter, snare.decay, 0.9),
+        tone('triangle', snare.tone, snare.tone * 0.8, 0.12, snare.body),
+      ])
+    case 'clap':
+      return track([0, 0.012, 0.024, 0.036].map((dt, i) => hiss('bandpass', 1500, i === 3 ? 0.18 : 0.03, 0.7, t + dt)))
+    case 'rim':
+      return track([tone('square', 1700, 1600, 0.03, 0.3), hiss('highpass', 3000, 0.02, 0.3)])
+    case 'closedHat':
+      return track([hiss('highpass', hat.filter, hat.closed, hat.level)])
+    case 'openHat':
+      return track([hiss('highpass', hat.filter, hat.open, hat.level)])
+    case 'ride':
+      return track([hiss('bandpass', 5500, 0.7, 0.25), tone('sine', 3200, 3100, 0.5, 0.05)])
+    case 'crash':
+      return track([hiss('highpass', 4000, 1.4, 0.45)])
+    case 'tom':
+      return track([tone('sine', tom.from, tom.to, tom.decay, 0.9)])
   }
 }

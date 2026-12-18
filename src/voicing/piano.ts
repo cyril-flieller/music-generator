@@ -17,6 +17,7 @@ function closeVoicing(pcs: number[], bassMidi: number): number[] {
 export interface PianoVoicing {
   notes: number[]
   label: string
+  kind: 'close' | 'spread' | 'drop2'
 }
 
 const INVERSION_NAMES = ['Root position', '1st inversion', '2nd inversion', '3rd inversion', '4th inversion']
@@ -31,6 +32,7 @@ export function pianoVoicings(chord: Chord): PianoVoicing[] {
       out.push({
         notes: closeVoicing(rotated, bass),
         label: `${INVERSION_NAMES[inv]}${basses.length > 1 ? (k === 0 ? ', low' : ', high') : ''}`,
+        kind: 'close',
       }),
     )
   }
@@ -38,21 +40,24 @@ export function pianoVoicings(chord: Chord): PianoVoicing[] {
   while (mod(low, 12) !== pcs[0]) low++
   let upper = 55
   while (mod(upper, 12) !== pcs[1]) upper++
-  out.push({ notes: [low, ...closeVoicing(pcs.slice(1), upper)], label: 'Spread (root in the left hand)' })
+  const close = [...out]
+  out.push({
+    notes: [low, ...closeVoicing(pcs.slice(1), upper)],
+    label: 'Spread (root in the left hand)',
+    kind: 'spread',
+  })
   if (pcs.length >= 4) {
-    for (const v of out.filter((x) => !x.label.startsWith('Spread')).slice(0, pcs.length)) {
+    for (const v of close.slice(0, pcs.length)) {
       const sorted = [...v.notes].sort((x, y) => x - y)
       const dropped = sorted[sorted.length - 2] - 12
       if (dropped < 40) continue
       const notes = [dropped, ...sorted.filter((_, i) => i !== sorted.length - 2)].sort((x, y) => x - y)
       if (!out.some((o) => o.notes.join() === notes.join()))
-        out.push({ notes, label: `Drop 2 (${v.label.toLowerCase()})` })
+        out.push({ notes, label: `Drop 2 (${v.label.toLowerCase()})`, kind: 'drop2' })
     }
   }
   return out
 }
-
-const isClose = (v: PianoVoicing) => !v.label.startsWith('Spread') && !v.label.startsWith('Drop')
 
 const nearest = (n: number, set: number[]) => Math.min(...set.map((m) => Math.abs(m - n)))
 
@@ -67,7 +72,7 @@ export function voicePiano(chords: Chord[], forced: (number | undefined)[] = [])
     const options = pianoVoicings(chord)
     const pick = forced[i]
     if (pick !== undefined && options.length > 0) {
-      voicings.push(options[((pick % options.length) + options.length) % options.length].notes)
+      voicings.push(options[mod(pick, options.length)].notes)
       continue
     }
     if (!prev) {
@@ -78,7 +83,7 @@ export function voicePiano(chords: Chord[], forced: (number | undefined)[] = [])
       continue
     }
     const scored = options
-      .filter(isClose)
+      .filter((o) => o.kind === 'close')
       .map(({ notes: v }) => ({ v, cost: movement(prev, v) + Math.abs(v[0] - 58) * 0.05 }))
     scored.sort((a, b) => a.cost - b.cost)
     voicings.push(scored[0].v)

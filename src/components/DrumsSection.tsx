@@ -3,6 +3,7 @@ import { IconRestore } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { DRUM_KITS, audioTime } from '../audio'
 import { DRUM_PATTERNS, DRUM_VOICES, VOICE_LABELS, type DrumVoice, type Hit } from '../theory/drums'
+import { genreOptions, namedOptions } from './selectData'
 import { Section } from './Section'
 
 interface Props {
@@ -19,6 +20,13 @@ interface Props {
   playing: number | null
   barStart: number
   bpm: number
+}
+
+const HIT_STATES: Record<Hit, { name: string; className: string }> = {
+  '.': { name: 'off', className: 'hit-off' },
+  g: { name: 'ghost', className: 'hit-ghost' },
+  x: { name: 'hit', className: 'hit-normal' },
+  X: { name: 'accent', className: 'hit-accent' },
 }
 
 export function DrumsSection(props: Props) {
@@ -40,7 +48,6 @@ export function DrumsSection(props: Props) {
   }, [props.playing, props.barStart, props.bpm, steps])
 
   const current = props.playing === null ? null : step
-  const genres = [...new Set(Object.values(DRUM_PATTERNS).map((p) => p.genre))]
 
   return (
     <Section
@@ -52,7 +59,7 @@ export function DrumsSection(props: Props) {
             size="xs"
             allowDeselect={false}
             aria-label="Drum kit"
-            data={Object.entries(DRUM_KITS).map(([value, k]) => ({ value, label: k.name }))}
+            data={namedOptions(DRUM_KITS)}
             value={props.kit}
             onChange={(v) => v && props.onKit(v)}
           />
@@ -61,13 +68,7 @@ export function DrumsSection(props: Props) {
             size="xs"
             allowDeselect={false}
             aria-label="Drum pattern"
-            maxDropdownHeight={360}
-            data={genres.map((group) => ({
-              group,
-              items: Object.entries(DRUM_PATTERNS)
-                .filter(([, p]) => p.genre === group)
-                .map(([value, p]) => ({ value, label: p.name })),
-            }))}
+            data={genreOptions(DRUM_PATTERNS)}
             value={props.pattern}
             onChange={(v) => v && props.onPattern(v)}
           />
@@ -105,10 +106,10 @@ export function DrumsSection(props: Props) {
               {props.rows[voice].map((hit, k) => (
                 <UnstyledButton
                   key={k}
-                  aria-label={`${VOICE_LABELS[voice]} step ${k + 1}: ${hit === 'X' ? 'accent' : hit === 'x' ? 'hit' : hit === 'g' ? 'ghost' : 'off'}`}
+                  aria-label={`${VOICE_LABELS[voice]} step ${k + 1}: ${HIT_STATES[hit].name}`}
                   className={[
                     'drum-cell',
-                    `hit-${{ '.': 'off', g: 'ghost', x: 'normal', X: 'accent' }[hit]}`,
+                    HIT_STATES[hit].className,
                     k % perBeat === 0 ? 'beat-start' : '',
                     Math.floor(k / perBeat) % 2 === 1 ? 'odd-beat' : '',
                     current === k ? 'current' : '',

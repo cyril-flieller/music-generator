@@ -1,10 +1,4 @@
-import type { BassStyle } from './bass'
-
-export interface Rhythm {
-  name: string
-  genre: string
-  onsets: [number, number][]
-}
+import type { BassStyle, Rhythm } from './bassTypes'
 
 export const STYLE_RHYTHMS: Partial<Record<BassStyle, { id: string; name: string }[]>> = {
   walking: [

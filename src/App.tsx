@@ -1,26 +1,29 @@
 import { Box, Container, Stack, Text, Title } from '@mantine/core'
-import { useMemo, useState } from 'react'
-import { BASS_SOUNDS, playChord } from './audio'
-import { DRUM_PATTERNS, nextHit, patternRows, type DrumVoice, type Hit } from './theory/drums'
-import {
-  BASS_TUNINGS,
-  RHYTHMS,
-  bassLine,
-  defaultStyleRhythm,
-  seededRng,
-  type BassOptions,
-  type BassStyle,
-} from './theory/bass'
-import type { View } from './components/ChordCard'
+import { useCallback, useMemo, useState } from 'react'
+import { playChord } from './audio'
 import { BassSection } from './components/BassSection'
+import type { View } from './components/ChordCard'
 import { ChordsSection } from './components/ChordsSection'
 import { DrumsSection } from './components/DrumsSection'
 import { ImprovSection } from './components/ImprovSection'
 import type { PickerItem } from './components/ProgressionPicker'
 import { Toolbar } from './components/Toolbar'
 import { usePlayback } from './hooks/usePlayback'
+import { useVoicings } from './hooks/useVoicings'
+import { BASS_TUNINGS, RHYTHMS, bassLine, defaultStyleRhythm, type BassOptions, type BassStyle } from './theory/bass'
 import { buildChord, type ChordType } from './theory/chords'
+import { DRUM_PATTERNS, nextHit, patternRows, type DrumVoice, type Hit } from './theory/drums'
 import { parseNote } from './theory/notes'
+import {
+  FEELS,
+  PRESETS,
+  feelOf,
+  pickerPresets,
+  presetByName,
+  presetChords,
+  type Preset,
+  type Slot,
+} from './theory/presets'
 import {
   INITIAL_FEEL,
   INITIAL_PRESET,
@@ -35,10 +38,9 @@ import {
   type BassBar,
   type Progression,
 } from './theory/progression'
-import { FEELS, PRESETS, feelOf, pickerPresets, presetChords, type Preset, type Slot } from './theory/presets'
+import { seededRng } from './theory/random'
 import { getMode, scaleNotes } from './theory/scales'
-import { TUNINGS, findShapes, shapeMidi, voiceGuitar } from './voicing/guitar'
-import { keyboardRange, pianoVoicings as pianoVoicingOptions, voicePiano } from './voicing/piano'
+import { TUNINGS, shapeMidi } from './voicing/guitar'
 
 export default function App() {
   const [key, setKey] = useState('C')
@@ -46,107 +48,46 @@ export default function App() {
   const [length, setLength] = useState(4)
   const [view, setView] = useState<View>('both')
   const [bpm, setBpm] = useState(90)
-  const [linkGroove, setLinkGroove] = useState(true)
-  const [progression, setProgression] = useState<Progression>(() =>
-    applyPreset(
-      PRESETS.find((p) => p.name === INITIAL_PRESET)!,
-      [],
-    ),
-  )
-  const [bassStyle, setBassStyle] = useState<BassStyle>(INITIAL_FEEL.bassStyle as BassStyle)
-  const [withBass, setWithBass] = useState(true)
   const [loop, setLoop] = useState(false)
+  const [linkGroove, setLinkGroove] = useState(true)
+  const [progression, setProgression] = useState<Progression>(() => applyPreset(presetByName(INITIAL_PRESET), []))
+
+  const [chordSound, setChordSound] = useState('keys')
+  const [chordRhythm, setChordRhythm] = useState(INITIAL_FEEL.comp)
+
   const [drumPattern, setDrumPattern] = useState(INITIAL_FEEL.drums)
   const [drumKit, setDrumKit] = useState('acoustic')
   const [drumEdits, setDrumEdits] = useState<Record<DrumVoice, Hit[]> | null>(null)
   const [withDrums, setWithDrums] = useState(true)
+
+  const [bassStyle, setBassStyle] = useState<BassStyle>(INITIAL_FEEL.bassStyle)
   const [bassRhythm, setBassRhythm] = useState(INITIAL_FEEL.bassRhythm)
   const [bassOptions, setBassOptions] = useState<BassOptions>({ jazz: false, fill: false })
   const [bassTuningId, setBassTuningId] = useState('standard')
-  const bassTuning = BASS_TUNINGS[bassTuningId].notes
   const [bassBars, setBassBars] = useState<BassBar[]>([])
-  const [chordSound, setChordSound] = useState('keys')
-  const [chordRhythm, setChordRhythm] = useState(INITIAL_FEEL.comp)
   const [bassSound, setBassSound] = useState('finger')
+  const [withBass, setWithBass] = useState(true)
 
   const scale = useMemo(() => scaleNotes(parseNote(key), getMode(mode)), [key, mode])
   const chords = useMemo(() => progression.slots.map((s) => buildChord(scale, s.degree, s.type)), [progression, scale])
-  const [pianoChoice, setPianoChoice] = useState<Record<number, { symbol: string; index: number }>>({})
-  const forcedPianoKey = chords
-    .map((c, i) => (pianoChoice[i]?.symbol === c.symbol ? pianoChoice[i].index : ''))
-    .join(',')
-  const pianoVoicings = useMemo(
-    () =>
-      voicePiano(
-        chords,
-        forcedPianoKey.split(',').map((v) => (v === '' ? undefined : Number(v))),
-      ),
-    [chords, forcedPianoKey],
-  )
-  const pianoOptions = useMemo(() => chords.map(pianoVoicingOptions), [chords])
-  const pianoLabels = chords.map(
-    (_, i) => pianoOptions[i].find((o) => o.notes.join() === pianoVoicings[i]?.join())?.label ?? '',
-  )
-  const cyclePiano = (i: number, dir: 1 | -1) => {
-    const options = pianoOptions[i]
-    if (options.length < 2) return
-    const at = Math.max(
-      0,
-      options.findIndex((o) => o.notes.join() === pianoVoicings[i]?.join()),
-    )
-    setPianoChoice((c) => ({
-      ...c,
-      [i]: { symbol: chords[i].symbol, index: (at + dir + options.length) % options.length },
-    }))
-  }
-  const ranges = useMemo(() => pianoVoicings.map((v) => keyboardRange([v])), [pianoVoicings])
   const [tuningId, setTuningId] = useState('standard')
   const tuning = TUNINGS[tuningId].notes
-  const [shapeChoice, setShapeChoice] = useState<Record<number, { symbol: string; index: number }>>({})
-  const forcedShapes = chords.map((c, i) =>
-    shapeChoice[i]?.symbol === `${tuningId}:${c.symbol}` ? shapeChoice[i].index : undefined,
-  )
-  const forcedKey = forcedShapes.join(',')
-  const guitarShapes = useMemo(
-    () =>
-      voiceGuitar(
-        chords,
-        forcedKey.split(',').map((v) => (v === '' ? undefined : Number(v))),
-        tuning,
-      ),
-    [chords, forcedKey, tuning],
-  )
-  const shapeCounts = useMemo(() => chords.map((c) => findShapes(c, tuning).length), [chords, tuning])
-  const cycleShape = (i: number, dir: 1 | -1) => {
-    const chord = chords[i]
-    const all = findShapes(chord, tuning)
-    if (all.length < 2) return
-    const current = guitarShapes[i]
-    const at = Math.max(
-      0,
-      all.findIndex((s) => current && s.frets.join() === current.frets.join()),
-    )
-    setShapeChoice((c) => ({
-      ...c,
-      [i]: { symbol: `${tuningId}:${chord.symbol}`, index: (at + dir + all.length) % all.length },
-    }))
-  }
+  const voicings = useVoicings(chords, tuningId)
+
   const drumRows = drumEdits ?? patternRows(DRUM_PATTERNS[drumPattern])
-  const bass = useMemo(
-    () =>
-      bassLine(chords, bassStyle, scale, (i) => seededRng(bassBars[i]?.seed ?? i + 1), RHYTHMS[bassRhythm], {
+
+  const bassTuning = BASS_TUNINGS[bassTuningId].notes
+  const bassWith = useCallback(
+    (seedOf: (bar: number) => number) =>
+      bassLine(chords, bassStyle, scale, (i) => seededRng(seedOf(i)), RHYTHMS[bassRhythm], {
         ...bassOptions,
         tuning: bassTuning,
       }),
-    [chords, bassStyle, scale, bassBars, bassRhythm, bassOptions, bassTuning],
+    [chords, bassStyle, scale, bassRhythm, bassOptions, bassTuning],
   )
-  const bassBarOf = (seeds: number[], bar: number) =>
-    JSON.stringify(
-      bassLine(chords, bassStyle, scale, (i) => seededRng(seeds[i] ?? i + 1), RHYTHMS[bassRhythm], {
-        ...bassOptions,
-        tuning: bassTuning,
-      })[bar],
-    )
+  const bass = useMemo(() => bassWith((i) => bassBars[i]?.seed ?? i + 1), [bassWith, bassBars])
+  const bassBarOf = (seeds: number[], bar: number) => JSON.stringify(bassWith((i) => seeds[i] ?? i + 1)[bar])
+
   const presets = useMemo(() => pickerPresets(length, mode, categoryOf(scale)), [length, mode, scale])
   const isRandom = progression.source === RANDOM
   const currentPreset = PRESETS.find((p) => p.name === progression.source)
@@ -160,10 +101,10 @@ export default function App() {
       .join(' ')
 
   const voicingFor = (i: number) => {
-    const shape = guitarShapes[i]
+    const shape = voicings.shapes[i]
     return view === 'guitar' && shape
       ? { midi: shapeMidi(shape), strum: true }
-      : { midi: pianoVoicings[i], strum: false }
+      : { midi: voicings.piano[i], strum: false }
   }
 
   const { playing, barStart, play, stop } = usePlayback({
@@ -181,12 +122,15 @@ export default function App() {
     withDrums,
   })
 
+  const changeBassStyle = (style: BassStyle) => {
+    setBassStyle(style)
+    setBassOptions((o) => ({ ...o, styleRhythm: defaultStyleRhythm(style) }))
+  }
+
   const applyGroove = (presetName: string) => {
-    const preset = PRESETS.find((x) => x.name === presetName)
-    if (!linkGroove || !preset) return
-    const feel = FEELS[feelOf(preset)]
-    setBassStyle(feel.bassStyle as BassStyle)
-    setBassOptions((o) => ({ ...o, styleRhythm: defaultStyleRhythm(feel.bassStyle as BassStyle) }))
+    if (!linkGroove) return
+    const feel = FEELS[feelOf(presetByName(presetName))]
+    changeBassStyle(feel.bassStyle)
     setBassRhythm(feel.bassRhythm)
     setDrumPattern(feel.drums)
     setChordRhythm(feel.comp)
@@ -195,7 +139,7 @@ export default function App() {
 
   const regenerate = (nextLength = length) => {
     stop()
-    if (progression.source === RANDOM) {
+    if (isRandom) {
       setProgression((p) => randomProgression(p.slots, nextLength, scale))
       return
     }
@@ -206,56 +150,39 @@ export default function App() {
 
   const choose = (source: string) => {
     stop()
-    setProgression((p) =>
-      source === RANDOM
-        ? randomProgression(p.slots, length, scale)
-        : applyPreset(
-            PRESETS.find((x) => x.name === source)!,
-            p.slots,
-          ),
-    )
-    if (source !== RANDOM) applyGroove(source)
+    if (source === RANDOM) {
+      setProgression((p) => randomProgression(p.slots, length, scale))
+      return
+    }
+    setProgression((p) => applyPreset(presetByName(source), p.slots))
+    applyGroove(source)
   }
 
-  const updateSlot = (i: number, change: (s: Slot) => Slot) =>
-    setProgression((p) => ({ ...p, slots: p.slots.map((s, j) => (j === i ? change(s) : s)) }))
+  const toggleLock = (i: number) =>
+    setProgression((p) => ({ ...p, slots: p.slots.map((s, j) => (j === i ? { ...s, locked: !s.locked } : s)) }))
 
-  const setType = (i: number, type: ChordType) =>
-    setProgression((p) => ({
-      ...p,
-      modified: p.source !== RANDOM,
-      slots: p.slots.map((s, j) => (j === i ? { ...s, type } : s)),
-    }))
+  const editSlots = (change: (slots: Slot[], random: boolean) => Slot[]) =>
+    setProgression((p) => ({ ...p, modified: p.source !== RANDOM, slots: change(p.slots, p.source === RANDOM) }))
 
-  const setDegree = (i: number, degree: number) =>
-    setProgression((p) => ({
-      ...p,
-      modified: p.source !== RANDOM,
-      slots: p.slots.map((s, j) => (j === i ? { ...s, degree } : s)),
-    }))
+  const editSlot = (i: number, change: (slot: Slot, random: boolean) => Slot) =>
+    editSlots((slots, random) => slots.map((s, j) => (j === i ? change(s, random) : s)))
+
+  const setType = (i: number, type: ChordType) => editSlot(i, (s) => ({ ...s, type }))
+
+  const setDegree = (i: number, degree: number) => editSlot(i, (s) => ({ ...s, degree }))
+
+  const rerollSlot = (i: number) => editSlot(i, (s, random) => rerolled(s, random, scale))
+
+  const vary = () => editSlots((slots, random) => slots.map((s) => rerolled(s, random, scale)))
 
   const swap = (from: number, to: number) => {
     if (from === to || to < 0 || to >= progression.slots.length) return
-    setProgression((p) => {
-      const slots = [...p.slots]
-      ;[slots[from], slots[to]] = [slots[to], slots[from]]
-      return { ...p, modified: p.source !== RANDOM, slots }
+    editSlots((slots) => {
+      const next = [...slots]
+      ;[next[from], next[to]] = [next[to], next[from]]
+      return next
     })
   }
-
-  const rerollSlot = (i: number) =>
-    setProgression((p) => ({
-      ...p,
-      modified: p.source !== RANDOM,
-      slots: p.slots.map((s, j) => (j === i ? rerolled(s, p.source === RANDOM, scale) : s)),
-    }))
-
-  const vary = () =>
-    setProgression((p) => ({
-      ...p,
-      modified: p.source !== RANDOM,
-      slots: p.slots.map((s) => rerolled(s, p.source === RANDOM, scale)),
-    }))
 
   const presetItem = (p: Preset): PickerItem => ({ value: p.name, label: p.name, detail: romans(p) })
   const pickerGroups = [
@@ -325,18 +252,18 @@ export default function App() {
           tuningId={tuningId}
           onTuning={setTuningId}
           tuning={tuning}
-          guitarShapes={guitarShapes}
-          shapeCounts={shapeCounts}
-          onShape={cycleShape}
-          pianoVoicings={pianoVoicings}
-          pianoLabels={pianoLabels}
-          ranges={ranges}
-          onPiano={cyclePiano}
+          guitarShapes={voicings.shapes}
+          shapeCounts={voicings.shapeCounts}
+          onShape={voicings.cycleShape}
+          pianoVoicings={voicings.piano}
+          pianoLabels={voicings.pianoLabels}
+          ranges={voicings.pianoRanges}
+          onPiano={voicings.cyclePiano}
           onPlayChord={(i) => {
             const { midi, strum } = voicingFor(i)
             playChord(midi, strum, 1.6, 0, chordSound)
           }}
-          onToggleLock={(i) => updateSlot(i, (s) => ({ ...s, locked: !s.locked }))}
+          onToggleLock={toggleLock}
           onReroll={rerollSlot}
           onSetType={setType}
           onSetDegree={setDegree}
@@ -372,14 +299,10 @@ export default function App() {
           scale={scale}
           line={bass}
           style={bassStyle}
-          onStyle={(st) => {
-            setBassStyle(st)
-            setBassOptions((o) => ({ ...o, styleRhythm: defaultStyleRhythm(st) }))
-          }}
+          onStyle={changeBassStyle}
           withBass={withBass}
           sound={bassSound}
           onSound={setBassSound}
-          sounds={Object.entries(BASS_SOUNDS).map(([value, i]) => ({ value, label: i.name }))}
           onWithBass={setWithBass}
           locks={chords.map((_, i) => bassBars[i]?.locked ?? false)}
           onRegenerate={() => setBassBars((bars) => reseed(bars, chords.length, (_, b) => !b.locked, bassBarOf))}

@@ -9,7 +9,9 @@ import { getMode } from '../theory/scales'
 import { TUNINGS, type GuitarShape } from '../voicing/guitar'
 import { ChordCard, type View } from './ChordCard'
 import { ChordTab } from './ChordTab'
+import { namedOptions } from './selectData'
 import { Section } from './Section'
+import { GRID_COLS, GRID_GAP } from './tabLayout'
 
 const ROLE_ORDER: Role[] = ['R', '2', '3', '4', '5', '6', '7', '9']
 const ROLE_LABELS: Record<Role, string> = {
@@ -88,7 +90,7 @@ export function ChordsSection(p: Props) {
           allowDeselect={false}
           aria-label="Guitar tuning"
           leftSection={<IconGuitarPick size={14} />}
-          data={Object.entries(TUNINGS).map(([value, t]) => ({ value, label: t.name }))}
+          data={namedOptions(TUNINGS)}
           value={p.tuningId}
           onChange={(v) => v && p.onTuning(v)}
         />
@@ -112,7 +114,7 @@ export function ChordsSection(p: Props) {
         />
       </Box>
 
-      <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: 4 }} spacing="md">
+      <SimpleGrid cols={GRID_COLS} spacing={GRID_GAP}>
         {chords.map((chord, i) => (
           <ChordCard
             key={i}
@@ -133,7 +135,7 @@ export function ChordsSection(p: Props) {
             onPlay={() => p.onPlayChord(i)}
             onToggleLock={() => p.onToggleLock(i)}
             onReroll={() => p.onReroll(i)}
-            onSetType={(t: ChordType) => p.onSetType(i, t)}
+            onSetType={(t) => p.onSetType(i, t)}
             onSetDegree={(d) => p.onSetDegree(i, d)}
             drag={{
               onDragStart: (e) => {

@@ -1,5 +1,7 @@
 import { CHORD_TYPES, DEGREE_FUNCTION, validTypes, type ChordType } from './chords'
+import type { BassStyle } from './bassTypes'
 import type { SpelledNote } from './notes'
+import { pick, type Rng } from './random'
 
 export type TonicCategory = 'major' | 'minor' | 'other'
 
@@ -172,6 +174,12 @@ export const PRESETS: Preset[] = [
   { name: 'Mixolydian ♭6 loop', chords: '1 4:7 7 1', modes: ['melodic-4'] },
 ]
 
+export function presetByName(name: string): Preset {
+  const preset = PRESETS.find((p) => p.name === name)
+  if (!preset) throw new Error(`Unknown preset: ${name}`)
+  return preset
+}
+
 export function pickerPresets(length: number, modeId: string, category: TonicCategory) {
   const sized = PRESETS.filter((p) => presetLength(p) === length)
   const suggested = sized.filter(
@@ -180,10 +188,6 @@ export function pickerPresets(length: number, modeId: string, category: TonicCat
   const other = sized.filter((p) => !p.modes && !suggested.includes(p))
   return { suggested, other }
 }
-
-export type Rng = () => number
-
-export const pick = <T>(items: T[], rng: Rng): T => items[Math.floor(rng() * items.length)]
 
 const TYPE_WEIGHTS: Record<ChordType, number> = {
   triad: 4,
@@ -240,7 +244,7 @@ export type FeelId =
 
 export interface Feel {
   name: string
-  bassStyle: string
+  bassStyle: BassStyle
   bassRhythm: string
   drums: string
   comp: string

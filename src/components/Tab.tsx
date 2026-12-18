@@ -54,7 +54,7 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
         const pct = (v: number) => `${(v / width) * 100}%`
         const hover = (b: number | null) => () => onHover?.(b)
         return (
-          <div key={row.bars[0]} className="bass-tab">
+          <div key={row.bars[0]} className="tab-row">
             <div className="tab-header">
               {row.bars.map((b) => (
                 <div

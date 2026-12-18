@@ -39,5 +39,6 @@ Pushing to `main` runs lint, typecheck, tests and build, then deploys to GitHub 
 - `src/theory`: notes, scales, chords, presets and grooves, neck positions, bass lines, drum patterns, chord rhythms. Pure functions, no UI.
 - `src/voicing`: piano and guitar voicings and shape search.
 - `src/audio`: Web Audio engine, instruments, drum synthesis, playback.
+- `src/hooks`: React hooks for playback scheduling and piano/guitar voicing choices.
 - `src/components`: React components (chord cards, piano, fretboard, tabs, drum and bass sections).
 - `src/test`: shared test helpers. Tests sit next to the module they cover (`*.test.ts`).

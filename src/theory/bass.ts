@@ -2,48 +2,18 @@ import type { Chord, Role } from './chords'
 import { mod, type SpelledNote } from './notes'
 import { BASS_TUNING } from './neck'
 import { RHYTHMS } from './bassRhythms'
-import type { Rhythm } from './bassRhythms'
 import { endingFill } from './bassFills'
-import { chordPitches, choose, note, scalePitches, scaleStep } from './bassCore'
-import type { BarContext, BassRange, Draft, Pitch, Rng } from './bassCore'
+import { chordPitches, note, scalePitches, scaleStep } from './bassCore'
+import type { BarContext, BassRange, Draft, Pitch } from './bassCore'
+import type { BassNote, BassOptions, BassStyle, Rhythm } from './bassTypes'
+import { pick, seededRng, type Rng } from './random'
 
-export const BASS_STYLES = [
-  'pedal',
-  'root-fifth',
-  'octave',
-  'arpeggio',
-  'smooth',
-  'walking',
-  'two-feel',
-  'anticipation',
-  'boogie',
-  'funk',
-] as const
-export type BassStyle = (typeof BASS_STYLES)[number]
+export { BASS_STYLES } from './bassTypes'
+export type { BassNote, BassOptions, BassRole, BassStyle, Rhythm } from './bassTypes'
+export { RHYTHMS, STYLE_RHYTHMS, defaultStyleRhythm } from './bassRhythms'
 
 const OWN_RHYTHM: BassStyle[] = ['walking', 'two-feel', 'anticipation', 'boogie', 'funk']
 export const hasOwnRhythm = (style: BassStyle) => OWN_RHYTHM.includes(style)
-
-export type BassRole = Role | 'approach' | 'ghost'
-
-export interface BassNote {
-  midi: number
-  beat: number
-  beats: number
-  role: BassRole
-  string: number
-  fret: number
-  velocity: number
-  hold?: number
-  tied?: boolean
-}
-
-export interface BassOptions {
-  jazz: boolean
-  fill: boolean
-  styleRhythm?: string
-  tuning?: number[]
-}
 
 export const BASS_TUNINGS: Record<string, { name: string; notes: number[] }> = {
   standard: { name: 'Standard (EADG)', notes: BASS_TUNING },
@@ -53,9 +23,6 @@ export const BASS_TUNINGS: Record<string, { name: string; notes: number[] }> = {
   fiveString: { name: '5-string (BEADG)', notes: [23, 28, 33, 38, 43] },
   tenor: { name: '5-string tenor (EADGC)', notes: [28, 33, 38, 43, 48] },
 }
-
-export { RHYTHMS, STYLE_RHYTHMS, defaultStyleRhythm } from './bassRhythms'
-export type { Rhythm } from './bassRhythms'
 
 const REGISTER_LOW = BASS_TUNING[0]
 const REGISTER_HIGH = BASS_TUNING[BASS_TUNING.length - 1] + 15
@@ -124,13 +91,13 @@ function walkingLine(ctx: BarContext, passing: Pitch[], approaches: Pitch[]): Pi
   let best: Pitch[] = []
   let bestScore = Infinity
   for (let n = 0; n < 60; n++) {
-    const a = choose(approaches, rng)
+    const a = pick(approaches, rng)
     if (!a) break
-    const b2 = choose(
+    const b2 = pick(
       passing.filter((p) => Math.abs(p.midi - root) <= 7),
       rng,
     )
-    const b3 = choose(
+    const b3 = pick(
       passing.filter((p) => Math.abs(p.midi - a.midi) <= 7),
       rng,
     )
@@ -157,7 +124,9 @@ function patternBar(ctx: BarContext, pattern: Pitch[]): Draft[] {
   return ctx.rhythm.onsets.map(([beat, beats], k) => note(pattern[k === 0 ? 0 : Math.floor(beat)], beat, beats))
 }
 
-const FUNK: Record<string, [number, number, string][]> = {
+type FunkKind = 'R' | '8' | '5' | '7' | 'G' | 'X'
+
+const FUNK: Record<string, [number, number, FunkKind][]> = {
   classic: [
     [0, 0.5, 'R'],
     [0.75, 0.25, '8'],
@@ -223,7 +192,7 @@ function bar(style: BassStyle, ctx: BarContext): Draft[] {
     case 'pedal':
       return patternBar(
         ctx,
-        choose(
+        pick(
           [
             [at('R'), at('R'), at('R'), at('R')],
             [at('R'), at('R'), at('R'), at('8')],
@@ -235,7 +204,7 @@ function bar(style: BassStyle, ctx: BarContext): Draft[] {
     case 'octave':
       return patternBar(
         ctx,
-        choose(
+        pick(
           [
             [at('R'), at('8'), at('R'), at('8')],
             [at('R'), at('R'), at('8'), at('R')],
@@ -247,7 +216,7 @@ function bar(style: BassStyle, ctx: BarContext): Draft[] {
       )
     case 'root-fifth': {
       const options = (['5', '5', '5low', '8'] as const).filter((k) => tone[k] >= range.low && tone[k] <= range.high)
-      const k = choose([...options], rng)
+      const k = pick([...options], rng)
       return patternBar(ctx, [at('R'), at('R'), at(k), at(k)])
     }
     case 'arpeggio': {
@@ -260,7 +229,7 @@ function bar(style: BassStyle, ctx: BarContext): Draft[] {
       ] as const
       return patternBar(
         ctx,
-        choose([...patterns], rng).map((k) => at(k)),
+        pick([...patterns], rng).map((k) => at(k)),
       )
     }
     case 'smooth': {
@@ -272,7 +241,7 @@ function bar(style: BassStyle, ctx: BarContext): Draft[] {
       const root = at('R')
       return patternBar(
         ctx,
-        choose(
+        pick(
           [
             [bass, bass, bass, bass],
             [bass, bass, near, near],
@@ -293,15 +262,15 @@ function bar(style: BassStyle, ctx: BarContext): Draft[] {
       if (variant === 'halfTime') return [note(line[0], 0, 2), note(line[2], 2, 1, 0.85), note(line[3], 3, 1, 0.85)]
       const quarters = line.map((p, k) => note(p, k, 1, k === 0 ? 1 : 0.85))
       if (variant !== 'skips') return quarters
-      const at = choose([1, 3], rng)
+      const at = pick([1, 3], rng)
       return quarters.flatMap((n, k) =>
         k === at ? [{ ...n, beats: 2 / 3 }, note({ midi: n.midi, role: 'ghost' }, k + 2 / 3, 1 / 3, 0.3)] : [n],
       )
     }
     case 'two-feel': {
-      const lead = choose(approachOptions(ctx), rng)
+      const lead = pick(approachOptions(ctx), rng)
       const middle =
-        choose(
+        pick(
           [at('5'), at('5low'), at('2nd')].filter((p) => p.midi >= range.low && Math.abs(p.midi - lead.midi) <= 7),
           rng,
         ) ?? at('5')
@@ -323,12 +292,7 @@ function bar(style: BassStyle, ctx: BarContext): Draft[] {
       if (variant === 'tumbao') return [note(at('R'), 0, 1.5), note(at('5'), 1.5, 1.5), pushed(3, 2.5)]
       if (variant === 'double')
         return [note(at('R'), 0, 1.5), note(at('8'), 1.5, 1), note(at('5'), 2.5, 1), pushed(3.5, 2)]
-      return [
-        note(at('R'), 0, 1.5),
-        note(choose([at('5'), at('8')], rng), 1.5, 1),
-        note(at('R'), 2.5, 1),
-        pushed(3.5, 2),
-      ]
+      return [note(at('R'), 0, 1.5), note(pick([at('5'), at('8')], rng), 1.5, 1), note(at('R'), 2.5, 1), pushed(3.5, 2)]
     }
     case 'boogie': {
       const third = second === 3 || second === 4 ? second : 4
@@ -338,7 +302,7 @@ function bar(style: BassStyle, ctx: BarContext): Draft[] {
       const S6: [number, Role] = [9, '6']
       const B7: [number, Role] = [10, '7']
       const O8: [number, Role] = [12, 'R']
-      const steps = choose<[number, Role][]>(
+      const steps = pick<[number, Role][]>(
         [
           [R, T3, F5, S6, B7, S6, F5, T3],
           [R, F5, S6, F5, R, F5, S6, F5],
@@ -359,20 +323,22 @@ function bar(style: BassStyle, ctx: BarContext): Draft[] {
     }
     case 'funk': {
       const seventh = mod(scale[(chord.degree + 6) % 7].pc - chord.root.pc, 12)
-      const pitch = (kind: string): Pitch =>
-        kind === 'R'
-          ? at('R')
-          : kind === '8'
-            ? at('8')
-            : kind === '5'
-              ? at('5')
-              : kind === '7'
-                ? { midi: fit(root + seventh, range), role: '7' }
-                : kind === 'G'
-                  ? { midi: root, role: 'ghost' }
-                  : pitch(choose(['8', '5', '7'], rng))
+      const pitch = (kind: FunkKind): Pitch => {
+        switch (kind) {
+          case 'R':
+          case '8':
+          case '5':
+            return at(kind)
+          case '7':
+            return { midi: fit(root + seventh, range), role: '7' }
+          case 'G':
+            return { midi: root, role: 'ghost' }
+          case 'X':
+            return pitch(pick(['8', '5', '7'], rng))
+        }
+      }
       const id =
-        ctx.opts.styleRhythm && ctx.opts.styleRhythm !== 'mixed' ? ctx.opts.styleRhythm : choose(Object.keys(FUNK), rng)
+        ctx.opts.styleRhythm && ctx.opts.styleRhythm !== 'mixed' ? ctx.opts.styleRhythm : pick(Object.keys(FUNK), rng)
       return FUNK[id].map(([beat, beats, kind]) => note(pitch(kind), beat, beats, kind === 'G' ? 0.3 : 1))
     }
   }
@@ -417,17 +383,6 @@ function finger(drafts: Draft[][], { tuning }: BassRange): BassNote[][] {
       return { ...n, string: best.string, fret: best.fret }
     })
   })
-}
-
-export function seededRng(seed: number): Rng {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
 }
 
 export function bassLine(

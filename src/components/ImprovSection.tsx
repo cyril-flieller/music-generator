@@ -258,85 +258,87 @@ export function ImprovSection({
               onChange={(v) => v && setSound(v)}
             />
           </Group>
-          <Group gap="md" wrap="wrap" justify="flex-end">
-            <SegmentedControl
-              size="xs"
-              radius="md"
-              value={penta && (pentaTones || follow === 'chord') ? 'penta' : 'full'}
-              onChange={(v) => setPenta(v === 'penta')}
-              data={[
-                { value: 'full', label: 'Full scale' },
-                { value: 'penta', label: 'Pentatonic', disabled: !pentaTones && follow === 'key' },
-              ]}
-            />
-            <SegmentedControl
-              size="xs"
-              radius="md"
-              value={follow}
-              onChange={(v) => setFollow(v as 'key' | 'chord')}
-              disabled={neckMode === 'triads'}
-              data={[
-                { value: 'key', label: 'Key scale' },
-                { value: 'chord', label: 'Scale per chord' },
-              ]}
-            />
-            <SegmentedControl
-              size="xs"
-              radius="md"
-              value={neckMode}
-              onChange={(v) => setNeckMode(v as NeckMode)}
-              data={[
-                { value: 'scale', label: 'Scale + chord' },
-                { value: 'positions', label: 'Positions', disabled: view === 'piano' },
-                { value: 'triads', label: 'Triads' },
-              ]}
-            />
-            {view !== 'piano' && neckMode === 'positions' && (
+          <div className="improv-options">
+            <Group gap="md" wrap="wrap" justify="flex-end">
               <SegmentedControl
                 size="xs"
                 radius="md"
-                value={String(positionIndex)}
-                onChange={(v) => setPosition(Number(v))}
-                data={keyPositions.map((p, i) => ({ value: String(i), label: `${i + 1} (fret ${p.start})` }))}
+                value={penta && (pentaTones || follow === 'chord') ? 'penta' : 'full'}
+                onChange={(v) => setPenta(v === 'penta')}
+                data={[
+                  { value: 'full', label: 'Full scale' },
+                  { value: 'penta', label: 'Pentatonic', disabled: !pentaTones && follow === 'key' },
+                ]}
               />
-            )}
-            {view !== 'piano' && neckMode === 'triads' && (
               <SegmentedControl
                 size="xs"
                 radius="md"
-                value={String(stringSet)}
-                onChange={(v) => setStringSet(Number(v))}
-                data={STRING_SET_LABELS.map((label, i) => ({ value: String(i), label }))}
+                value={follow}
+                onChange={(v) => setFollow(v as 'key' | 'chord')}
+                disabled={neckMode === 'triads'}
+                data={[
+                  { value: 'key', label: 'Key scale' },
+                  { value: 'chord', label: 'Scale per chord' },
+                ]}
               />
-            )}
-          </Group>
-          <div className="improv-info">
-            {neckMode === 'triads' ? (
-              <>
-                <Info icon={<IconTriangle size={14} />}>
-                  <span className="info-name">{triad.symbol} triad</span>{' '}
-                  <span className="info-notes">{triad.tones.map(noteName).join(' · ')}</span>
-                </Info>
-                <Info icon={<IconTarget size={14} />}>
-                  {view === 'piano'
-                    ? 'Tinted keys: rest of the scale'
-                    : `Every inversion on ${STRING_SET_LABELS[stringSet]}`}
-                </Info>
-                <Info icon={<IconRoute size={14} />}>Arpeggiates each chord from its root</Info>
-              </>
-            ) : (
-              <>
-                <Info icon={<IconWaveSine size={14} />}>
-                  <span className="info-name">{scaleName}</span>{' '}
-                  <span className="info-notes">{tones.map(noteName).join(' · ')}</span>
-                </Info>
-                <Info icon={<IconTarget size={14} />}>Colored: {chord.symbol} chord tones</Info>
-                <Info icon={<IconRoute size={14} />}>Chord tones on beats 1 and 3</Info>
-                {follow === 'chord' && (
-                  <Info icon={<IconArrowsExchange size={14} />}>Scale changes with each chord</Info>
-                )}
-              </>
-            )}
+              <SegmentedControl
+                size="xs"
+                radius="md"
+                value={neckMode}
+                onChange={(v) => setNeckMode(v as NeckMode)}
+                data={[
+                  { value: 'scale', label: 'Scale + chord' },
+                  { value: 'positions', label: 'Positions', disabled: view === 'piano' },
+                  { value: 'triads', label: 'Triads' },
+                ]}
+              />
+              {view !== 'piano' && neckMode === 'positions' && (
+                <SegmentedControl
+                  size="xs"
+                  radius="md"
+                  value={String(positionIndex)}
+                  onChange={(v) => setPosition(Number(v))}
+                  data={keyPositions.map((p, i) => ({ value: String(i), label: `${i + 1} (fret ${p.start})` }))}
+                />
+              )}
+              {view !== 'piano' && neckMode === 'triads' && (
+                <SegmentedControl
+                  size="xs"
+                  radius="md"
+                  value={String(stringSet)}
+                  onChange={(v) => setStringSet(Number(v))}
+                  data={STRING_SET_LABELS.map((label, i) => ({ value: String(i), label }))}
+                />
+              )}
+            </Group>
+            <div className="improv-info">
+              {neckMode === 'triads' ? (
+                <>
+                  <Info icon={<IconTriangle size={14} />}>
+                    <span className="info-name">{triad.symbol} triad</span>{' '}
+                    <span className="info-notes">{triad.tones.map(noteName).join(' · ')}</span>
+                  </Info>
+                  <Info icon={<IconTarget size={14} />}>
+                    {view === 'piano'
+                      ? 'Tinted keys: rest of the scale'
+                      : `Every inversion on ${STRING_SET_LABELS[stringSet]}`}
+                  </Info>
+                  <Info icon={<IconRoute size={14} />}>Arpeggiates each chord from its root</Info>
+                </>
+              ) : (
+                <>
+                  <Info icon={<IconWaveSine size={14} />}>
+                    <span className="info-name">{scaleName}</span>{' '}
+                    <span className="info-notes">{tones.map(noteName).join(' · ')}</span>
+                  </Info>
+                  <Info icon={<IconTarget size={14} />}>Colored: {chord.symbol} chord tones</Info>
+                  <Info icon={<IconRoute size={14} />}>Chord tones on beats 1 and 3</Info>
+                  {follow === 'chord' && (
+                    <Info icon={<IconArrowsExchange size={14} />}>Scale changes with each chord</Info>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </Stack>
       }

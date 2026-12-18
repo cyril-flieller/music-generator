@@ -898,17 +898,20 @@ body {
   color: var(--mantine-color-dark-3);
 }
 
+.improv-options {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--mantine-spacing-xs);
+  max-width: 100%;
+}
+
 .improv-info {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 6px;
   margin-top: 4px;
-}
-
-.improv-info .info-item {
-  flex-direction: row-reverse;
-  text-align: right;
 }
 
 .info-item {

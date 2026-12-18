@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { LATENCY, audioTime, playBass, playChord, playDrum, playMelody, stopAll } from '../audio'
 import type { BassNote } from '../theory/bass'
 import type { Chord } from '../theory/chords'
+import type { Direction, LineNote, LineStep } from '../theory/improvLine'
 import { CHANGE_PATTERNS, CHORD_RHYTHMS, arpeggioOrder, chordSpans, fitToLength } from '../theory/comping'
 import { DRUM_VOICES, velocity, type DrumVoice, type Hit } from '../theory/drums'
 
@@ -9,14 +10,11 @@ const TICK_MS = 25
 const SCHEDULE_AHEAD = 0.15
 const START_DELAY = 0.08
 
-export interface ImprovNote {
-  midi: number
-  cell?: string
-}
+export type ImprovNote = LineNote
 
 export interface ImprovLayer {
   sound: string
-  sequence: (chordIndex: number) => ImprovNote[]
+  next: (chordIndex: number, step: number, prev: ImprovNote | null, dir: Direction) => LineStep | null
 }
 
 export interface PlaybackInputs {
@@ -114,7 +112,8 @@ export function usePlayback(inputs: PlaybackInputs) {
     let drumTime = t0
     let endTime = Infinity
     let improvTime = t0
-    let improvStep = 0
+    let improvPrev: ImprovNote | null = null
+    let improvDir: Direction = 1
     let timeline: { time: number; index: number }[] = []
     const tick = () => {
       const now = audioTime()
@@ -152,19 +151,21 @@ export function usePlayback(inputs: PlaybackInputs) {
       }
       while (improvTime < now + SCHEDULE_AHEAD && improvTime < endTime) {
         const layer = current.improvOn ? current.improvLayer?.current : null
-        if (!layer) improvStep = 0
+        const half = beat / 2
+        const entry = timeline.findLast((t) => t.time <= improvTime + 1e-6) ?? timeline[0]
+        if (!layer || !entry) improvPrev = null
         else {
-          const entry = timeline.findLast((t) => t.time <= improvTime + 1e-6) ?? timeline[0]
-          const sequence = entry ? layer.sequence(entry.index) : []
-          if (sequence.length > 0) {
-            const n = sequence[improvStep % sequence.length]
-            const step = beat / 2
-            playMelody(n.midi, step * 0.95, Math.max(0, improvTime - now), layer.sound, improvStep % 2 ? 0.8 : 1)
+          const step = Math.max(0, Math.round((improvTime - entry.time) / half))
+          const result = layer.next(entry.index, step, improvPrev, improvDir)
+          if (result) {
+            const n = result.note
+            improvPrev = n
+            improvDir = result.dir
+            playMelody(n.midi, half * 0.95, Math.max(0, improvTime - now), layer.sound, step % 2 ? 0.8 : 1)
             later(Math.max(0, improvTime - now), () => live.current.onImprovNote?.(n))
           }
-          improvStep++
         }
-        improvTime += beat / 2
+        improvTime += half
       }
       if (timeline.length > 16) timeline = timeline.slice(-8)
       if (endTime !== Infinity && drumTime >= endTime) {

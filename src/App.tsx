@@ -380,6 +380,7 @@ export default function App() {
         />
 
         <ImprovSection
+          mode={mode}
           chords={chords}
           scale={scale}
           view={view}

@@ -2,6 +2,7 @@ import { Button, Group, SegmentedControl, Select, Stack, Text } from '@mantine/c
 import { useEffect, useState, type RefObject } from 'react'
 import { IconPlayerPlayFilled, IconPlayerStopFilled } from '@tabler/icons-react'
 import { MELODY_SOUNDS } from '../audio'
+import { nextLineNote } from '../theory/improvLine'
 import type { ImprovLayer, ImprovNote } from '../hooks/usePlayback'
 import { buildChord, roleOfPc, toneOfPc, type Chord } from '../theory/chords'
 import { pcMarks } from '../theory/marks'
@@ -15,6 +16,7 @@ import {
   triadShapes,
 } from '../theory/neck'
 import { mod, noteName, type SpelledNote } from '../theory/notes'
+import { getMode } from '../theory/scales'
 import type { View } from './ChordCard'
 import { Fretboard, type NeckMark } from './Fretboard'
 import { Piano } from './Piano'
@@ -26,6 +28,7 @@ const STRING_SET_LABELS = ['E A D', 'A D G', 'D G B', 'G B E']
 const KEYBOARD_RANGE: [number, number] = [48, 71]
 
 interface Props {
+  mode: string
   chords: Chord[]
   scale: SpelledNote[]
   view: View
@@ -38,6 +41,7 @@ interface Props {
 }
 
 export function ImprovSection({
+  mode,
   chords,
   scale,
   view,
@@ -53,6 +57,7 @@ export function ImprovSection({
 
   const [selected, setSelected] = useState(0)
   const [penta, setPenta] = useState(false)
+  const [follow, setFollow] = useState<'key' | 'chord'>('key')
   const [chosenMode, setNeckMode] = useState<NeckMode>('scale')
   const [position, setPosition] = useState(0)
   const [stringSet, setStringSet] = useState(2)
@@ -61,10 +66,33 @@ export function ImprovSection({
   const index = Math.min(playing ?? selected, chords.length - 1)
   const chord = chords[index]
   const pentaTones = pentatonic(scale, buildChord(scale, 0))
-  const tones = penta && pentaTones ? pentaTones : scale
-  const pcs = new Set(tones.map((t) => t.pc))
-  const allPositions = positions(pcs, positionAnchors(scale, buildChord(scale, 0)), tuning)
-  const pos = allPositions[Math.min(position, allPositions.length - 1)]
+  const anchors = positionAnchors(scale, buildChord(scale, 0))
+  const keyPositions = positions(new Set((penta && pentaTones ? pentaTones : scale).map((t) => t.pc)), anchors, tuning)
+  const positionIndex = Math.min(position, keyPositions.length - 1)
+
+  const scaleFor = (i: number): { tones: SpelledNote[]; name: string } => {
+    if (follow === 'key') {
+      const usePenta = penta && pentaTones
+      return {
+        tones: usePenta ? pentaTones : scale,
+        name: `${noteName(scale[0])} ${usePenta ? `${buildChord(scale, 0).intervals[1] === 4 ? 'major' : 'minor'} pentatonic` : getMode(mode).name}`,
+      }
+    }
+    const c = chords[Math.min(i, chords.length - 1)]
+    const rotated = [...scale.slice(c.degree), ...scale.slice(0, c.degree)]
+    const own = penta ? pentatonic(rotated, buildChord(scale, c.degree, 'triad')) : null
+    const root = noteName(c.root)
+    if (own)
+      return { tones: own, name: `${root} ${own[2].pc === mod(c.root.pc + 4, 12) ? 'major' : 'minor'} pentatonic` }
+    return { tones: rotated, name: penta ? `${root} mode (no pentatonic over ${c.symbol})` : `${root} mode of the key` }
+  }
+
+  const { tones, name: scaleName } = scaleFor(playing ?? selected)
+  const positionFor = (i: number) => {
+    const all = positions(new Set(scaleFor(i).tones.map((t) => t.pc)), anchors, tuning)
+    return all[Math.min(positionIndex, all.length - 1)]
+  }
+  const pos = positionFor(playing ?? selected)
   const triadOf = (i: number) => {
     const t = buildChord(scale, chords[Math.min(i, chords.length - 1)].degree, 'triad')
     const found = triadShapes(
@@ -117,35 +145,44 @@ export function ImprovSection({
     return tuning[st] + f
   }
 
-  const sequence = (i: number): ImprovNote[] => {
-    const upDown = (events: ImprovNote[]) => [...events, ...events.slice(0, -1).reverse()]
+  const triadLine = (i: number): ImprovNote[] => {
+    const { triad, shapes } = triadOf(i)
+    if (view === 'piano') {
+      let bass = KEYBOARD_RANGE[0]
+      while (mod(bass, 12) !== triad.root.pc) bass++
+      const [, third, fifth] = triad.intervals
+      return [
+        [0, third, fifth],
+        [third, fifth, 12],
+        [fifth, 12, 12 + third],
+      ].flatMap((inv) => inv.map((iv) => ({ midi: bass + iv })))
+    }
+    return shapes.flatMap((shape) =>
+      shape.strings.map((st, k) => ({ midi: tuning[st] + shape.frets[k], cell: `${st}:${shape.frets[k]}` })),
+    )
+  }
+
+  const poolFor = (i: number): ImprovNote[] => {
     if (neckMode === 'positions') {
-      return upDown([...pos.notes].map((cell) => ({ midi: cellMidi(cell), cell })).sort((a, b) => a.midi - b.midi))
+      return [...positionFor(i).notes].map((cell) => ({ midi: cellMidi(cell), cell })).sort((a, b) => a.midi - b.midi)
     }
+    const own = new Set(scaleFor(i).tones.map((t) => t.pc))
+    return Array.from({ length: KEYBOARD_RANGE[1] - KEYBOARD_RANGE[0] + 2 }, (_, k) => ({
+      midi: KEYBOARD_RANGE[0] + k,
+    })).filter((n) => own.has(mod(n.midi, 12)))
+  }
+
+  const next: ImprovLayer['next'] = (i, step, prev, dir) => {
     if (neckMode === 'triads') {
-      const { triad, shapes } = triadOf(i)
-      if (view === 'piano') {
-        let bass = KEYBOARD_RANGE[0]
-        while (mod(bass, 12) !== triad.root.pc) bass++
-        const [, third, fifth] = triad.intervals
-        return [
-          [0, third, fifth],
-          [third, fifth, 12],
-          [fifth, 12, 12 + third],
-        ].flatMap((inv) => inv.map((iv) => ({ midi: bass + iv })))
-      }
-      return shapes.flatMap((shape) =>
-        shape.strings.map((st, k) => ({ midi: tuning[st] + shape.frets[k], cell: `${st}:${shape.frets[k]}` })),
-      )
+      const line = triadLine(i)
+      return line.length > 0 ? { note: line[step % line.length], dir } : null
     }
-    let start = KEYBOARD_RANGE[0]
-    while (mod(start, 12) !== tones[0].pc) start++
-    const ascending = [...tones.map((t) => start + mod(t.pc - tones[0].pc, 12)), start + 12]
-    return upDown(ascending.map((midi) => ({ midi })))
+    const c = chords[Math.min(i, chords.length - 1)]
+    return nextLineNote(poolFor(i), new Set(c.tones.map((t) => t.pc)), c.root.pc, step, prev, dir)
   }
 
   useEffect(() => {
-    layerRef.current = { sound, sequence }
+    layerRef.current = { sound, next }
   })
 
   const isSounding = (string: number, fret: number) =>
@@ -159,10 +196,8 @@ export function ImprovSection({
   }
   const playback =
     neckMode === 'triads'
-      ? 'Play follows the chords: each chord plays its own triad.'
-      : neckMode === 'positions'
-        ? 'Play runs up and down the position, same notes over every chord.'
-        : 'Play runs up and down the scale, same notes over every chord.'
+      ? 'Play arpeggiates the triad of the chord being played, starting over on each change.'
+      : `Play walks the ${neckMode === 'positions' ? 'position' : 'scale'}${follow === 'chord' ? ", switches to the next chord's scale on each change," : ''} and lands on a colored chord tone on beats 1 and 3.`
   const playLabel = neckMode === 'positions' ? 'Play position' : neckMode === 'triads' ? 'Play triads' : 'Play scale'
 
   return (
@@ -212,11 +247,22 @@ export function ImprovSection({
             <SegmentedControl
               size="xs"
               radius="md"
-              value={penta && pentaTones ? 'penta' : 'full'}
+              value={penta && (pentaTones || follow === 'chord') ? 'penta' : 'full'}
               onChange={(v) => setPenta(v === 'penta')}
               data={[
                 { value: 'full', label: 'Full scale' },
-                { value: 'penta', label: 'Pentatonic', disabled: !pentaTones },
+                { value: 'penta', label: 'Pentatonic', disabled: !pentaTones && follow === 'key' },
+              ]}
+            />
+            <SegmentedControl
+              size="xs"
+              radius="md"
+              value={follow}
+              onChange={(v) => setFollow(v as 'key' | 'chord')}
+              disabled={neckMode === 'triads'}
+              data={[
+                { value: 'key', label: 'Key scale' },
+                { value: 'chord', label: 'Scale per chord' },
               ]}
             />
             <SegmentedControl
@@ -234,9 +280,9 @@ export function ImprovSection({
               <SegmentedControl
                 size="xs"
                 radius="md"
-                value={String(Math.min(position, allPositions.length - 1))}
+                value={String(positionIndex)}
                 onChange={(v) => setPosition(Number(v))}
-                data={allPositions.map((p, i) => ({ value: String(i), label: `${i + 1} (fret ${p.start})` }))}
+                data={keyPositions.map((p, i) => ({ value: String(i), label: `${i + 1} (fret ${p.start})` }))}
               />
             )}
             {view !== 'piano' && neckMode === 'triads' && (
@@ -258,7 +304,7 @@ export function ImprovSection({
             ? view === 'piano'
               ? `${triad.symbol} triad: ${triad.tones.map(noteName).join(' ')}. Tinted keys: rest of the scale.`
               : `${triad.symbol} triad in every inversion on the ${STRING_SET_LABELS[stringSet]} strings. Faded dots: rest of the scale.`
-            : `${tones.map(noteName).join(' ')}: outlined dots are scale notes, colored ones are ${chord.symbol} chord tones.`}
+            : `${scaleName}: ${tones.map(noteName).join(' ')}. Outlined dots are scale notes, colored ones are ${chord.symbol} chord tones.`}
           <br />
           {playback}
         </Text>

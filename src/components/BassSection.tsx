@@ -229,7 +229,9 @@ export function BassSection(props: Props) {
           </Group>
           <Group justify="space-between" wrap="nowrap" gap="lg" align="center" style={{ width: 0, minWidth: '100%' }}>
             <Group gap={6} wrap="nowrap" className="style-hint">
-              <IconInfoCircle size={14} style={{ flexShrink: 0 }} />
+              <span className="info-icon">
+                <IconInfoCircle size={14} />
+              </span>
               <Text fz="xs" truncate="end">
                 <b>{STYLE_LABELS[props.style]}:</b> {STYLE_HINTS[props.style]}
               </Text>

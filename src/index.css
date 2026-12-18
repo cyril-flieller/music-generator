@@ -901,8 +901,14 @@ body {
 .improv-info {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 6px;
+  margin-top: 4px;
+}
+
+.improv-info .info-item {
+  flex-direction: row-reverse;
+  text-align: right;
 }
 
 .info-item {

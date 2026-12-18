@@ -905,6 +905,24 @@ body {
   align-self: flex-end;
   gap: 6px;
   margin-top: 4px;
+  min-width: 300px;
+  max-width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--mantine-color-violet-1);
+  border-radius: var(--mantine-radius-md);
+  background: linear-gradient(135deg, var(--mantine-color-violet-0), var(--mantine-color-gray-0));
+}
+
+.improv-info .info-icon {
+  background: var(--mantine-color-white);
+  box-shadow: 0 0 0 1px var(--mantine-color-violet-1);
+}
+
+@media (max-width: 48em) {
+  .improv-info {
+    align-self: stretch;
+    min-width: 0;
+  }
 }
 
 .info-item {

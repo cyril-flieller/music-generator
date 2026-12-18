@@ -3,11 +3,15 @@ import { scaleOf } from '../test/helpers'
 import { DEGREE_FUNCTION, validTypes } from './chords'
 import { PRESETS, presetByName, presetChords, presetLength, type Slot } from './presets'
 import { seededRng } from './random'
+import { parseNote } from './notes'
+import { ALL_MODES, getMode, scaleNotes } from './scales'
 import {
   RANDOM,
+  RANDOM_KEYS,
   anotherPreset,
   applyPreset,
   padBars,
+  randomKeyAndMode,
   randomProgression,
   rerolled,
   reseed,
@@ -187,5 +191,19 @@ describe('reseed', () => {
     )
     expect(random).toHaveBeenCalledTimes(12)
     expect(result[0].seed).toBe(2 ** 30)
+  })
+})
+
+describe('randomKeyAndMode', () => {
+  it('picks a playable key and one of the 21 modes', () => {
+    const seen = new Set<string>()
+    for (let i = 0; i < 200; i++) {
+      const { key, mode } = randomKeyAndMode()
+      expect(RANDOM_KEYS).toContain(key)
+      expect(ALL_MODES.map((m) => m.id)).toContain(mode)
+      expect(scaleNotes(parseNote(key), getMode(mode)).every((n) => Math.abs(n.acc) <= 1)).toBe(true)
+      seen.add(mode)
+    }
+    expect(seen.size).toBeGreaterThan(10)
   })
 })

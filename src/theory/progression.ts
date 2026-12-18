@@ -1,5 +1,5 @@
 import { buildChord } from './chords'
-import type { SpelledNote } from './notes'
+import { parseNote, type SpelledNote } from './notes'
 import {
   FEELS,
   feelOf,
@@ -14,6 +14,7 @@ import {
   type TonicCategory,
 } from './presets'
 import { pick } from './random'
+import { ALL_MODES, getMode, scaleNotes } from './scales'
 
 export const RANDOM = 'random'
 export const INITIAL_PRESET = 'Pop axis add9'
@@ -86,4 +87,16 @@ export const reseed = (
     seeds[i] = seed
     return { ...b, seed }
   })
+}
+
+export const RANDOM_KEYS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
+
+const cleanSpelling = (key: string, modeId: string) =>
+  scaleNotes(parseNote(key), getMode(modeId)).every((n) => Math.abs(n.acc) <= 1)
+
+export function randomKeyAndMode(rng: () => number = Math.random): { key: string; mode: string } {
+  const mode = ALL_MODES[Math.floor(rng() * ALL_MODES.length)].id
+  const keys = RANDOM_KEYS.filter((k) => cleanSpelling(k, mode))
+  const pool = keys.length > 0 ? keys : RANDOM_KEYS
+  return { key: pool[Math.floor(rng() * pool.length)], mode }
 }

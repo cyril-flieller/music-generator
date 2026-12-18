@@ -32,6 +32,7 @@ import {
   applyPreset,
   categoryOf,
   padBars,
+  randomKeyAndMode,
   randomProgression,
   reseed,
   rerolled,
@@ -137,10 +138,19 @@ export default function App() {
     setDrumEdits(null)
   }
 
-  const regenerate = (nextLength = length) => {
+  const randomize = (nextLength: number) => {
+    const next = randomKeyAndMode()
+    setKey(next.key)
+    setMode(next.mode)
+    const nextScale = scaleNotes(parseNote(next.key), getMode(next.mode))
+    setProgression((p) => randomProgression(p.slots, nextLength, nextScale))
+  }
+
+  const regenerate = (nextLength = length, rekey = true) => {
     stop()
     if (isRandom) {
-      setProgression((p) => randomProgression(p.slots, nextLength, scale))
+      if (rekey) randomize(nextLength)
+      else setProgression((p) => randomProgression(p.slots, nextLength, scale))
       return
     }
     const next = anotherPreset(mode, nextLength, scale, progression)
@@ -151,7 +161,7 @@ export default function App() {
   const choose = (source: string) => {
     stop()
     if (source === RANDOM) {
-      setProgression((p) => randomProgression(p.slots, length, scale))
+      randomize(length)
       return
     }
     setProgression((p) => applyPreset(presetByName(source), p.slots))
@@ -216,7 +226,7 @@ export default function App() {
           length={length}
           onLength={(n) => {
             setLength(n)
-            regenerate(n)
+            regenerate(n, false)
           }}
           source={progression.source}
           isRandom={isRandom}

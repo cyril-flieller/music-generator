@@ -329,12 +329,12 @@ export function ImprovSection({
             </>
           ) : (
             <>
-              {follow === 'chord' && <Info icon={<IconArrowsExchange size={14} />}>Scale changes with each chord</Info>}
               <Info icon={<IconWaveSine size={14} />}>
                 <b>{scaleName}</b> <span className="info-notes">{tones.map(noteName).join(' ')}</span>
               </Info>
               <Info icon={<IconTarget size={14} />}>Colored: {chord.symbol} chord tones</Info>
               <Info icon={<IconRoute size={14} />}>Chord tones on beats 1 and 3</Info>
+              {follow === 'chord' && <Info icon={<IconArrowsExchange size={14} />}>Scale changes with each chord</Info>}
             </>
           )}
         </div>

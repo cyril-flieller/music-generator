@@ -26,8 +26,6 @@ import {
   type Slot,
 } from './theory/presets'
 import {
-  INITIAL_FEEL,
-  INITIAL_PRESET,
   RANDOM,
   anotherPreset,
   applyPreset,
@@ -35,6 +33,7 @@ import {
   padBars,
   randomKeyAndMode,
   randomProgression,
+  randomStart,
   reseed,
   rerolled,
   type BassBar,
@@ -45,28 +44,33 @@ import { getMode, scaleNotes } from './theory/scales'
 import { TUNINGS, shapeMidi } from './voicing/guitar'
 
 export default function App() {
-  const [key, setKey] = useState('C')
-  const [mode, setMode] = useState('major-0')
+  const [start] = useState(() => randomStart())
+  const [key, setKey] = useState(start.key)
+  const [mode, setMode] = useState(start.mode)
   const [length, setLength] = useState(4)
   const [view, setView] = useState<View>('both')
   const [showTabs, setShowTabs] = useState(true)
   const [bpm, setBpm] = useState(90)
   const [loop, setLoop] = useState(false)
   const [linkGroove, setLinkGroove] = useState(true)
-  const [progression, setProgression] = useState<Progression>(() => applyPreset(presetByName(INITIAL_PRESET), []))
+  const [progression, setProgression] = useState<Progression>(start.progression)
 
   const [chordSound, setChordSound] = useState('keys')
-  const [chordRhythm, setChordRhythm] = useState(INITIAL_FEEL.comp)
+  const [chordRhythm, setChordRhythm] = useState(start.feel.comp)
   const [changes, setChanges] = useState('bar')
 
-  const [drumPattern, setDrumPattern] = useState(INITIAL_FEEL.drums)
+  const [drumPattern, setDrumPattern] = useState(start.feel.drums)
   const [drumKit, setDrumKit] = useState('acoustic')
   const [drumEdits, setDrumEdits] = useState<Record<DrumVoice, Hit[]> | null>(null)
   const [withDrums, setWithDrums] = useState(true)
 
-  const [bassStyle, setBassStyle] = useState<BassStyle>(INITIAL_FEEL.bassStyle)
-  const [bassRhythm, setBassRhythm] = useState(INITIAL_FEEL.bassRhythm)
-  const [bassOptions, setBassOptions] = useState<BassOptions>({ jazz: false, fill: false })
+  const [bassStyle, setBassStyle] = useState<BassStyle>(start.feel.bassStyle)
+  const [bassRhythm, setBassRhythm] = useState(start.feel.bassRhythm)
+  const [bassOptions, setBassOptions] = useState<BassOptions>({
+    jazz: false,
+    fill: false,
+    styleRhythm: defaultStyleRhythm(start.feel.bassStyle),
+  })
   const [bassTuningId, setBassTuningId] = useState('standard')
   const [bassBars, setBassBars] = useState<BassBar[]>([])
   const [bassSound, setBassSound] = useState('finger')

@@ -100,3 +100,10 @@ export function randomKeyAndMode(rng: () => number = Math.random): { key: string
   const pool = keys.length > 0 ? keys : RANDOM_KEYS
   return { key: pool[Math.floor(rng() * pool.length)], mode }
 }
+
+export function randomStart(length = 4) {
+  const { key, mode } = randomKeyAndMode()
+  const scale = scaleNotes(parseNote(key), getMode(mode))
+  const progression = anotherPreset(mode, length, scale, applyPreset(presetByName(INITIAL_PRESET), []))
+  return { key, mode, progression, feel: FEELS[feelOf(presetByName(progression.source))] }
+}

@@ -138,22 +138,17 @@ export default function App() {
     setDrumEdits(null)
   }
 
-  const randomize = (nextLength: number) => {
-    const next = randomKeyAndMode()
-    setKey(next.key)
-    setMode(next.mode)
-    const nextScale = scaleNotes(parseNote(next.key), getMode(next.mode))
-    setProgression((p) => randomProgression(p.slots, nextLength, nextScale))
-  }
-
   const regenerate = (nextLength = length, rekey = true) => {
     stop()
     if (isRandom) {
-      if (rekey) randomize(nextLength)
-      else setProgression((p) => randomProgression(p.slots, nextLength, scale))
+      setProgression((p) => randomProgression(p.slots, nextLength, scale))
       return
     }
-    const next = anotherPreset(mode, nextLength, scale, progression)
+    const target = rekey ? randomKeyAndMode() : { key, mode }
+    const targetScale = rekey ? scaleNotes(parseNote(target.key), getMode(target.mode)) : scale
+    const next = anotherPreset(target.mode, nextLength, targetScale, progression)
+    setKey(target.key)
+    setMode(target.mode)
     setProgression(next)
     applyGroove(next.source)
   }
@@ -161,7 +156,7 @@ export default function App() {
   const choose = (source: string) => {
     stop()
     if (source === RANDOM) {
-      randomize(length)
+      setProgression((p) => randomProgression(p.slots, length, scale))
       return
     }
     setProgression((p) => applyPreset(presetByName(source), p.slots))

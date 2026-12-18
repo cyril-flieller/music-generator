@@ -7,6 +7,7 @@ import {
   NumberInput,
   Paper,
   SegmentedControl,
+  Switch,
   Select,
   Slider,
   Stack,
@@ -59,6 +60,8 @@ interface Props {
   onToggleLinkGroove: () => void
   view: View
   onView: (view: View) => void
+  showTabs: boolean
+  onShowTabs: (show: boolean) => void
   onRegenerate: () => void
   onVary: () => void
   playing: number | null
@@ -255,6 +258,12 @@ export function Toolbar(p: Props) {
                 viewOption('guitar', 'Guitar', <IconGuitarPick size={16} />),
                 viewOption('both', 'Both', null),
               ]}
+            />
+            <Switch
+              color="violet"
+              label="Tabs"
+              checked={p.showTabs}
+              onChange={(e) => p.onShowTabs(e.currentTarget.checked)}
             />
           </Group>
           <Group gap="sm" align="center" wrap="wrap">

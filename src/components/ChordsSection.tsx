@@ -27,6 +27,7 @@ const ROLE_LABELS: Record<Role, string> = {
 }
 
 interface Props {
+  showTab: boolean
   root: string
   mode: string
   scale: SpelledNote[]
@@ -107,15 +108,17 @@ export function ChordsSection(p: Props) {
         ))}
       </Group>
 
-      <Box mb="md">
-        <ChordTab
-          tuning={p.tuning}
-          chords={chords}
-          shapes={p.guitarShapes}
-          comp={CHORD_RHYTHMS[p.chordRhythm] ?? CHORD_RHYTHMS.sustain}
-          playing={p.playing}
-        />
-      </Box>
+      {p.showTab && (
+        <Box mb="md">
+          <ChordTab
+            tuning={p.tuning}
+            chords={chords}
+            shapes={p.guitarShapes}
+            comp={CHORD_RHYTHMS[p.chordRhythm] ?? CHORD_RHYTHMS.sustain}
+            playing={p.playing}
+          />
+        </Box>
+      )}
 
       <SimpleGrid cols={GRID_COLS} spacing={GRID_GAP} ref={grid}>
         {chords.map((chord, i) => (

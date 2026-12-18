@@ -48,6 +48,7 @@ export default function App() {
   const [mode, setMode] = useState('major-0')
   const [length, setLength] = useState(4)
   const [view, setView] = useState<View>('both')
+  const [showTabs, setShowTabs] = useState(true)
   const [bpm, setBpm] = useState(90)
   const [loop, setLoop] = useState(false)
   const [linkGroove, setLinkGroove] = useState(true)
@@ -263,6 +264,8 @@ export default function App() {
           onToggleLinkGroove={() => setLinkGroove((l) => !l)}
           view={view}
           onView={setView}
+          showTabs={showTabs}
+          onShowTabs={setShowTabs}
           onRegenerate={() => regenerate()}
           onVary={vary}
           playing={playing}
@@ -281,6 +284,7 @@ export default function App() {
         />
 
         <ChordsSection
+          showTab={showTabs}
           root={key}
           mode={mode}
           scale={scale}
@@ -335,6 +339,7 @@ export default function App() {
         />
 
         <BassSection
+          showTab={showTabs}
           chords={chords}
           scale={scale}
           line={bass}

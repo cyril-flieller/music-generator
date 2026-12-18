@@ -56,6 +56,7 @@ const STYLE_LABELS: Record<BassStyle, string> = {
 }
 
 interface Props {
+  showTab: boolean
   chords: Chord[]
   scale: SpelledNote[]
   line: BassNote[][]
@@ -255,16 +256,18 @@ export function BassSection(props: Props) {
       }
     >
       <Stack gap="md">
-        <BassTab
-          strings={tuning.map(stringName)}
-          labels={labels}
-          chords={chords}
-          line={line}
-          playing={props.playing}
-          locks={props.locks}
-          onToggleLock={props.onToggleLock}
-          onRegenerateBar={props.onRegenerateBar}
-        />
+        {props.showTab && (
+          <BassTab
+            strings={tuning.map(stringName)}
+            labels={labels}
+            chords={chords}
+            line={line}
+            playing={props.playing}
+            locks={props.locks}
+            onToggleLock={props.onToggleLock}
+            onRegenerateBar={props.onRegenerateBar}
+          />
+        )}
         <SimpleGrid cols={GRID_COLS} spacing={GRID_GAP}>
           {chords.map((chord, i) => (
             <BassCard

@@ -1,6 +1,6 @@
 import { Box, Container, Stack, Text, Title } from '@mantine/core'
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { playChord } from './audio'
+import { playChord, stopAll } from './audio'
 import { BassSection } from './components/BassSection'
 import type { View } from './components/ChordCard'
 import { ChordsSection } from './components/ChordsSection'
@@ -110,10 +110,10 @@ export default function App() {
       : { midi: voicings.piano[i], strum: false }
   }
 
+  const [mainOn, setMainOn] = useState(false)
   const [improvOn, setImprovOn] = useState(false)
   const [improvNote, setImprovNote] = useState<ImprovNote | null>(null)
   const improvLayer = useRef<ImprovLayer | null>(null)
-  const startedByImprov = useRef(false)
 
   const transport = usePlayback({
     chordRhythm,
@@ -129,30 +129,42 @@ export default function App() {
     drumRows,
     drumKit,
     withDrums,
+    mainOn,
     improvOn,
     improvLayer,
     onImprovNote: setImprovNote,
+    onEnd: () => {
+      setMainOn(false)
+      setImprovOn(false)
+    },
   })
   const { playing, barStart } = transport
 
   const play = () => {
-    startedByImprov.current = false
-    transport.play()
+    setMainOn(true)
+    if (!transport.running()) transport.play({ mainOn: true, improvOn })
   }
 
   const stop = () => {
-    startedByImprov.current = false
+    setMainOn(false)
     setImprovOn(false)
     transport.stop()
   }
 
+  const stopMain = () => {
+    if (!improvOn) return stop()
+    setMainOn(false)
+    stopAll(['chords', 'bass', 'drums'])
+  }
+
   const toggleImprov = (on: boolean) => {
     setImprovOn(on)
-    if (on && playing === null) {
-      startedByImprov.current = true
-      transport.play({ improvOn: true })
+    if (on && !transport.running()) transport.play({ mainOn: false, improvOn: true })
+    if (!on) {
+      if (!mainOn) return stop()
+      stopAll(['melody'])
+      setImprovNote(null)
     }
-    if (!on && startedByImprov.current) stop()
   }
 
   const changeBassStyle = (style: BassStyle) => {
@@ -268,9 +280,9 @@ export default function App() {
           onShowTabs={setShowTabs}
           onRegenerate={() => regenerate()}
           onVary={vary}
-          playing={playing}
+          playing={mainOn ? (playing ?? 0) : null}
           onPlay={play}
-          onStop={stop}
+          onStop={stopMain}
           loop={loop}
           onToggleLoop={() => setLoop((l) => !l)}
           bpm={bpm}

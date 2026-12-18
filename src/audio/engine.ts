@@ -47,7 +47,7 @@ interface Graph {
 
 let graph: Graph | null = null
 let mix: Mix = structuredClone(DEFAULT_MIX)
-let active: { stop: () => void }[] = []
+let active: { bus: Bus; stop: () => void }[] = []
 
 function impulse(ctx: AudioContext, seconds = 2.4) {
   const length = Math.floor(ctx.sampleRate * seconds)
@@ -218,22 +218,23 @@ export function note(
     osc.stop(end + release * 2)
     return osc
   })
-  track([...oscs, ...lfos])
+  track([...oscs, ...lfos], bus)
 }
 
-export function stopAll() {
-  active.forEach((a) => {
+export function stopAll(buses?: Bus[]) {
+  const stopping = buses ? active.filter((a) => buses.includes(a.bus)) : active
+  stopping.forEach((a) => {
     try {
       a.stop()
     } catch {
       // already stopped
     }
   })
-  active = []
+  active = active.filter((a) => !stopping.includes(a))
 }
 
-export function track(nodes: AudioScheduledSourceNode[]) {
-  const entry = { stop: () => nodes.forEach((n) => n.stop()) }
+export function track(nodes: AudioScheduledSourceNode[], bus: Bus = 'chords') {
+  const entry = { bus, stop: () => nodes.forEach((n) => n.stop()) }
   active.push(entry)
   nodes[0].onended = () => {
     active = active.filter((a) => a !== entry)

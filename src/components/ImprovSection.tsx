@@ -157,6 +157,12 @@ export function ImprovSection({
     const k = keyMarks.get(sounding.midi)
     if (k) keyMarks.set(sounding.midi, { ...k, sounding: true })
   }
+  const playback =
+    neckMode === 'triads'
+      ? 'Play follows the chords: each chord plays its own triad.'
+      : neckMode === 'positions'
+        ? 'Play runs up and down the position, same notes over every chord.'
+        : 'Play runs up and down the scale, same notes over every chord.'
   const playLabel = neckMode === 'positions' ? 'Play position' : neckMode === 'triads' ? 'Play triads' : 'Play scale'
 
   return (
@@ -253,6 +259,8 @@ export function ImprovSection({
               ? `${triad.symbol} triad: ${triad.tones.map(noteName).join(' ')}. Tinted keys: rest of the scale.`
               : `${triad.symbol} triad in every inversion on the ${STRING_SET_LABELS[stringSet]} strings. Faded dots: rest of the scale.`
             : `${tones.map(noteName).join(' ')}: outlined dots are scale notes, colored ones are ${chord.symbol} chord tones.`}
+          <br />
+          {playback}
         </Text>
         {view !== 'piano' && (
           <div className="neck-scroll">

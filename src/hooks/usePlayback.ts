@@ -33,7 +33,9 @@ export interface PlaybackInputs {
   drumRows: Record<DrumVoice, Hit[]>
   drumKit: string
   withDrums: boolean
+  mainOn?: boolean
   improvOn?: boolean
+  onEnd?: () => void
   improvLayer?: RefObject<ImprovLayer | null>
   onImprovNote?: (note: ImprovNote | null) => void
 }
@@ -134,7 +136,7 @@ export function usePlayback(inputs: PlaybackInputs) {
         const push = span.length - nominal
         const start = chordTime - push * beat
         if (start >= now + SCHEDULE_AHEAD) break
-        scheduleChord(current, chordIndex, Math.max(0, start - now), beat, span.length)
+        if (current.mainOn !== false) scheduleChord(current, chordIndex, Math.max(0, start - now), beat, span.length)
         const i = chordIndex
         timeline.push({ time: chordTime, index: i })
         later(Math.max(0, start - now), () => setPlaying(i))
@@ -143,7 +145,7 @@ export function usePlayback(inputs: PlaybackInputs) {
       }
       while (drumTime < now + SCHEDULE_AHEAD && drumTime < endTime) {
         const bar = beat * 4
-        scheduleDrums(current, Math.max(0, drumTime - now), bar)
+        if (current.mainOn !== false) scheduleDrums(current, Math.max(0, drumTime - now), bar)
         const begin = drumTime + LATENCY
         later(Math.max(0, drumTime - now), () => setBarStart(begin))
         drumTime += bar
@@ -166,7 +168,10 @@ export function usePlayback(inputs: PlaybackInputs) {
       }
       if (timeline.length > 16) timeline = timeline.slice(-8)
       if (endTime !== Infinity && drumTime >= endTime) {
-        later(Math.max(0, endTime - now), () => live.current.onImprovNote?.(null))
+        later(Math.max(0, endTime - now), () => {
+          live.current.onImprovNote?.(null)
+          live.current.onEnd?.()
+        })
         stopScheduler()
       }
     }
@@ -174,5 +179,7 @@ export function usePlayback(inputs: PlaybackInputs) {
     scheduler.current = window.setInterval(tick, TICK_MS)
   }
 
-  return { playing, barStart, play, stop }
+  const running = () => scheduler.current !== null
+
+  return { playing, barStart, play, stop, running }
 }

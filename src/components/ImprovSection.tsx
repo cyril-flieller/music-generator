@@ -1,6 +1,14 @@
 import { Button, Group, SegmentedControl, Select, Stack, Text } from '@mantine/core'
-import { useEffect, useState, type RefObject } from 'react'
-import { IconPlayerPlayFilled, IconPlayerStopFilled } from '@tabler/icons-react'
+import { useEffect, useState, type ReactNode, type RefObject } from 'react'
+import {
+  IconArrowsExchange,
+  IconPlayerPlayFilled,
+  IconPlayerStopFilled,
+  IconRoute,
+  IconTarget,
+  IconTriangle,
+  IconWaveSine,
+} from '@tabler/icons-react'
 import { MELODY_SOUNDS } from '../audio'
 import { nextLineNote } from '../theory/improvLine'
 import type { ImprovLayer, ImprovNote } from '../hooks/usePlayback'
@@ -26,6 +34,17 @@ type NeckMode = 'scale' | 'positions' | 'triads'
 
 const STRING_SET_LABELS = ['E A D', 'A D G', 'D G B', 'G B E']
 const KEYBOARD_RANGE: [number, number] = [48, 71]
+
+function Info({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <div className="info-item">
+      <span className="info-icon">{icon}</span>
+      <Text fz="xs" c="dimmed" span>
+        {children}
+      </Text>
+    </div>
+  )
+}
 
 interface Props {
   mode: string
@@ -194,10 +213,6 @@ export function ImprovSection({
     const k = keyMarks.get(sounding.midi)
     if (k) keyMarks.set(sounding.midi, { ...k, sounding: true })
   }
-  const playback =
-    neckMode === 'triads'
-      ? 'Play arpeggiates the triad of the chord being played, starting over on each change.'
-      : `Play walks the ${neckMode === 'positions' ? 'position' : 'scale'}${follow === 'chord' ? ", switches to the next chord's scale on each change," : ''} and lands on a colored chord tone on beats 1 and 3.`
   const playLabel = neckMode === 'positions' ? 'Play position' : neckMode === 'triads' ? 'Play triads' : 'Play scale'
 
   return (
@@ -299,15 +314,30 @@ export function ImprovSection({
       }
     >
       <Stack gap="md">
-        <Text fz="xs" c="dimmed">
-          {neckMode === 'triads'
-            ? view === 'piano'
-              ? `${triad.symbol} triad: ${triad.tones.map(noteName).join(' ')}. Tinted keys: rest of the scale.`
-              : `${triad.symbol} triad in every inversion on the ${STRING_SET_LABELS[stringSet]} strings. Faded dots: rest of the scale.`
-            : `${scaleName}: ${tones.map(noteName).join(' ')}. Outlined dots are scale notes, colored ones are ${chord.symbol} chord tones.`}
-          <br />
-          {playback}
-        </Text>
+        <div className="improv-info">
+          {neckMode === 'triads' ? (
+            <>
+              <Info icon={<IconTriangle size={14} />}>
+                <b>{triad.symbol} triad</b> <span className="info-notes">{triad.tones.map(noteName).join(' ')}</span>
+              </Info>
+              <Info icon={<IconTarget size={14} />}>
+                {view === 'piano'
+                  ? 'Tinted keys: rest of the scale'
+                  : `Every inversion on ${STRING_SET_LABELS[stringSet]}`}
+              </Info>
+              <Info icon={<IconRoute size={14} />}>Arpeggiates each chord from its root</Info>
+            </>
+          ) : (
+            <>
+              {follow === 'chord' && <Info icon={<IconArrowsExchange size={14} />}>Scale changes with each chord</Info>}
+              <Info icon={<IconWaveSine size={14} />}>
+                <b>{scaleName}</b> <span className="info-notes">{tones.map(noteName).join(' ')}</span>
+              </Info>
+              <Info icon={<IconTarget size={14} />}>Colored: {chord.symbol} chord tones</Info>
+              <Info icon={<IconRoute size={14} />}>Chord tones on beats 1 and 3</Info>
+            </>
+          )}
+        </div>
         {view !== 'piano' && (
           <div className="neck-scroll">
             <Fretboard

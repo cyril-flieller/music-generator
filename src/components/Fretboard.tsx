@@ -7,6 +7,7 @@ export interface NeckMark {
   label?: string
   faded?: boolean
   sounding?: boolean
+  target?: boolean
 }
 
 export interface NeckLine {
@@ -93,6 +94,7 @@ export function Fretboard({ strings, frets: [from, to], marks, lines = [], label
       ))}
       {marks.map((m) => (
         <g key={`${m.string}:${m.fret}`} className={`${m.faded ? 'faded' : ''} ${m.sounding ? 'sounding' : ''}`}>
+          {m.target && <circle cx={x(m.fret)} cy={y(m.string)} r={r + 3.5} className="neck-target" />}
           <circle cx={x(m.fret)} cy={y(m.string)} r={r} className={`neck-dot role-${m.role}`} />
           {m.label && (
             <text

@@ -937,3 +937,19 @@ body {
 .info-note.tone {
   font-weight: 700;
 }
+
+.neck-target {
+  fill: none;
+  stroke: var(--mantine-color-dark-6);
+  stroke-width: 2;
+}
+
+.faded .neck-target {
+  opacity: 0.4;
+}
+
+.key-target {
+  fill: var(--mantine-color-dark-6);
+  stroke: #fff;
+  stroke-width: 1;
+}

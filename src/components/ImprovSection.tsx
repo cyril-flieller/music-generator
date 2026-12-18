@@ -146,12 +146,18 @@ export function ImprovSection({
   }
   const { triad, shapes } = triadOf(index)
 
+  const staticScale = follow === 'key' && neckMode !== 'triads'
+  const tonic = buildChord(scale, 0, 'triad')
+  const colorChord = staticScale ? tonic : chord
+  const isTarget = (midi: number) => staticScale && roleOfPc(chord, midi) !== undefined
+
   const noteMark = (string: number, fret: number, c: Chord | null): NeckMark | null => {
     const midi = tuning[string] + fret
     const role = c ? roleOfPc(c, midi) : undefined
     const tone = (c && toneOfPc(c, midi)) ?? tones.find((t) => t.pc === mod(midi, 12))
-    if (role) return { string, fret, role, label: tone && noteName(tone) }
-    if (tone) return { string, fret, role: 'scale', label: noteName(tone) }
+    const target = isTarget(midi)
+    if (role) return { string, fret, role, label: tone && noteName(tone), target }
+    if (tone) return { string, fret, role: 'scale', label: noteName(tone), target }
     return null
   }
 
@@ -160,10 +166,10 @@ export function ImprovSection({
   let lines: { points: { string: number; fret: number }[] }[] = []
 
   if (neckMode === 'scale') {
-    marks = cells.flatMap(([s, f]) => noteMark(s, f, chord) ?? [])
+    marks = cells.flatMap(([s, f]) => noteMark(s, f, colorChord) ?? [])
   } else if (neckMode === 'positions') {
     marks = cells.flatMap(([s, f]) => {
-      const m = noteMark(s, f, chord)
+      const m = noteMark(s, f, colorChord)
       return m ? [{ ...m, faded: !inPosition(pos, s, f) }] : []
     })
   } else {
@@ -231,7 +237,8 @@ export function ImprovSection({
     sounding !== null &&
     (sounding.cell ? sounding.cell === `${string}:${fret}` : sounding.midi === tuning[string] + fret)
   const neckMarks = marks.map((m) => (isSounding(m.string, m.fret) ? { ...m, faded: false, sounding: true } : m))
-  const keyMarks = pcMarks(KEYBOARD_RANGE, tones, neckMode === 'triads' ? triad : chord)
+  const keyMarks = pcMarks(KEYBOARD_RANGE, tones, neckMode === 'triads' ? triad : colorChord)
+  for (const [midi, m] of keyMarks) if (isTarget(midi)) keyMarks.set(midi, { ...m, target: true })
   if (sounding) {
     const k = keyMarks.get(sounding.midi)
     if (k) keyMarks.set(sounding.midi, { ...k, sounding: true })
@@ -359,7 +366,7 @@ export function ImprovSection({
                 <span className="info-name">{scaleName}</span> <Notes notes={tones} chord={chord} />
               </Info>
               <Info icon={<IconTarget size={14} />} hint="Notes of the current chord">
-                Colored: {chord.symbol} chord tones
+                {staticScale ? `Ringed: ${chord.symbol} chord tones` : `Colored: ${chord.symbol} chord tones`}
               </Info>
               <Info icon={<IconRoute size={14} />} hint="How the line moves">
                 Chord tones on beats 1 and 3

@@ -1,7 +1,7 @@
 import { roleOfPc, toneOfPc, type Chord } from './chords'
 import { mod, noteName, type SpelledNote } from './notes'
 
-export type Mark = { role: string; label?: string; sounding?: boolean }
+export type Mark = { role: string; label?: string; sounding?: boolean; target?: boolean }
 
 export function chordMarks(chord: Chord, midis: number[]): Map<number, Mark> {
   const marks = new Map<number, Mark>()

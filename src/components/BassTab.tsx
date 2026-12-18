@@ -3,6 +3,7 @@ import { IconArrowsShuffle, IconLock, IconLockOpen } from '@tabler/icons-react'
 import { useState } from 'react'
 import type { BassNote } from '../theory/bass'
 import type { Chord } from '../theory/chords'
+import { fitToLength } from '../theory/comping'
 import { Tab } from './Tab'
 
 interface Props {
@@ -14,13 +15,25 @@ interface Props {
   locks: boolean[]
   onToggleLock: (bar: number) => void
   onRegenerateBar: (bar: number) => void
+  lengths: number[]
 }
 
-export function BassTab({ strings, labels, chords, line, playing, locks, onToggleLock, onRegenerateBar }: Props) {
+export function BassTab({
+  strings,
+  labels,
+  chords,
+  line,
+  playing,
+  locks,
+  onToggleLock,
+  onRegenerateBar,
+  lengths,
+}: Props) {
   const [hovered, setHovered] = useState<number | null>(null)
   const bars = chords.map((_, b) => ({
     state: locks[b] ? ('locked' as const) : undefined,
-    notes: (line[b] ?? []).map((n) => ({
+    beats: lengths[b] ?? 4,
+    notes: fitToLength(line[b] ?? [], lengths[b] ?? 4).map((n) => ({
       beat: n.beat,
       beats: n.beats,
       string: n.string,

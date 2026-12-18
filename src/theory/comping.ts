@@ -202,7 +202,10 @@ export function fitToLength<T extends { beat: number; beats: number }>(events: T
     for (const e of events) {
       const beat = offset + e.beat
       if (beat >= length) continue
-      out.push({ ...e, beat, beats: Math.min(e.beats, length - beat) })
+      const left = length - beat
+      const next = { ...e, beat, beats: Math.min(e.beats, left) }
+      if ('hold' in e && typeof e.hold === 'number') Object.assign(next, { hold: Math.min(e.hold, left) })
+      out.push(next)
     }
   }
   return out

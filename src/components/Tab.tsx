@@ -21,6 +21,7 @@ export interface TabBar {
   notes: TabNote[]
   marks?: { beat: number; text: string }[]
   state?: 'locked'
+  beats?: number
 }
 
 interface Props {
@@ -48,8 +49,9 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
       {rows.map((row) => {
         const { width } = row
         const barX = (b: number) => row.start.get(b)!
-        const beatW = (b: number) => row.beat.get(b)!
-        const barW = (b: number) => beatW(b) * 4 + PAD
+        const beatsOf = (b: number) => bars[b].beats ?? 4
+        const beatW = (b: number) => (row.beat.get(b)! * 4) / beatsOf(b)
+        const barW = (b: number) => beatW(b) * beatsOf(b) + PAD
         const noteX = (b: number, beat: number) => barX(b) + PAD / 2 + 9 + beat * beatW(b)
         const pct = (v: number) => `${(v / width) * 100}%`
         const hover = (b: number | null) => () => onHover?.(b)
@@ -103,14 +105,14 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
                   {[0, barW(b)].map((dx) => (
                     <line key={dx} x1={barX(b) + dx} x2={barX(b) + dx} y1={TOP} y2={bottom} className="tab-bar" />
                   ))}
-                  {[1, 2, 3].map((beat) => (
+                  {Array.from({ length: beatsOf(b) - 1 }, (_, k) => k + 1).map((beat) => (
                     <line
                       key={beat}
                       x1={noteX(b, beat) - 9}
                       x2={noteX(b, beat) - 9}
                       y1={TOP}
                       y2={bottom}
-                      className="tab-beat"
+                      className={beat % 4 === 0 ? 'tab-bar' : 'tab-beat'}
                     />
                   ))}
                   {bars[b].notes.map((n, k) => {

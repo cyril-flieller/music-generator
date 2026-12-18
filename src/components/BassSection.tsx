@@ -57,6 +57,7 @@ const STYLE_LABELS: Record<BassStyle, string> = {
 
 interface Props {
   showTab: boolean
+  chordLengths: number[]
   chords: Chord[]
   scale: SpelledNote[]
   line: BassNote[][]
@@ -270,6 +271,7 @@ export function BassSection(props: Props) {
             locks={props.locks}
             onToggleLock={props.onToggleLock}
             onRegenerateBar={props.onRegenerateBar}
+            lengths={props.chordLengths}
           />
         )}
         <SimpleGrid cols={GRID_COLS} spacing={GRID_GAP}>

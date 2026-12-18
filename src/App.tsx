@@ -1,4 +1,5 @@
 import { Box, Container, Stack, Text, Title } from '@mantine/core'
+import { CHANGE_PATTERNS } from './theory/comping'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { playChord, stopAll } from './audio'
 import { BassSection } from './components/BassSection'
@@ -114,6 +115,9 @@ export default function App() {
   const [improvOn, setImprovOn] = useState(false)
   const [improvNote, setImprovNote] = useState<ImprovNote | null>(null)
   const improvLayer = useRef<ImprovLayer | null>(null)
+
+  const changePattern = CHANGE_PATTERNS[changes] ?? CHANGE_PATTERNS.bar
+  const chordLengths = chords.map((_, i) => changePattern.lengths[i % changePattern.lengths.length])
 
   const transport = usePlayback({
     chordRhythm,
@@ -297,6 +301,7 @@ export default function App() {
 
         <ChordsSection
           showTab={showTabs}
+          chordLengths={chordLengths}
           root={key}
           mode={mode}
           scale={scale}
@@ -352,6 +357,7 @@ export default function App() {
 
         <BassSection
           showTab={showTabs}
+          chordLengths={chordLengths}
           chords={chords}
           scale={scale}
           line={bass}

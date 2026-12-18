@@ -5,7 +5,7 @@ import { CHORD_RHYTHMS } from '../theory/comping'
 import { DRUM_PATTERNS, patternRows } from '../theory/drums'
 import type { BassNote } from '../theory/bass'
 import { scaleOf } from '../test/helpers'
-import { scheduleBar, type PlaybackInputs } from './usePlayback'
+import { scheduleBar, scheduleChord, scheduleDrums, type PlaybackInputs } from './usePlayback'
 
 vi.mock('../audio', () => ({
   LATENCY: 0.01,
@@ -193,5 +193,24 @@ describe('scheduleBar drums', () => {
     scheduleBar(inputs({ withDrums: true, drumRows: patternRows(DRUM_PATTERNS.shuffle) }), 0, DELAY, BAR)
     const kicks = vi.mocked(playDrum).mock.calls.filter((c) => c[0] === 'kick')
     expect(kicks.map((c) => c[2])).toEqual([DELAY, DELAY + 2])
+  })
+})
+
+describe('shortened chords', () => {
+  it('cuts bass notes and holds at the end of a two-beat chord', () => {
+    const bass = [[bassNote(0, 1, 36, { hold: 4 }), bassNote(1, 3, 43), bassNote(3, 1, 40)], []]
+    scheduleChord(inputs({ withBass: true, bass }), 0, 0, 1, 2)
+    const calls = vi.mocked(playBass).mock.calls.map(([midi, duration, delay]) => [midi, duration, delay])
+    expect(calls).toEqual([
+      [36, 2 * 0.95, 0],
+      [43, 1 * 0.95, 1],
+    ])
+  })
+
+  it('stops drum hits at the end of the progression', () => {
+    scheduleDrums(inputs({ withDrums: true }), 0, 4, 3)
+    const times = vi.mocked(playDrum).mock.calls.map(([, , delay]) => delay ?? 0)
+    expect(times.length).toBeGreaterThan(0)
+    expect(Math.max(...times)).toBeLessThan(3)
   })
 })

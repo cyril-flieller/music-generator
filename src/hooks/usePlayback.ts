@@ -57,12 +57,13 @@ export function scheduleChord(inputs: PlaybackInputs, index: number, delay: numb
   }
 }
 
-export function scheduleDrums(inputs: PlaybackInputs, delay: number, bar: number) {
+export function scheduleDrums(inputs: PlaybackInputs, delay: number, bar: number, until = Infinity) {
   if (!inputs.withDrums) return
   const steps = inputs.drumRows.kick.length
   for (const voice of DRUM_VOICES) {
     inputs.drumRows[voice].forEach((hit, k) => {
-      if (hit !== '.') playDrum(voice, inputs.drumKit, delay + (k * bar) / steps, velocity(hit))
+      const at = (k * bar) / steps
+      if (hit !== '.' && at < until - 1e-6) playDrum(voice, inputs.drumKit, delay + at, velocity(hit))
     })
   }
 }
@@ -144,7 +145,7 @@ export function usePlayback(inputs: PlaybackInputs) {
       }
       while (drumTime < now + SCHEDULE_AHEAD && drumTime < endTime) {
         const bar = beat * 4
-        if (current.mainOn !== false) scheduleDrums(current, Math.max(0, drumTime - now), bar)
+        if (current.mainOn !== false) scheduleDrums(current, Math.max(0, drumTime - now), bar, endTime - drumTime)
         const begin = drumTime + LATENCY
         later(Math.max(0, drumTime - now), () => setBarStart(begin))
         drumTime += bar

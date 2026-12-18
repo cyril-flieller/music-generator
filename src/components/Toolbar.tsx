@@ -300,7 +300,7 @@ export function Toolbar(p: Props) {
               onChange={(v) => v && p.onChordRhythm(v)}
             />
             <Select
-              w={190}
+              w={215}
               size="sm"
               allowDeselect={false}
               leftSection={<IconArrowsRightLeft size={16} />}

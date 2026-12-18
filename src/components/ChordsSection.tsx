@@ -28,6 +28,7 @@ const ROLE_LABELS: Record<Role, string> = {
 
 interface Props {
   showTab: boolean
+  chordLengths: number[]
   root: string
   mode: string
   scale: SpelledNote[]
@@ -116,6 +117,7 @@ export function ChordsSection(p: Props) {
             shapes={p.guitarShapes}
             comp={CHORD_RHYTHMS[p.chordRhythm] ?? CHORD_RHYTHMS.sustain}
             playing={p.playing}
+            lengths={p.chordLengths}
           />
         </Box>
       )}

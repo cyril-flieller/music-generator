@@ -894,9 +894,8 @@ body {
 }
 
 .info-notes {
-  font-family: var(--mantine-font-family-monospace);
-  letter-spacing: 0.04em;
-  color: var(--mantine-color-dark-4);
+  margin-left: 6px;
+  color: var(--mantine-color-dark-3);
 }
 
 .improv-info {
@@ -915,4 +914,9 @@ body {
 
 .info-item > .mantine-Text-root {
   padding-top: 3px;
+}
+
+.info-name {
+  font-weight: 600;
+  color: var(--mantine-color-dark-5);
 }

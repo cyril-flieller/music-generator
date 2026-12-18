@@ -318,7 +318,8 @@ export function ImprovSection({
           {neckMode === 'triads' ? (
             <>
               <Info icon={<IconTriangle size={14} />}>
-                <b>{triad.symbol} triad</b> <span className="info-notes">{triad.tones.map(noteName).join(' ')}</span>
+                <span className="info-name">{triad.symbol} triad</span>{' '}
+                <span className="info-notes">{triad.tones.map(noteName).join(' · ')}</span>
               </Info>
               <Info icon={<IconTarget size={14} />}>
                 {view === 'piano'
@@ -330,7 +331,8 @@ export function ImprovSection({
           ) : (
             <>
               <Info icon={<IconWaveSine size={14} />}>
-                <b>{scaleName}</b> <span className="info-notes">{tones.map(noteName).join(' ')}</span>
+                <span className="info-name">{scaleName}</span>{' '}
+                <span className="info-notes">{tones.map(noteName).join(' · ')}</span>
               </Info>
               <Info icon={<IconTarget size={14} />}>Colored: {chord.symbol} chord tones</Info>
               <Info icon={<IconRoute size={14} />}>Chord tones on beats 1 and 3</Info>

@@ -170,7 +170,9 @@ export function ImprovSection({
   } else if (neckMode === 'positions') {
     marks = cells.flatMap(([s, f]) => {
       const m = noteMark(s, f, colorChord)
-      return m ? [{ ...m, faded: !inPosition(pos, s, f) }] : []
+      if (!m) return []
+      const inside = inPosition(pos, s, f)
+      return [{ ...m, faded: !inside, target: m.target && inside }]
     })
   } else {
     const byCell = new Map<string, NeckMark>()
@@ -363,7 +365,8 @@ export function ImprovSection({
           ) : (
             <>
               <Info icon={<IconWaveSine size={14} />} hint="Scale shown and played">
-                <span className="info-name">{scaleName}</span> <Notes notes={tones} chord={chord} />
+                <span className="info-name">{scaleName}</span>{' '}
+                <span className="info-notes">{tones.map(noteName).join(' · ')}</span>
               </Info>
               <Info icon={<IconTarget size={14} />} hint="Notes of the current chord">
                 {staticScale ? `Ringed: ${chord.symbol} chord tones` : `Colored: ${chord.symbol} chord tones`}

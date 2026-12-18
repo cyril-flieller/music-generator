@@ -940,8 +940,8 @@ body {
 
 .neck-target {
   fill: none;
-  stroke: var(--mantine-color-dark-6);
-  stroke-width: 2;
+  stroke: var(--mantine-color-gray-6);
+  stroke-width: 1.25;
 }
 
 .faded .neck-target {
@@ -949,7 +949,7 @@ body {
 }
 
 .key-target {
-  fill: var(--mantine-color-dark-6);
+  fill: var(--mantine-color-gray-6);
   stroke: #fff;
   stroke-width: 1;
 }

@@ -70,7 +70,7 @@ export function GuitarDiagram({ chord, shape }: Props) {
         return (
           <g key={s}>
             <circle cx={sx(s)} cy={cy} r={8} className={`dot role-${role}`} />
-            <text x={sx(s)} y={cy + 3.5} className="dot-label">
+            <text x={sx(s)} y={cy} dominantBaseline="central" className="dot-label">
               {tone && noteName(tone)}
             </text>
           </g>

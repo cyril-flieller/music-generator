@@ -49,7 +49,7 @@ export function Piano({ marks, range, label, height }: Props) {
               rx={2}
               className={`key ${black ? 'black' : 'white'} ${mark ? `role-${mark.role}` : ''} ${mark?.sounding ? 'sounding' : ''}`}
             />
-            {mark?.target && <circle cx={k.x + w / 2} cy={h - 22} r={3.5} className="key-target" />}
+            {mark?.target && <circle cx={k.x + w / 2} cy={h - 22} r={2.5} className="key-target" />}
             {mark?.label && (
               <text x={k.x + w / 2} y={h - 6} className={`key-label ${mark.role === 'scale' ? 'on-scale' : ''}`}>
                 {mark.label}

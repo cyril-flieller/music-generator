@@ -94,12 +94,13 @@ export function Fretboard({ strings, frets: [from, to], marks, lines = [], label
       ))}
       {marks.map((m) => (
         <g key={`${m.string}:${m.fret}`} className={`${m.faded ? 'faded' : ''} ${m.sounding ? 'sounding' : ''}`}>
-          {m.target && <circle cx={x(m.fret)} cy={y(m.string)} r={r + 3.5} className="neck-target" />}
+          {m.target && <circle cx={x(m.fret)} cy={y(m.string)} r={r + 2.5} className="neck-target" />}
           <circle cx={x(m.fret)} cy={y(m.string)} r={r} className={`neck-dot role-${m.role}`} />
           {m.label && (
             <text
               x={x(m.fret)}
-              y={y(m.string) + 3.5}
+              y={y(m.string)}
+              dominantBaseline="central"
               className={`neck-label ${m.role === 'scale' ? 'on-scale' : ''} ${m.label.length > 2 ? 'small' : ''}`}
             >
               {m.label}

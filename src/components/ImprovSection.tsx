@@ -48,6 +48,27 @@ function Info({ icon, hint, children }: { icon: ReactNode; hint: string; childre
   )
 }
 
+function Notes({ notes, chord }: { notes: SpelledNote[]; chord: Chord }) {
+  return (
+    <span className="info-notes">
+      {notes.map((n, i) => {
+        const role = roleOfPc(chord, n.pc)
+        return (
+          <span key={i}>
+            {i > 0 && ' · '}
+            <span
+              className={role ? 'info-note tone' : 'info-note'}
+              style={role ? { color: `var(--${role === 'R' ? 'R' : `T${role}`})` } : undefined}
+            >
+              {noteName(n)}
+            </span>
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
 interface Props {
   mode: string
   chords: Chord[]
@@ -320,8 +341,7 @@ export function ImprovSection({
           {neckMode === 'triads' ? (
             <>
               <Info icon={<IconTriangle size={14} />} hint="Triad of the current chord">
-                <span className="info-name">{triad.symbol} triad</span>{' '}
-                <span className="info-notes">{triad.tones.map(noteName).join(' · ')}</span>
+                <span className="info-name">{triad.symbol} triad</span> <Notes notes={triad.tones} chord={triad} />
               </Info>
               <Info icon={<IconTarget size={14} />} hint="Where the triad is shown">
                 {view === 'piano'
@@ -336,8 +356,7 @@ export function ImprovSection({
           ) : (
             <>
               <Info icon={<IconWaveSine size={14} />} hint="Scale shown and played">
-                <span className="info-name">{scaleName}</span>{' '}
-                <span className="info-notes">{tones.map(noteName).join(' · ')}</span>
+                <span className="info-name">{scaleName}</span> <Notes notes={tones} chord={chord} />
               </Info>
               <Info icon={<IconTarget size={14} />} hint="Notes of the current chord">
                 Colored: {chord.symbol} chord tones

@@ -899,14 +899,9 @@ body {
 }
 
 .improv-info {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  align-self: flex-end;
-  gap: 6px;
-  margin-top: 4px;
-  min-width: 300px;
-  max-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 16px;
   padding: 10px 14px;
   border: 1px solid var(--mantine-color-violet-1);
   border-radius: var(--mantine-radius-md);
@@ -920,8 +915,11 @@ body {
 
 @media (max-width: 48em) {
   .improv-info {
-    align-self: stretch;
-    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .improv-info > span:empty {
+    display: none;
   }
 }
 

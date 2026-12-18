@@ -312,46 +312,49 @@ export function ImprovSection({
               />
             )}
           </Group>
-          <div className="improv-info">
-            {neckMode === 'triads' ? (
-              <>
-                <Info icon={<IconTriangle size={14} />} hint="Triad of the current chord">
-                  <span className="info-name">{triad.symbol} triad</span>{' '}
-                  <span className="info-notes">{triad.tones.map(noteName).join(' · ')}</span>
-                </Info>
-                <Info icon={<IconTarget size={14} />} hint="Notes of the current chord">
-                  {view === 'piano'
-                    ? 'Tinted keys: rest of the scale'
-                    : `Every inversion on ${STRING_SET_LABELS[stringSet]}`}
-                </Info>
-                <Info icon={<IconRoute size={14} />} hint="How the line moves">
-                  Arpeggiates each chord from its root
-                </Info>
-              </>
-            ) : (
-              <>
-                <Info icon={<IconWaveSine size={14} />} hint="Scale shown and played">
-                  <span className="info-name">{scaleName}</span>{' '}
-                  <span className="info-notes">{tones.map(noteName).join(' · ')}</span>
-                </Info>
-                <Info icon={<IconTarget size={14} />} hint="Notes of the current chord">
-                  Colored: {chord.symbol} chord tones
-                </Info>
-                <Info icon={<IconRoute size={14} />} hint="How the line moves">
-                  Chord tones on beats 1 and 3
-                </Info>
-                {follow === 'chord' && (
-                  <Info icon={<IconArrowsExchange size={14} />} hint="Scale follows the chord">
-                    Scale changes with each chord
-                  </Info>
-                )}
-              </>
-            )}
-          </div>
         </Stack>
       }
     >
       <Stack gap="md">
+        <div className="improv-info">
+          {neckMode === 'triads' ? (
+            <>
+              <Info icon={<IconTriangle size={14} />} hint="Triad of the current chord">
+                <span className="info-name">{triad.symbol} triad</span>{' '}
+                <span className="info-notes">{triad.tones.map(noteName).join(' · ')}</span>
+              </Info>
+              <Info icon={<IconTarget size={14} />} hint="Where the triad is shown">
+                {view === 'piano'
+                  ? 'Tinted keys: rest of the scale'
+                  : `Every inversion on ${STRING_SET_LABELS[stringSet]}`}
+              </Info>
+              <Info icon={<IconRoute size={14} />} hint="How the line moves">
+                Arpeggiates each chord from its root
+              </Info>
+              <span />
+            </>
+          ) : (
+            <>
+              <Info icon={<IconWaveSine size={14} />} hint="Scale shown and played">
+                <span className="info-name">{scaleName}</span>{' '}
+                <span className="info-notes">{tones.map(noteName).join(' · ')}</span>
+              </Info>
+              <Info icon={<IconTarget size={14} />} hint="Notes of the current chord">
+                Colored: {chord.symbol} chord tones
+              </Info>
+              <Info icon={<IconRoute size={14} />} hint="How the line moves">
+                Chord tones on beats 1 and 3
+              </Info>
+              {follow === 'chord' ? (
+                <Info icon={<IconArrowsExchange size={14} />} hint="Scale follows the chord">
+                  Scale changes with each chord
+                </Info>
+              ) : (
+                <span />
+              )}
+            </>
+          )}
+        </div>
         {view !== 'piano' && (
           <div className="neck-scroll">
             <Fretboard

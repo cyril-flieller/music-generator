@@ -14,8 +14,8 @@ export function Section({ title, aside, meta, children, defaultOpen = true }: Pr
   const [open, setOpen] = useState(defaultOpen)
   return (
     <Paper withBorder radius="lg" p="md" shadow="xs" className="section">
-      <Group justify="space-between" align="center" wrap="wrap" gap="sm">
-        <Group gap="lg" align="center" wrap="wrap">
+      <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
+        <Group gap="lg" align="center" wrap="wrap" mih={36}>
           <UnstyledButton className="section-toggle" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
             <IconChevronDown size={20} className={`section-chevron ${open ? '' : 'closed'}`} />
             <Title order={3}>{title}</Title>

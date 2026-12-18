@@ -1,4 +1,4 @@
-import { Button, Card, Group, Select, SimpleGrid, Stack, Switch, Text } from '@mantine/core'
+import { Button, Card, Group, Select, SimpleGrid, Stack, Switch, Text, Tooltip } from '@mantine/core'
 import { IconInfoCircle, IconRefresh } from '@tabler/icons-react'
 import { BASS_SOUNDS } from '../audio'
 import {
@@ -229,9 +229,11 @@ export function BassSection(props: Props) {
           </Group>
           <Group justify="space-between" wrap="nowrap" gap="lg" align="center" style={{ width: 0, minWidth: '100%' }}>
             <Group gap={6} wrap="nowrap" className="style-hint">
-              <span className="info-icon">
-                <IconInfoCircle size={14} />
-              </span>
+              <Tooltip label="Bass style" openDelay={200} withArrow>
+                <span className="info-icon">
+                  <IconInfoCircle size={14} />
+                </span>
+              </Tooltip>
               <Text fz="xs" truncate="end">
                 <b>{STYLE_LABELS[props.style]}:</b> {STYLE_HINTS[props.style]}
               </Text>

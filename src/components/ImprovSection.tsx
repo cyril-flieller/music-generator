@@ -1,5 +1,5 @@
 import { Button, Chip, Group, SegmentedControl, Select, Stack, Text, Tooltip } from '@mantine/core'
-import { useEffect, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
   IconArrowsExchange,
   IconTimeline,
@@ -13,7 +13,7 @@ import {
   IconWaveSine,
 } from '@tabler/icons-react'
 import { MELODY_SOUNDS } from '../audio'
-import { ARP_PATTERNS, arpInBox, arpMidi, patternRoots } from '../theory/arpeggio'
+import { ARP_PATTERNS, arpInBox, arpMidi, patternRoots, randomPattern, type ArpPattern } from '../theory/arpeggio'
 import { IMPROV_RHYTHMS, nextLineNote } from '../theory/improvLine'
 import { generateMelody, type MelodyNote } from '../theory/melody'
 import type { ImprovLayer, ImprovNote } from '../hooks/usePlayback'
@@ -139,7 +139,10 @@ export function ImprovSection({
       : arp === 'inversions'
         ? 'line'
         : arp
-  const pattern = ARP_PATTERNS[arpId] ?? ARP_PATTERNS.line
+  const chosen = ARP_PATTERNS[arpId] ?? ARP_PATTERNS.line
+  const pattern = chosen
+  const randomPick = useRef<string | null>(null)
+  const [randomName, setRandomName] = useState<string | null>(null)
 
   const neckMode = neckMode_(chosenMode, view)
   const index = Math.min(playing ?? selected, chords.length - 1)
@@ -330,7 +333,7 @@ export function ImprovSection({
 
   // Triad arpeggios stay on the selected strings: each chord takes the root nearest to the previous
   // one, then the pattern runs on that chord's tones within a few frets of it.
-  const triadArpNote = (triads: Chord[], k: number, step: number): ImprovNote | null => {
+  const triadArpNote = (triads: Chord[], k: number, step: number, pattern: ArpPattern): ImprovNote | null => {
     const strings = [...new Set(stringSets.flatMap((set) => STRING_SETS[set]))]
     const cellsOf = (c: Chord) => {
       const pcs = new Set(c.tones.map((t) => t.pc))
@@ -373,6 +376,15 @@ export function ImprovSection({
   const next: ImprovLayer['next'] = (i, step, prev, dir, strong) => {
     const k = Math.min(i, chords.length - 1)
     const c = chords[k]
+    let pattern = chosen
+    if (chosen.kind === 'random') {
+      if (step === 0 || !randomPick.current) {
+        randomPick.current = randomPattern(randomPick.current)
+        const name = ARP_PATTERNS[randomPick.current].name
+        setRandomName(name)
+      }
+      pattern = ARP_PATTERNS[randomPick.current]
+    }
     if (pattern.kind === 'inversions') {
       const line = triadLine(k)
       return line.length > 0 ? { note: line[step % line.length], dir } : null
@@ -389,7 +401,7 @@ export function ImprovSection({
       return n ? { note: n, dir } : null
     }
     if (neckMode === 'triads' && view !== 'piano') {
-      const n = triadArpNote(targets, k, step)
+      const n = triadArpNote(targets, k, step, pattern)
       return n ? { note: n, dir } : null
     }
     const piano = view === 'piano'
@@ -544,10 +556,15 @@ export function ImprovSection({
               size="xs"
               allowDeselect={false}
               aria-label="Play pattern"
-              data={Object.entries(ARP_PATTERNS).map(([value, a]) => ({
-                value,
-                label: a.name,
-                disabled: a.kind === (neckMode === 'triads' ? 'line' : 'inversions'),
+              data={[...new Set(Object.values(ARP_PATTERNS).map((a) => a.group))].map((group) => ({
+                group,
+                items: Object.entries(ARP_PATTERNS)
+                  .filter(([, a]) => a.group === group)
+                  .map(([value, a]) => ({
+                    value,
+                    label: a.name,
+                    disabled: a.kind === (neckMode === 'triads' ? 'line' : 'inversions'),
+                  })),
               }))}
               value={arpId}
               onChange={(v) => v && setArp(v)}
@@ -631,7 +648,9 @@ export function ImprovSection({
                 </Info>
               )}
               <Info icon={<IconRoute size={14} />} hint="What Play does">
-                {pattern.name} on each chord
+                {chosen.kind === 'random'
+                  ? `Random, now: ${randomName ?? 'picked on the next chord'}`
+                  : `${pattern.name} on each chord`}
               </Info>
             </>
           ) : (
@@ -644,9 +663,11 @@ export function ImprovSection({
                 {staticScale ? `Ringed: ${chord.symbol} chord tones` : `Colored: ${chord.symbol} chord tones`}
               </Info>
               <Info icon={<IconRoute size={14} />} hint="What Play does">
-                {pattern.kind === 'line'
-                  ? 'Scale line, chord tones on beats 1 and 3'
-                  : `${pattern.name} on ${neckMode === 'positions' ? 'each chord in the position' : 'each chord'}`}
+                {chosen.kind === 'random'
+                  ? `Random, now: ${randomName ?? 'picked on the next chord'}`
+                  : pattern.kind === 'line'
+                    ? 'Scale line, chord tones on beats 1 and 3'
+                    : `${pattern.name} on ${neckMode === 'positions' ? 'each chord in the position' : 'each chord'}`}
               </Info>
               {footnote && lacksPenta(chord) ? (
                 <Info icon={<IconArrowsExchange size={14} />} hint="Scale over the chords">

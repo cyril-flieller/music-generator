@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { scaleOf } from '../test/helpers'
-import { ARP_PATTERNS, arpInBox, arpMidi, patternRoots, stackInterval, voiceLedRoots } from './arpeggio'
+import { ARP_PATTERNS, arpInBox, arpMidi, patternRoots, randomPattern, stackInterval, voiceLedRoots } from './arpeggio'
 import { buildChord } from './chords'
 
 const scale = scaleOf('C', 'major-0')
@@ -14,6 +14,25 @@ const play = (chord = C, id: string, root = 48) =>
   ARP_PATTERNS[id].steps!(3).map((_, k) => arpMidi(chord, root, ARP_PATTERNS[id], k))
 
 describe('arpeggio patterns', () => {
+  it('builds every pattern for triads and seventh chords', () => {
+    for (const [id, a] of Object.entries(ARP_PATTERNS)) {
+      if (!a.steps) continue
+      for (const n of [3, 4]) {
+        const steps = a.steps(n)
+        expect(steps.length, id).toBeGreaterThan(1)
+        for (const st of steps) expect(st, id).toBeGreaterThanOrEqual(0)
+        for (const st of steps) expect(st, id).toBeLessThanOrEqual(2 * n + 2)
+      }
+    }
+  })
+
+  it('writes sequences and broken thirds the usual way', () => {
+    expect(ARP_PATTERNS.groups3.steps!(3)).toEqual([0, 1, 2, 1, 2, 3, 2, 3, 4, 3, 4, 5])
+    expect(ARP_PATTERNS.groups3Down.steps!(3)).toEqual([5, 4, 3, 4, 3, 2, 3, 2, 1, 2, 1, 0])
+    expect(ARP_PATTERNS.thirds.steps!(3)).toEqual([0, 2, 1, 3, 2, 4])
+    expect(ARP_PATTERNS.converge.steps!(3)).toEqual([0, 3, 1, 2])
+  })
+
   it('stacks chord tones across octaves, extensions folded into the octave', () => {
     expect([-1, 0, 1, 2, 3, 4].map((s) => stackInterval(C, s))).toEqual([-5, 0, 4, 7, 12, 16])
     expect([0, 1, 2, 3, 4].map((s) => stackInterval(Cadd9, s))).toEqual([0, 2, 4, 7, 12])
@@ -45,5 +64,17 @@ describe('arpeggio patterns', () => {
     const notes = Array.from({ length: 12 }, (_, k) => arpInBox(box, C, ARP_PATTERNS.twoOctaves, k)!.midi)
     expect(notes[0]).toBe(48)
     expect(Math.max(...notes)).toBeLessThanOrEqual(67)
+  })
+})
+
+describe('random pattern', () => {
+  it('never repeats the previous arpeggio and only picks real patterns', () => {
+    let prev: string | null = null
+    for (let k = 0; k < 200; k++) {
+      const next = randomPattern(prev)
+      expect(next).not.toBe(prev)
+      expect(ARP_PATTERNS[next].kind).toBe('pattern')
+      prev = next
+    }
   })
 })

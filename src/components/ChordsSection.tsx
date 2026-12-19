@@ -28,6 +28,7 @@ const ROLE_LABELS: Record<Role, string> = {
 
 interface Props {
   showTab: boolean
+  showRhythm: boolean
   chordLengths: number[]
   root: string
   mode: string
@@ -37,6 +38,9 @@ interface Props {
   view: View
   playing: number | null
   chordRhythm: string
+  chordRhythms: string[]
+  rhythmOverrides: (string | null)[]
+  onChordRhythm: (i: number, rhythm: string | null) => void
   tuningId: string
   onTuning: (id: string) => void
   tuning: number[]
@@ -115,9 +119,10 @@ export function ChordsSection(p: Props) {
             tuning={p.tuning}
             chords={chords}
             shapes={p.guitarShapes}
-            comp={CHORD_RHYTHMS[p.chordRhythm] ?? CHORD_RHYTHMS.sustain}
+            comps={p.chordRhythms.map((id) => CHORD_RHYTHMS[id] ?? CHORD_RHYTHMS.sustain)}
             playing={p.playing}
             lengths={p.chordLengths}
+            rhythm={p.showRhythm}
           />
         </Box>
       )}
@@ -147,6 +152,8 @@ export function ChordsSection(p: Props) {
             onReroll={() => p.onReroll(i)}
             onSetType={(t) => p.onSetType(i, t)}
             onSetDegree={(d) => p.onSetDegree(i, d)}
+            rhythm={p.rhythmOverrides[i] ?? null}
+            onRhythm={(r) => p.onChordRhythm(i, r)}
             drag={{
               onDragStart: (e) => {
                 dragFrom.current = i

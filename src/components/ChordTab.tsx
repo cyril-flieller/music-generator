@@ -1,6 +1,6 @@
 import { Text } from '@mantine/core'
 import { roleOfPc, type Chord } from '../theory/chords'
-import { arpeggioOrder, fitToLength, type ChordRhythm } from '../theory/comping'
+import { arpeggioOrder, compHits, type ChordRhythm } from '../theory/comping'
 import { stringName, type GuitarShape } from '../voicing/guitar'
 import { Tab, type TabBar } from './Tab'
 
@@ -8,23 +8,26 @@ interface Props {
   tuning: number[]
   chords: Chord[]
   shapes: (GuitarShape | null)[]
-  comp: ChordRhythm
+  comps: ChordRhythm[]
   playing: number | null
   lengths: number[]
+  rhythm?: boolean
 }
 
-export function ChordTab({ tuning, chords, shapes, comp, playing, lengths }: Props) {
+export function ChordTab({ tuning, chords, shapes, comps, playing, lengths, rhythm }: Props) {
   const guitarBars: TabBar[] = chords.map((chord, b) => {
     const shape = shapes[b]
     const beats = lengths[b] ?? 4
     if (!shape) return { notes: [], beats }
     const strings = shape.frets.flatMap((f, s) => (f === null ? [] : [s]))
-    const hits = fitToLength(comp.hits, beats)
+    const comp = comps[b]
+    const offset = lengths.slice(0, b).reduce((a, x) => a + x, 0)
+    const hits = compHits(comp, offset, beats)
     const order = arpeggioOrder(strings.length, hits.length, comp.arpeggio)
     return {
       beats,
       notes: hits.flatMap((h, k) =>
-        (h.kind === 'arp' ? [strings[order[k]]] : strings).map((s) => {
+        (h.kind === 'arp' ? [strings[order[k]]] : h.kind === 'low' ? [strings[0]] : strings).map((s) => {
           const fret = shape.frets[s] as number
           return {
             beat: h.beat,
@@ -44,6 +47,7 @@ export function ChordTab({ tuning, chords, shapes, comp, playing, lengths }: Pro
 
   return (
     <Tab
+      rhythm={rhythm}
       strings={tuning.map(stringName)}
       bars={guitarBars}
       playing={playing}

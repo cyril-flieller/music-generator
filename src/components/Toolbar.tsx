@@ -18,6 +18,7 @@ import {
   IconAdjustmentsAlt,
   IconAdjustmentsHorizontal,
   IconArrowsRightLeft,
+  IconStairsUp,
   IconChevronUp,
   IconDice5,
   IconGuitarPick,
@@ -36,7 +37,7 @@ import { useMediaQuery } from '@mantine/hooks'
 import { useState, type ReactNode } from 'react'
 import { CHORD_SOUNDS } from '../audio'
 import { Mixer } from './Mixer'
-import { CHANGE_PATTERNS, CHORD_RHYTHMS } from '../theory/comping'
+import { CHANGE_PATTERNS, CHORD_RHYTHMS, RHYTHM_PHRASES } from '../theory/comping'
 import { KEY_ROOTS, displayKey } from '../theory/notes'
 import { FEELS, feelOf, type Preset } from '../theory/presets'
 import { FAMILIES, getMode, modeId } from '../theory/scales'
@@ -62,6 +63,8 @@ interface Props {
   onView: (view: View) => void
   showTabs: boolean
   onShowTabs: (show: boolean) => void
+  showRhythm: boolean
+  onShowRhythm: (show: boolean) => void
   onRegenerate: () => void
   onVary: () => void
   playing: number | null
@@ -77,6 +80,8 @@ interface Props {
   onChordRhythm: (rhythm: string) => void
   changes: string
   onChanges: (changes: string) => void
+  phrase: string
+  onPhrase: (phrase: string) => void
 }
 
 const viewOption = (value: View, label: string, icon: ReactNode) => ({
@@ -249,22 +254,31 @@ export function Toolbar(p: Props) {
                 </Tooltip>
               </Group>
             </Stack>
-            <SegmentedControl
-              radius="md"
-              value={p.view}
-              onChange={(v) => p.onView(v as View)}
-              data={[
-                viewOption('piano', 'Piano', <IconPiano size={16} />),
-                viewOption('guitar', 'Guitar', <IconGuitarPick size={16} />),
-                viewOption('both', 'Both', null),
-              ]}
-            />
-            <Switch
-              color="violet"
-              label="Tabs"
-              checked={p.showTabs}
-              onChange={(e) => p.onShowTabs(e.currentTarget.checked)}
-            />
+            <Group gap="md" align="center" wrap="nowrap">
+              <SegmentedControl
+                radius="md"
+                value={p.view}
+                onChange={(v) => p.onView(v as View)}
+                data={[
+                  viewOption('piano', 'Piano', <IconPiano size={16} />),
+                  viewOption('guitar', 'Guitar', <IconGuitarPick size={16} />),
+                  viewOption('both', 'Both', null),
+                ]}
+              />
+              <Switch
+                color="violet"
+                label="Tabs"
+                checked={p.showTabs}
+                onChange={(e) => p.onShowTabs(e.currentTarget.checked)}
+              />
+              <Switch
+                color="violet"
+                label="Rhythm"
+                disabled={!p.showTabs}
+                checked={p.showRhythm}
+                onChange={(e) => p.onShowRhythm(e.currentTarget.checked)}
+              />
+            </Group>
           </Group>
           <Group gap="sm" align="center" wrap="wrap">
             <Button variant="light" color="violet" leftSection={<IconWand size={18} />} onClick={p.onVary}>
@@ -308,6 +322,16 @@ export function Toolbar(p: Props) {
               data={namedOptions(CHANGE_PATTERNS)}
               value={p.changes}
               onChange={(v) => v && p.onChanges(v)}
+            />
+            <Select
+              w={215}
+              size="sm"
+              allowDeselect={false}
+              leftSection={<IconStairsUp size={16} />}
+              aria-label="Rhythm across chords"
+              data={namedOptions(RHYTHM_PHRASES)}
+              value={p.phrase}
+              onChange={(v) => v && p.onPhrase(v)}
             />
           </Group>
         </Stack>

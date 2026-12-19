@@ -1,5 +1,5 @@
 import { Box, Container, Stack, Text, Title } from '@mantine/core'
-import { CHANGE_PATTERNS } from './theory/comping'
+import { CHANGE_PATTERNS, RHYTHM_PHRASES, chordLengths as chordLengthsFor } from './theory/comping'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { playChord, stopAll } from './audio'
 import { BassSection } from './components/BassSection'
@@ -50,6 +50,7 @@ export default function App() {
   const [length, setLength] = useState(4)
   const [view, setView] = useState<View>('both')
   const [showTabs, setShowTabs] = useState(true)
+  const [showRhythm, setShowRhythm] = useState(true)
   const [bpm, setBpm] = useState(90)
   const [loop, setLoop] = useState(false)
   const [linkGroove, setLinkGroove] = useState(true)
@@ -58,6 +59,8 @@ export default function App() {
   const [chordSound, setChordSound] = useState('keys')
   const [chordRhythm, setChordRhythm] = useState(start.feel.comp)
   const [changes, setChanges] = useState('bar')
+  const [phrase, setPhrase] = useState('same')
+  const [rhythmOverrides, setRhythmOverrides] = useState<(string | null)[]>([])
 
   const [drumPattern, setDrumPattern] = useState(start.feel.drums)
   const [drumKit, setDrumKit] = useState('acoustic')
@@ -121,10 +124,21 @@ export default function App() {
   const improvLayer = useRef<ImprovLayer | null>(null)
 
   const changePattern = CHANGE_PATTERNS[changes] ?? CHANGE_PATTERNS.bar
-  const chordLengths = chords.map((_, i) => changePattern.lengths[i % changePattern.lengths.length])
+  const chordLengths = chordLengthsFor(chords.length, changePattern)
+  const chordRhythms = chords.map(
+    (_, i) =>
+      rhythmOverrides[i] ?? (RHYTHM_PHRASES[phrase] ?? RHYTHM_PHRASES.same).rhythm(i, chords.length, chordRhythm),
+  )
+  const setChordRhythmAt = (i: number, rhythm: string | null) =>
+    setRhythmOverrides((o) => {
+      const next = [...o]
+      next[i] = rhythm
+      return next
+    })
 
   const transport = usePlayback({
     chordRhythm,
+    chordRhythms,
     changes,
     chords,
     bass,
@@ -239,6 +253,11 @@ export default function App() {
       ;[next[from], next[to]] = [next[to], next[from]]
       return next
     })
+    setRhythmOverrides((o) => {
+      const next = [...o]
+      ;[next[from], next[to]] = [next[to] ?? null, next[from] ?? null]
+      return next
+    })
   }
 
   const presetItem = (p: Preset): PickerItem => ({ value: p.name, label: p.name, detail: romans(p) })
@@ -286,6 +305,8 @@ export default function App() {
           onView={setView}
           showTabs={showTabs}
           onShowTabs={setShowTabs}
+          showRhythm={showRhythm}
+          onShowRhythm={setShowRhythm}
           onRegenerate={() => regenerate()}
           onVary={vary}
           playing={mainOn ? (playing ?? 0) : null}
@@ -301,10 +322,13 @@ export default function App() {
           onChordRhythm={setChordRhythm}
           changes={changes}
           onChanges={setChanges}
+          phrase={phrase}
+          onPhrase={setPhrase}
         />
 
         <ChordsSection
           showTab={showTabs}
+          showRhythm={showRhythm}
           chordLengths={chordLengths}
           root={key}
           mode={mode}
@@ -314,6 +338,9 @@ export default function App() {
           view={view}
           playing={playing}
           chordRhythm={chordRhythm}
+          chordRhythms={chordRhythms}
+          rhythmOverrides={rhythmOverrides}
+          onChordRhythm={setChordRhythmAt}
           tuningId={tuningId}
           onTuning={setTuningId}
           tuning={tuning}
@@ -361,6 +388,7 @@ export default function App() {
 
         <BassSection
           showTab={showTabs}
+          showRhythm={showRhythm}
           chordLengths={chordLengths}
           chords={chords}
           scale={scale}

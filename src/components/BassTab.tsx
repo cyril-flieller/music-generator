@@ -16,6 +16,7 @@ interface Props {
   onToggleLock: (bar: number) => void
   onRegenerateBar: (bar: number) => void
   lengths: number[]
+  rhythm?: boolean
 }
 
 export function BassTab({
@@ -28,6 +29,7 @@ export function BassTab({
   onToggleLock,
   onRegenerateBar,
   lengths,
+  rhythm,
 }: Props) {
   const [hovered, setHovered] = useState<number | null>(null)
   const bars = chords.map((_, b) => ({
@@ -44,6 +46,7 @@ export function BassTab({
 
   return (
     <Tab
+      rhythm={rhythm}
       strings={strings}
       bars={bars}
       playing={playing}

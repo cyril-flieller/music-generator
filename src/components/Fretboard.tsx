@@ -8,10 +8,14 @@ export interface NeckMark {
   faded?: boolean
   sounding?: boolean
   target?: boolean
+  color?: string
+  rings?: string[]
 }
 
 export interface NeckLine {
   points: { string: number; fret: number }[]
+  color?: string
+  strong?: boolean
 }
 
 interface Props {
@@ -89,13 +93,30 @@ export function Fretboard({ strings, frets: [from, to], marks, lines = [], label
         <polyline
           key={i}
           points={l.points.map((p) => `${x(p.fret)},${y(p.string)}`).join(' ')}
-          className="neck-shape"
+          className={`neck-shape ${l.strong ? 'strong' : ''}`}
+          style={l.color ? { stroke: l.color, strokeOpacity: l.strong ? 0.85 : 0.4 } : undefined}
         />
       ))}
       {marks.map((m) => (
         <g key={`${m.string}:${m.fret}`} className={`${m.faded ? 'faded' : ''} ${m.sounding ? 'sounding' : ''}`}>
+          {m.rings?.map((c, k) => (
+            <circle
+              key={c}
+              cx={x(m.fret)}
+              cy={y(m.string)}
+              r={r + 2 + k * 2.5}
+              className="neck-ring"
+              style={{ stroke: c }}
+            />
+          ))}
           {m.target && <circle cx={x(m.fret)} cy={y(m.string)} r={r + 2.5} className="neck-target" />}
-          <circle cx={x(m.fret)} cy={y(m.string)} r={r} className={`neck-dot role-${m.role}`} />
+          <circle
+            cx={x(m.fret)}
+            cy={y(m.string)}
+            r={r}
+            className={`neck-dot role-${m.role}`}
+            style={m.color ? { fill: m.color } : undefined}
+          />
           {m.label && (
             <text
               x={x(m.fret)}

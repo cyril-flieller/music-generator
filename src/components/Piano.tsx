@@ -39,6 +39,7 @@ export function Piano({ marks, range, label, height }: Props) {
         const mark = marks.get(k.midi)
         const w = black ? BLACK_W : WHITE_W
         const h = black ? BLACK_H : WHITE_H
+        const dark = black || (mark !== undefined && mark.role !== 'scale')
         return (
           <g key={k.midi}>
             <rect
@@ -49,7 +50,13 @@ export function Piano({ marks, range, label, height }: Props) {
               rx={2}
               className={`key ${black ? 'black' : 'white'} ${mark ? `role-${mark.role}` : ''} ${mark?.sounding ? 'sounding' : ''}`}
             />
-            {mark?.target && <circle cx={k.x + w / 2} cy={h - 22} r={2.5} className="key-target" />}
+            {mark?.sounding && <rect x={k.x} y={0} width={w} height={h} rx={2} className="key-shade" />}
+            {mark?.target && !mark.sounding && (
+              <circle cx={k.x + w / 2} cy={h - 20} r={2.5} className={`key-target ${dark ? 'on-dark' : ''}`} />
+            )}
+            {mark?.sounding && (
+              <circle cx={k.x + w / 2} cy={h - 20} r={3.2} className={`key-press ${dark ? 'on-dark' : ''}`} />
+            )}
             {mark?.label && (
               <text x={k.x + w / 2} y={h - 6} className={`key-label ${mark.role === 'scale' ? 'on-scale' : ''}`}>
                 {mark.label}

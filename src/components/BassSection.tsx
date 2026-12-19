@@ -57,6 +57,7 @@ const STYLE_LABELS: Record<BassStyle, string> = {
 
 interface Props {
   showTab: boolean
+  showRhythm: boolean
   chordLengths: number[]
   chords: Chord[]
   scale: SpelledNote[]
@@ -164,7 +165,7 @@ export function BassSection(props: Props) {
     <Section
       title="Bass"
       aside={
-        <Stack gap="xs">
+        <Stack gap="xs" align="flex-end">
           <Group gap="md">
             <Select
               w={160}
@@ -228,35 +229,35 @@ export function BassSection(props: Props) {
               onChange={(e) => props.onWithBass(e.currentTarget.checked)}
             />
           </Group>
-          <Group justify="space-between" wrap="nowrap" gap="lg" align="center" style={{ width: 0, minWidth: '100%' }}>
-            <Group gap={6} wrap="nowrap" className="style-hint">
+          <Group gap="lg" wrap="wrap" justify="flex-end">
+            <Switch
+              size="sm"
+              color="violet"
+              label="Jazz approach notes"
+              disabled={!jazzRelevant}
+              checked={props.options.jazz}
+              onChange={(e) => props.onOptions({ ...props.options, jazz: e.currentTarget.checked })}
+            />
+            <Switch
+              size="sm"
+              color="violet"
+              label="Ending fill"
+              checked={props.options.fill}
+              onChange={(e) => props.onOptions({ ...props.options, fill: e.currentTarget.checked })}
+            />
+          </Group>
+          <div className="info-box">
+            <div className="info-item">
               <Tooltip label="Bass style" openDelay={200} withArrow>
                 <span className="info-icon">
                   <IconInfoCircle size={14} />
                 </span>
               </Tooltip>
-              <Text fz="xs" truncate="end">
+              <Text fz="xs" c="dimmed" span className="style-hint">
                 <b>{STYLE_LABELS[props.style]}:</b> {STYLE_HINTS[props.style]}
               </Text>
-            </Group>
-            <Group gap="lg" wrap="nowrap" style={{ flexShrink: 0 }}>
-              <Switch
-                size="sm"
-                color="violet"
-                label="Jazz approach notes"
-                disabled={!jazzRelevant}
-                checked={props.options.jazz}
-                onChange={(e) => props.onOptions({ ...props.options, jazz: e.currentTarget.checked })}
-              />
-              <Switch
-                size="sm"
-                color="violet"
-                label="Ending fill"
-                checked={props.options.fill}
-                onChange={(e) => props.onOptions({ ...props.options, fill: e.currentTarget.checked })}
-              />
-            </Group>
-          </Group>
+            </div>
+          </div>
         </Stack>
       }
     >
@@ -272,6 +273,7 @@ export function BassSection(props: Props) {
             onToggleLock={props.onToggleLock}
             onRegenerateBar={props.onRegenerateBar}
             lengths={props.chordLengths}
+            rhythm={props.showRhythm}
           />
         )}
         <SimpleGrid cols={GRID_COLS} spacing={GRID_GAP}>

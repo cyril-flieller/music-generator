@@ -1,7 +1,9 @@
-import { Button, Group, SegmentedControl, Select, Stack, Text, Tooltip } from '@mantine/core'
+import { Button, Chip, Group, SegmentedControl, Select, Stack, Text, Tooltip } from '@mantine/core'
 import { useEffect, useState, type ReactNode, type RefObject } from 'react'
 import {
   IconArrowsExchange,
+  IconMetronome,
+  IconPalette,
   IconPlayerPlayFilled,
   IconPlayerStopFilled,
   IconRoute,
@@ -10,7 +12,8 @@ import {
   IconWaveSine,
 } from '@tabler/icons-react'
 import { MELODY_SOUNDS } from '../audio'
-import { nextLineNote } from '../theory/improvLine'
+import { ARP_PATTERNS, arpInBox, arpMidi, patternRoots } from '../theory/arpeggio'
+import { IMPROV_RHYTHMS, nextLineNote } from '../theory/improvLine'
 import type { ImprovLayer, ImprovNote } from '../hooks/usePlayback'
 import { buildChord, roleOfPc, toneOfPc, type Chord } from '../theory/chords'
 import { pcMarks } from '../theory/marks'
@@ -26,7 +29,7 @@ import {
 import { mod, noteName, type SpelledNote } from '../theory/notes'
 import { getMode } from '../theory/scales'
 import type { View } from './ChordCard'
-import { Fretboard, type NeckMark } from './Fretboard'
+import { Fretboard, type NeckLine, type NeckMark } from './Fretboard'
 import { Piano } from './Piano'
 import { Section } from './Section'
 
@@ -34,6 +37,17 @@ type NeckMode = 'scale' | 'positions' | 'triads'
 
 const STRING_SET_LABELS = ['E A D', 'A D G', 'D G B', 'G B E']
 const KEYBOARD_RANGE: [number, number] = [48, 71]
+const NECK_TOP = 79
+const CHORD_COLORS = [
+  'var(--mantine-color-violet-6)',
+  'var(--mantine-color-orange-6)',
+  'var(--mantine-color-teal-6)',
+  'var(--mantine-color-pink-6)',
+  'var(--mantine-color-blue-6)',
+  'var(--mantine-color-lime-7)',
+  'var(--mantine-color-cyan-7)',
+  'var(--mantine-color-grape-6)',
+]
 
 function Info({ icon, hint, children }: { icon: ReactNode; hint: string; children: ReactNode }) {
   return (
@@ -69,6 +83,9 @@ function Notes({ notes, chord }: { notes: SpelledNote[]; chord: Chord }) {
   )
 }
 
+const neckMode_ = (chosen: NeckMode, view: View): NeckMode =>
+  view === 'piano' && chosen === 'positions' ? 'scale' : chosen
+
 interface Props {
   mode: string
   chords: Chord[]
@@ -95,6 +112,7 @@ export function ImprovSection({
   onToggle,
 }: Props) {
   const [sound, setSound] = useState('lead')
+  const [rate, setRate] = useState('eighths')
   const sounding = active ? note : null
 
   const [selected, setSelected] = useState(0)
@@ -102,14 +120,30 @@ export function ImprovSection({
   const [follow, setFollow] = useState<'key' | 'chord'>('key')
   const [chosenMode, setNeckMode] = useState<NeckMode>('scale')
   const [position, setPosition] = useState(0)
-  const [stringSet, setStringSet] = useState(2)
+  const [stringSets, setStringSets] = useState<number[]>([2])
+  const [triadView, setTriadView] = useState<'current' | 'all'>('current')
+  const [arp, setArp] = useState('line')
+  const arpId =
+    neckMode_(chosenMode, view) === 'triads'
+      ? arp === 'line'
+        ? 'inversions'
+        : arp
+      : arp === 'inversions'
+        ? 'line'
+        : arp
+  const pattern = ARP_PATTERNS[arpId] ?? ARP_PATTERNS.line
 
-  const neckMode: NeckMode = view === 'piano' && chosenMode === 'positions' ? 'scale' : chosenMode
+  const neckMode = neckMode_(chosenMode, view)
   const index = Math.min(playing ?? selected, chords.length - 1)
   const chord = chords[index]
   const pentaTones = pentatonic(scale, buildChord(scale, 0))
   const anchors = positionAnchors(scale, buildChord(scale, 0))
-  const keyPositions = positions(new Set((penta && pentaTones ? pentaTones : scale).map((t) => t.pc)), anchors, tuning)
+  const keyPositions = positions(
+    new Set((penta && pentaTones ? pentaTones : scale).map((t) => t.pc)),
+    anchors,
+    tuning,
+    scale[0].pc,
+  )
   const positionIndex = Math.min(position, keyPositions.length - 1)
 
   const scaleFor = (i: number): { tones: SpelledNote[]; name: string } => {
@@ -126,26 +160,39 @@ export function ImprovSection({
     const root = noteName(c.root)
     if (own)
       return { tones: own, name: `${root} ${own[2].pc === mod(c.root.pc + 4, 12) ? 'major' : 'minor'} pentatonic` }
-    return { tones: rotated, name: penta ? `${root} mode (no pentatonic over ${c.symbol})` : `${root} mode of the key` }
+    return { tones: rotated, name: penta ? `${root} mode*` : `${root} mode of the key` }
   }
 
   const { tones, name: scaleName } = scaleFor(playing ?? selected)
+  const lacksPenta = (c: Chord) => !pentatonic(scale, buildChord(scale, c.degree, 'triad'))
+  const footnote = penta && follow === 'chord' && neckMode !== 'triads' && chords.some(lacksPenta)
   const positionFor = (i: number) => {
-    const all = positions(new Set(scaleFor(i).tones.map((t) => t.pc)), anchors, tuning)
+    const all = positions(new Set(scaleFor(i).tones.map((t) => t.pc)), anchors, tuning, scale[0].pc)
     return all[Math.min(positionIndex, all.length - 1)]
   }
   const pos = positionFor(playing ?? selected)
   const triadOf = (i: number) => {
     const t = buildChord(scale, chords[Math.min(i, chords.length - 1)].degree, 'triad')
-    const found = triadShapes(
-      t.tones.map((x) => x.pc),
-      STRING_SETS[stringSet],
-      tuning,
-    ).sort((a, b) => a.frets[0] - b.frets[0])
+    const found = stringSets
+      .flatMap((set) =>
+        triadShapes(
+          t.tones.map((x) => x.pc),
+          STRING_SETS[set],
+          tuning,
+        ),
+      )
+      .sort((a, b) => Math.min(...a.frets) - Math.min(...b.frets) || a.strings[0] - b.strings[0])
     return { triad: t, shapes: found }
   }
   const { triad, shapes } = triadOf(index)
 
+  const showAll = neckMode === 'triads' && triadView === 'all' && view !== 'piano'
+  const colorIndex = chords.map((c) => chords.findIndex((d) => d.degree === c.degree))
+  const triadGroups = [...new Set(colorIndex)].map((i, k) => ({
+    index: i,
+    color: CHORD_COLORS[k % CHORD_COLORS.length],
+    ...triadOf(i),
+  }))
   const staticScale = follow === 'key' && neckMode !== 'triads'
   const tonic = buildChord(scale, 0, 'triad')
   const colorChord = staticScale ? tonic : chord
@@ -163,7 +210,7 @@ export function ImprovSection({
 
   const cells = tuning.flatMap((_, s) => Array.from({ length: NECK_FRETS + 1 }, (_, f) => [s, f]))
   let marks: NeckMark[] = []
-  let lines: { points: { string: number; fret: number }[] }[] = []
+  let lines: NeckLine[] = []
 
   if (neckMode === 'scale') {
     marks = cells.flatMap(([s, f]) => noteMark(s, f, colorChord) ?? [])
@@ -176,23 +223,65 @@ export function ImprovSection({
     })
   } else {
     const byCell = new Map<string, NeckMark>()
-    for (const [s, f] of cells) {
-      const m = noteMark(s, f, null)
-      if (m) byCell.set(`${s}:${f}`, { ...m, faded: true })
+    if (!showAll) {
+      for (const [s, f] of cells) {
+        const m = noteMark(s, f, null)
+        if (m) byCell.set(`${s}:${f}`, { ...m, faded: true })
+      }
     }
-    for (const shape of shapes) {
-      shape.strings.forEach((s, k) => {
-        const m = noteMark(s, shape.frets[k], triad)
-        if (m) byCell.set(`${s}:${shape.frets[k]}`, m)
-      })
+    if (showAll) {
+      const order = triadGroups
+        .filter((g) => g.index !== colorIndex[index])
+        .concat(triadGroups.filter((g) => g.index === colorIndex[index]))
+      for (const g of order) {
+        const current = g.index === colorIndex[index]
+        for (const shape of g.shapes) {
+          shape.strings.forEach((s, k) => {
+            const m = noteMark(s, shape.frets[k], g.triad)
+            if (!m) return
+            const key = `${s}:${shape.frets[k]}`
+            const before = byCell.get(key)
+            const others = before?.color ? [...(before.rings ?? []), before.color].filter((c) => c !== g.color) : []
+            byCell.set(key, { ...m, role: 'chord', color: g.color, rings: [...new Set(others)] })
+          })
+          lines.push({
+            points: shape.strings.map((s, k) => ({ string: s, fret: shape.frets[k] })),
+            color: g.color,
+            strong: current,
+          })
+        }
+      }
+    } else {
+      for (const shape of shapes) {
+        shape.strings.forEach((s, k) => {
+          const m = noteMark(s, shape.frets[k], triad)
+          if (m) byCell.set(`${s}:${shape.frets[k]}`, m)
+        })
+      }
+      lines = shapes.map((shape) => ({
+        points: shape.strings.map((s, k) => ({ string: s, fret: shape.frets[k] })),
+        color: 'var(--mantine-color-violet-4)',
+        strong: true,
+      }))
     }
     marks = [...byCell.values()]
-    lines = shapes.map((shape) => ({ points: shape.strings.map((s, k) => ({ string: s, fret: shape.frets[k] })) }))
   }
 
   const cellMidi = (cell: string) => {
     const [st, f] = cell.split(':').map(Number)
     return tuning[st] + f
+  }
+
+  const cellFor = (midi: number, near: number, prefer?: Set<string>): (ImprovNote & { fret: number }) | null => {
+    let best: (ImprovNote & { fret: number; score: number }) | null = null
+    tuning.forEach((open, st) => {
+      const fret = midi - open
+      if (fret < 0 || fret > NECK_FRETS) return
+      const cell = `${st}:${fret}`
+      const score = Math.abs(fret - near) - (prefer?.has(cell) ? 100 : 0)
+      if (!best || score < best.score) best = { midi, cell, fret, score }
+    })
+    return best
   }
 
   const triadLine = (i: number): ImprovNote[] => {
@@ -222,23 +311,106 @@ export function ImprovSection({
     })).filter((n) => own.has(mod(n.midi, 12)))
   }
 
-  const next: ImprovLayer['next'] = (i, step, prev, dir) => {
-    if (neckMode === 'triads') {
-      const line = triadLine(i)
+  // Triad arpeggios stay on the selected strings: each chord takes the root nearest to the previous
+  // one, then the pattern runs on that chord's tones within a few frets of it.
+  const triadArpNote = (triads: Chord[], k: number, step: number): ImprovNote | null => {
+    const strings = [...new Set(stringSets.flatMap((set) => STRING_SETS[set]))]
+    const cellsOf = (c: Chord) => {
+      const pcs = new Set(c.tones.map((t) => t.pc))
+      return strings.flatMap((st) =>
+        Array.from({ length: NECK_FRETS + 1 }, (_, f) => f)
+          .filter((f) => pcs.has(mod(tuning[st] + f, 12)))
+          .map((fret) => ({ midi: tuning[st] + fret, cell: `${st}:${fret}`, fret, string: st })),
+      )
+    }
+    let center = 5
+    let rootFret = 5
+    for (let j = 0; j <= k; j++) {
+      const rootCells = cellsOf(triads[j]).filter(
+        (c) => mod(c.midi, 12) === triads[j].root.pc && c.fret <= NECK_FRETS - 4,
+      )
+      const best = rootCells.reduce<(typeof rootCells)[number] | null>(
+        (a, c) =>
+          !a ||
+          Math.abs(c.fret - center) < Math.abs(a.fret - center) ||
+          (Math.abs(c.fret - center) === Math.abs(a.fret - center) && c.string < a.string)
+            ? c
+            : a,
+        null,
+      )
+      if (best) {
+        rootFret = best.fret
+        center = best.fret
+      }
+    }
+    const byMidi = new Map<number, ImprovNote & { fret: number }>()
+    for (const c of cellsOf(triads[k]).filter((c) => c.fret >= rootFret - 2 && c.fret <= rootFret + 4)) {
+      const seen = byMidi.get(c.midi)
+      if (!seen || Math.abs(c.fret - rootFret) < Math.abs(seen.fret - rootFret)) byMidi.set(c.midi, c)
+    }
+    const box = [...byMidi.values()].sort((a, b) => a.midi - b.midi)
+    const n = arpInBox(box, triads[k], pattern, step)
+    return n ? { midi: n.midi, cell: n.cell } : null
+  }
+
+  const next: ImprovLayer['next'] = (i, step, prev, dir, strong) => {
+    const k = Math.min(i, chords.length - 1)
+    const c = chords[k]
+    if (pattern.kind === 'inversions') {
+      const line = triadLine(k)
       return line.length > 0 ? { note: line[step % line.length], dir } : null
     }
-    const c = chords[Math.min(i, chords.length - 1)]
-    return nextLineNote(poolFor(i), new Set(c.tones.map((t) => t.pc)), c.root.pc, step, prev, dir)
+    if (pattern.kind === 'line') {
+      return nextLineNote(poolFor(k), new Set(c.tones.map((t) => t.pc)), c.root.pc, step, prev, dir, strong)
+    }
+    const targets = neckMode === 'triads' ? chords.map((_, j) => triadOf(j).triad) : chords
+    const target = targets[k]
+    if (neckMode === 'positions') {
+      const pcs = new Set(target.tones.map((t) => t.pc))
+      const box = poolFor(k).filter((n) => pcs.has(mod(n.midi, 12)))
+      const n = arpInBox(box, target, pattern, step)
+      return n ? { note: n, dir } : null
+    }
+    if (neckMode === 'triads' && view !== 'piano') {
+      const n = triadArpNote(targets, k, step)
+      return n ? { note: n, dir } : null
+    }
+    const piano = view === 'piano'
+    const roots = patternRoots(
+      targets,
+      pattern,
+      piano ? KEYBOARD_RANGE[0] : tuning[0],
+      piano ? KEYBOARD_RANGE[1] + 7 : NECK_TOP,
+    )
+    const midi = arpMidi(target, roots[k], pattern, step)
+    if (midi === null) return null
+    if (piano) return { note: { midi }, dir }
+    const prefer =
+      neckMode === 'triads'
+        ? new Set(triadOf(k).shapes.flatMap((sh) => sh.strings.map((st, j) => `${st}:${sh.frets[j]}`)))
+        : undefined
+    const anchor = cellFor(roots[k], 5, prefer)
+    return { note: cellFor(midi, anchor ? anchor.fret + 1 : 5, prefer) ?? { midi }, dir }
   }
 
   useEffect(() => {
-    layerRef.current = { sound, next }
+    layerRef.current = { sound, next, rhythm: IMPROV_RHYTHMS[rate] ?? IMPROV_RHYTHMS.eighths }
   })
 
   const isSounding = (string: number, fret: number) =>
     sounding !== null &&
     (sounding.cell ? sounding.cell === `${string}:${fret}` : sounding.midi === tuning[string] + fret)
   const neckMarks = marks.map((m) => (isSounding(m.string, m.fret) ? { ...m, faded: false, sounding: true } : m))
+  if (sounding && !neckMarks.some((m) => m.sounding)) {
+    const at =
+      sounding.cell?.split(':').map(Number) ??
+      (() => {
+        const c = cellFor(sounding.midi, 5)
+        return c?.cell?.split(':').map(Number)
+      })()
+    const m = at && noteMark(at[0], at[1], neckMode === 'triads' ? triad : colorChord)
+    if (m) neckMarks.push({ ...m, sounding: true })
+  }
   const keyMarks = pcMarks(KEYBOARD_RANGE, tones, neckMode === 'triads' ? triad : colorChord)
   for (const [midi, m] of keyMarks) if (isTarget(midi)) keyMarks.set(midi, { ...m, target: true })
   if (sounding) {
@@ -289,6 +461,16 @@ export function ImprovSection({
               value={sound}
               onChange={(v) => v && setSound(v)}
             />
+            <Select
+              w={190}
+              size="xs"
+              allowDeselect={false}
+              aria-label="Improv rhythm"
+              leftSection={<IconMetronome size={14} />}
+              data={Object.entries(IMPROV_RHYTHMS).map(([value, r]) => ({ value, label: r.name }))}
+              value={rate}
+              onChange={(v) => v && setRate(v)}
+            />
           </Group>
           <Group gap="md" wrap="wrap" justify="flex-end">
             <SegmentedControl
@@ -323,6 +505,21 @@ export function ImprovSection({
                 { value: 'triads', label: 'Triads' },
               ]}
             />
+            <Select
+              w={200}
+              size="xs"
+              allowDeselect={false}
+              aria-label="Play pattern"
+              data={Object.entries(ARP_PATTERNS).map(([value, a]) => ({
+                value,
+                label: a.name,
+                disabled: a.kind === (neckMode === 'triads' ? 'line' : 'inversions'),
+              }))}
+              value={arpId}
+              onChange={(v) => v && setArp(v)}
+            />
+          </Group>
+          <Group gap="md" wrap="wrap" justify="flex-end" className="improv-extra">
             {view !== 'piano' && neckMode === 'positions' && (
               <SegmentedControl
                 size="xs"
@@ -333,57 +530,102 @@ export function ImprovSection({
               />
             )}
             {view !== 'piano' && neckMode === 'triads' && (
-              <SegmentedControl
-                size="xs"
-                radius="md"
-                value={String(stringSet)}
-                onChange={(v) => setStringSet(Number(v))}
-                data={STRING_SET_LABELS.map((label, i) => ({ value: String(i), label }))}
-              />
+              <>
+                <Chip.Group
+                  multiple
+                  value={stringSets.map(String)}
+                  onChange={(v) => v.length > 0 && setStringSets(v.map(Number).sort())}
+                >
+                  <Group gap={4} wrap="nowrap">
+                    {STRING_SET_LABELS.map((label, i) => (
+                      <Chip
+                        key={i}
+                        value={String(i)}
+                        size="xs"
+                        radius="sm"
+                        color="violet"
+                        variant="light"
+                        className="string-chip"
+                      >
+                        {label}
+                      </Chip>
+                    ))}
+                  </Group>
+                </Chip.Group>
+                <SegmentedControl
+                  size="xs"
+                  radius="md"
+                  value={triadView}
+                  onChange={(v) => setTriadView(v as 'current' | 'all')}
+                  data={[
+                    { value: 'current', label: 'Current chord' },
+                    { value: 'all', label: 'All chords' },
+                  ]}
+                />
+              </>
             )}
           </Group>
+          <div className="info-box">
+            {neckMode === 'triads' ? (
+              <>
+                <Info icon={<IconTriangle size={14} />} hint="Triad of the current chord">
+                  <span className="info-name">{triad.symbol} triad</span> <Notes notes={triad.tones} chord={triad} />
+                </Info>
+                <Info icon={<IconTarget size={14} />} hint="Where the triads are shown">
+                  {view === 'piano'
+                    ? 'Tinted keys: rest of the scale'
+                    : `Every inversion on ${stringSets.map((k) => STRING_SET_LABELS[k]).join(', ')}`}
+                </Info>
+                {showAll ? (
+                  <Info icon={<IconPalette size={14} />} hint="One color per chord">
+                    {triadGroups.map((g, k) => (
+                      <span key={g.index}>
+                        {k > 0 && ' · '}
+                        <span className="chord-swatch" style={{ color: g.color }}>
+                          {g.triad.symbol}
+                        </span>
+                      </span>
+                    ))}
+                  </Info>
+                ) : (
+                  <Info icon={<IconPalette size={14} />} hint="Colors on the neck">
+                    Root, 3rd and 5th colors, lines join each inversion
+                  </Info>
+                )}
+                <Info icon={<IconRoute size={14} />} hint="What Play does">
+                  {pattern.name} on each chord
+                </Info>
+              </>
+            ) : (
+              <>
+                <Info icon={<IconWaveSine size={14} />} hint="Scale shown and played">
+                  <span className="info-name">{scaleName}</span>{' '}
+                  <span className="info-notes">{tones.map(noteName).join(' · ')}</span>
+                </Info>
+                <Info icon={<IconTarget size={14} />} hint="Notes of the current chord">
+                  {staticScale ? `Ringed: ${chord.symbol} chord tones` : `Colored: ${chord.symbol} chord tones`}
+                </Info>
+                <Info icon={<IconRoute size={14} />} hint="What Play does">
+                  {pattern.kind === 'line'
+                    ? 'Scale line, chord tones on beats 1 and 3'
+                    : `${pattern.name} on ${neckMode === 'positions' ? 'each chord in the position' : 'each chord'}`}
+                </Info>
+                {footnote && lacksPenta(chord) ? (
+                  <Info icon={<IconArrowsExchange size={14} />} hint="Scale over the chords">
+                    * No pentatonic on {chord.symbol}, full scale used
+                  </Info>
+                ) : (
+                  <Info icon={<IconArrowsExchange size={14} />} hint="Scale over the chords">
+                    {follow === 'chord' ? 'Scale changes with each chord' : 'Same scale over every chord'}
+                  </Info>
+                )}
+              </>
+            )}
+          </div>
         </Stack>
       }
     >
       <Stack gap="md">
-        <div className="improv-info">
-          {neckMode === 'triads' ? (
-            <>
-              <Info icon={<IconTriangle size={14} />} hint="Triad of the current chord">
-                <span className="info-name">{triad.symbol} triad</span> <Notes notes={triad.tones} chord={triad} />
-              </Info>
-              <Info icon={<IconTarget size={14} />} hint="Where the triad is shown">
-                {view === 'piano'
-                  ? 'Tinted keys: rest of the scale'
-                  : `Every inversion on ${STRING_SET_LABELS[stringSet]}`}
-              </Info>
-              <Info icon={<IconRoute size={14} />} hint="How the line moves">
-                Arpeggiates each chord from its root
-              </Info>
-              <span />
-            </>
-          ) : (
-            <>
-              <Info icon={<IconWaveSine size={14} />} hint="Scale shown and played">
-                <span className="info-name">{scaleName}</span>{' '}
-                <span className="info-notes">{tones.map(noteName).join(' · ')}</span>
-              </Info>
-              <Info icon={<IconTarget size={14} />} hint="Notes of the current chord">
-                {staticScale ? `Ringed: ${chord.symbol} chord tones` : `Colored: ${chord.symbol} chord tones`}
-              </Info>
-              <Info icon={<IconRoute size={14} />} hint="How the line moves">
-                Chord tones on beats 1 and 3
-              </Info>
-              {follow === 'chord' ? (
-                <Info icon={<IconArrowsExchange size={14} />} hint="Scale follows the chord">
-                  Scale changes with each chord
-                </Info>
-              ) : (
-                <span />
-              )}
-            </>
-          )}
-        </div>
         {view !== 'piano' && (
           <div className="neck-scroll">
             <Fretboard

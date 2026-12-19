@@ -25,21 +25,34 @@ export interface NeckPosition {
 
 const cell = (string: number, fret: number) => `${string}:${fret}`
 
-export function positions(pcs: Set<number>, anchors: Set<number>, tuning = GUITAR_TUNING): NeckPosition[] {
-  const starts = Array.from({ length: 12 }, (_, f) => f).filter((f) => anchors.has(mod(tuning[0] + f, 12)))
+// Numbered from the box whose low-string note is the tonic, like most charts. A box that would run
+// past the last fret is moved down an octave. Each box walks the scale upward string by string.
+export function positions(
+  pcs: Set<number>,
+  anchors: Set<number>,
+  tuning = GUITAR_TUNING,
+  tonic?: number,
+  frets = NECK_FRETS,
+): NeckPosition[] {
+  const span = pcs.size <= 5 ? 3 : 4
+  const low = tuning[0]
+  const first = tonic !== undefined && anchors.has(tonic) ? mod(tonic - low, 12) : 0
+  const starts = Array.from({ length: 12 }, (_, k) => first + k)
+    .filter((f) => anchors.has(mod(low + f, 12)))
+    .map((f) => (f + span > frets ? f - 12 : f))
   return starts.map((start) => {
     const notes = new Set<string>()
-    let highest = -Infinity
-    tuning.forEach((open, s) => {
-      const lo = Math.max(0, start - 1)
-      for (let f = lo; f <= start + 3; f++) {
-        const midi = open + f
-        if (pcs.has(mod(midi, 12)) && midi > highest) {
-          notes.add(cell(s, f))
-          highest = midi
-        }
+    let s = 0
+    for (let midi = low + start; s < tuning.length; midi++) {
+      if (!pcs.has(mod(midi, 12))) continue
+      let fret = midi - tuning[s]
+      while (fret > start + span && s + 1 < tuning.length && midi - tuning[s + 1] >= Math.max(0, start - 1)) {
+        s++
+        fret = midi - tuning[s]
       }
-    })
+      if (fret > start + span) break
+      notes.add(cell(s, fret))
+    }
     return { start, notes }
   })
 }

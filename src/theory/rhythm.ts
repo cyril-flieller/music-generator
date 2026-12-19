@@ -1,0 +1,143 @@
+// Rhythm notation for one chord: quantised onsets, written lengths, rests, and values split on the
+// beat structure of 4/4 (no value hides the middle of the bar, short values stay inside their beat).
+
+export interface NoteValue {
+  beats: number
+  flags: number
+  hollow: boolean
+  stem: boolean
+  dotted: boolean
+  triplet: boolean
+}
+
+const v = (beats: number, flags: number, extra: Partial<NoteValue> = {}): NoteValue => ({
+  beats,
+  flags,
+  hollow: false,
+  stem: true,
+  dotted: false,
+  triplet: false,
+  ...extra,
+})
+
+export const NOTE_VALUES: NoteValue[] = [
+  v(4, 0, { hollow: true, stem: false }),
+  v(3, 0, { hollow: true, dotted: true }),
+  v(2, 0, { hollow: true }),
+  v(1.5, 0, { dotted: true }),
+  v(1, 0),
+  v(0.75, 1, { dotted: true }),
+  v(2 / 3, 0, { triplet: true }),
+  v(0.5, 1),
+  v(1 / 3, 1, { triplet: true }),
+  v(0.25, 2),
+]
+
+export interface RhythmSymbol {
+  beat: number
+  value: NoteValue
+  rest: boolean
+  tie: boolean
+}
+
+export interface RhythmInput {
+  beat: number
+  beats: number
+}
+
+const EPS = 1e-4
+const near = (a: number, b: number) => Math.abs(a - b) < EPS
+const frac = (x: number) => x - Math.floor(x + EPS)
+const onGrid = (x: number, step: number) => near(x / step, Math.round(x / step))
+
+// A value may start at `at` (position inside its 4-beat measure) when it respects the beat structure.
+function fits(value: NoteValue, at: number, rest: boolean): boolean {
+  const end = at + value.beats
+  if (end > 4 + EPS) return false
+  if (value.triplet) return Math.floor(at + EPS) === Math.floor(end - EPS)
+  if (rest) {
+    if (value.dotted) return false
+    if (value.beats === 4) return near(at, 0)
+    return onGrid(at, value.beats)
+  }
+  const crossesMiddle = at < 2 - EPS && end > 2 + EPS
+  if (value.beats === 4) return near(at, 0)
+  if (value.beats === 3) return near(at, 0) || near(at, 1)
+  if (value.beats === 2) return onGrid(at, 1)
+  if (value.beats >= 1) {
+    if (crossesMiddle && !(near(at, 1) && value.beats === 2)) return false
+    return onGrid(at, 1) || (onGrid(at, 0.5) && !crossesMiddle)
+  }
+  return Math.floor(at + EPS) === Math.floor(end - EPS) && (value.dotted ? onGrid(at, 1) : onGrid(at, value.beats))
+}
+
+function split(start: number, length: number, rest: boolean, triplets: boolean, offset: number): RhythmSymbol[] {
+  const out: RhythmSymbol[] = []
+  let at = start
+  let left = length
+  while (left > EPS) {
+    const abs = at + offset
+    const pos = abs - Math.floor(abs / 4 + EPS) * 4
+    const candidates = triplets
+      ? NOTE_VALUES.filter((n) => n.triplet || n.beats >= 1)
+      : NOTE_VALUES.filter((n) => !n.triplet)
+    const value =
+      candidates.find((n) => n.beats <= left + EPS && fits(n, pos, rest)) ??
+      NOTE_VALUES.filter((n) => n.beats <= left + EPS).at(-1) ??
+      NOTE_VALUES.at(-1)!
+    out.push({ beat: at, value, rest, tie: false })
+    at += value.beats
+    left -= value.beats
+  }
+  if (!rest) out.slice(0, -1).forEach((s) => (s.tie = true))
+  return out
+}
+
+// `offset` is where the chord starts in the progression, so bar lines fall every 4 beats from the top.
+export function notate(events: RhythmInput[], length: number, offset = 0): RhythmSymbol[] {
+  const triplets = events.some((e) => !onGrid(e.beat, 0.25) && onGrid(e.beat * 3, 1))
+  const step = triplets ? 1 / 3 : 0.25
+  const quantise = (x: number) => (triplets && onGrid(x, 0.5) ? x : Math.round(x / step) * step)
+  const byOnset = new Map<number, number>()
+  for (const e of events) {
+    const at = quantise(e.beat)
+    if (at >= length - EPS) continue
+    const key = Math.round(at * 1e6) / 1e6
+    byOnset.set(key, Math.max(byOnset.get(key) ?? 0, e.beats))
+  }
+  const onsets = [...byOnset.keys()].sort((a, b) => a - b)
+  const out: RhythmSymbol[] = []
+  let cursor = 0
+  onsets.forEach((at, k) => {
+    if (at > cursor + EPS) out.push(...split(cursor, at - cursor, true, triplets, offset))
+    const gap = (onsets[k + 1] ?? length) - at
+    const sounding = byOnset.get(at)!
+    const shortest = Math.min(gap, triplets ? 1 / 3 : 0.5)
+    const written = sounding >= gap * 0.75 ? gap : Math.min(gap, Math.max(shortest, quantise(sounding)))
+    out.push(...split(at, written, false, triplets, offset))
+    cursor = at + written
+  })
+  if (length > cursor + EPS) out.push(...split(cursor, length - cursor, true, triplets, offset))
+  return out
+}
+
+// Consecutive notes with flags inside the same beat are beamed together.
+export function beamGroups(symbols: RhythmSymbol[]): number[][] {
+  const groups: number[][] = []
+  let current: number[] = []
+  const flush = () => {
+    if (current.length > 1) groups.push(current)
+    current = []
+  }
+  symbols.forEach((s, i) => {
+    const beamable = !s.rest && s.value.flags > 0
+    const prev = current.length > 0 ? symbols[current[current.length - 1]] : null
+    if (!beamable) return flush()
+    if (prev && Math.floor(prev.beat + EPS) !== Math.floor(s.beat + EPS)) flush()
+    current.push(i)
+  })
+  flush()
+  return groups
+}
+
+export const isTripletStart = (s: RhythmSymbol) => s.value.triplet && near(frac(s.beat), 0)

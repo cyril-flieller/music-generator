@@ -38,7 +38,7 @@ export function useTouchReorder(container: RefObject<HTMLElement | null>, onSwap
     const onStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) return
       const t = e.touches[0]
-      if ((e.target as HTMLElement).closest('.hover-tools, .shape-picker > button, input, [role="option"]')) return
+      if ((e.target as HTMLElement).closest('.card-tools, .shape-picker > button, input, [role="option"]')) return
       from = indexAt(t.clientX, t.clientY)
       if (from === null) return
       startX = t.clientX

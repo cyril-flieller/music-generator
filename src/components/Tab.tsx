@@ -1,6 +1,8 @@
 import { useMatches } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import type { ReactNode } from 'react'
+import { notate } from '../theory/rhythm'
+import { Rhythm } from './RhythmGlyph'
 import { GRID_COLS, TAB_PAD, layoutGridRows } from './tabLayout'
 
 const TOP = 12
@@ -32,16 +34,21 @@ interface Props {
   header: (bar: number) => ReactNode
   headerClass?: (bar: number) => string
   onHover?: (bar: number | null) => void
+  rhythm?: boolean
 }
 
-export function Tab({ strings, bars, playing, label, header, headerClass, onHover }: Props) {
+export function Tab({ strings, bars, playing, label, header, headerClass, onHover, rhythm }: Props) {
   const { ref, width: available } = useElementSize()
   const cols = useMatches(GRID_COLS)
   const rows = layoutGridRows(bars.length, cols, available)
   const top = strings.length - 1
   const hasMarks = bars.some((b) => b.marks?.length)
   const bottom = TOP + GAP * top
-  const height = bottom + (hasMarks ? 24 : 12)
+  const offsets = bars.map((_, b) => bars.slice(0, b).reduce((sum, bar) => sum + (bar.beats ?? 4), 0))
+  const onBarline = (beat: number) => Math.abs(beat / 4 - Math.round(beat / 4)) < 1e-6
+  const rhythmY = bottom + 24
+  const marksY = rhythm ? bottom + 42 : bottom + 18
+  const height = bottom + (rhythm ? 34 : 0) + (hasMarks ? 24 : 12)
   const y = (s: number) => TOP + (top - s) * GAP
 
   return (
@@ -103,7 +110,14 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
               {row.bars.map((b) => (
                 <g key={b}>
                   {[0, barW(b)].map((dx) => (
-                    <line key={dx} x1={barX(b) + dx} x2={barX(b) + dx} y1={TOP} y2={bottom} className="tab-bar" />
+                    <line
+                      key={dx}
+                      x1={barX(b) + dx}
+                      x2={barX(b) + dx}
+                      y1={TOP}
+                      y2={bottom}
+                      className={onBarline(offsets[b] + (dx === 0 ? 0 : beatsOf(b))) ? 'tab-bar' : 'tab-bar open'}
+                    />
                   ))}
                   {Array.from({ length: beatsOf(b) - 1 }, (_, k) => k + 1).map((beat) => (
                     <line
@@ -112,7 +126,7 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
                       x2={noteX(b, beat) - 9}
                       y1={TOP}
                       y2={bottom}
-                      className={beat % 4 === 0 ? 'tab-bar' : 'tab-beat'}
+                      className={onBarline(offsets[b] + beat) ? 'tab-bar' : 'tab-beat'}
                     />
                   ))}
                   {bars[b].notes.map((n, k) => {
@@ -134,8 +148,15 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
                       </g>
                     )
                   })}
+                  {rhythm && (
+                    <Rhythm
+                      symbols={notate(bars[b].notes, beatsOf(b), offsets[b])}
+                      x={(beat) => noteX(b, beat)}
+                      y={rhythmY}
+                    />
+                  )}
                   {bars[b].marks?.map((m, k) => (
-                    <text key={k} x={noteX(b, m.beat)} y={bottom + 18} className="comp-arrow">
+                    <text key={k} x={noteX(b, m.beat)} y={marksY} className="comp-arrow">
                       {m.text}
                     </text>
                   ))}

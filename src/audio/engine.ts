@@ -23,7 +23,7 @@ export const DEFAULT_MIX: Mix = {
   masterMuted: false,
   channels: {
     chords: { volume: 1, muted: false, reverb: 0.2, compression: 0.2, drive: 0 },
-    bass: { volume: 1, muted: false, reverb: 0.05, compression: 0.5, drive: 0.15 },
+    bass: { volume: 1, muted: false, reverb: 0.03, compression: 0.35, drive: 0 },
     drums: { volume: 1, muted: false, reverb: 0.12, compression: 0.3, drive: 0 },
     melody: { volume: 1, muted: false, reverb: 0.3, compression: 0.2, drive: 0 },
   },

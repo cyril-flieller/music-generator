@@ -208,6 +208,17 @@ export function ImprovSection({
     return null
   }
 
+  // Every tone of the triad on the selected strings, including the ones outside a complete shape
+  // (next to the nut or past the last fret), so whatever the arpeggio plays is drawn.
+  const triadStrings = new Set(stringSets.flatMap((set) => STRING_SETS[set]))
+  const triadCells = (t: Chord) => {
+    const pcs = new Set(t.tones.map((x) => x.pc))
+    return [...triadStrings].flatMap((st) =>
+      Array.from({ length: NECK_FRETS + 1 }, (_, f) => f)
+        .filter((f) => pcs.has(mod(tuning[st] + f, 12)))
+        .map((f) => [st, f] as const),
+    )
+  }
   const cells = tuning.flatMap((_, s) => Array.from({ length: NECK_FRETS + 1 }, (_, f) => [s, f]))
   let marks: NeckMark[] = []
   let lines: NeckLine[] = []
@@ -235,15 +246,15 @@ export function ImprovSection({
         .concat(triadGroups.filter((g) => g.index === colorIndex[index]))
       for (const g of order) {
         const current = g.index === colorIndex[index]
+        for (const [s, f] of triadCells(g.triad)) {
+          const m = noteMark(s, f, g.triad)
+          if (!m) continue
+          const key = `${s}:${f}`
+          const before = byCell.get(key)
+          const others = before?.color ? [...(before.rings ?? []), before.color].filter((c) => c !== g.color) : []
+          byCell.set(key, { ...m, role: 'chord', color: g.color, rings: [...new Set(others)] })
+        }
         for (const shape of g.shapes) {
-          shape.strings.forEach((s, k) => {
-            const m = noteMark(s, shape.frets[k], g.triad)
-            if (!m) return
-            const key = `${s}:${shape.frets[k]}`
-            const before = byCell.get(key)
-            const others = before?.color ? [...(before.rings ?? []), before.color].filter((c) => c !== g.color) : []
-            byCell.set(key, { ...m, role: 'chord', color: g.color, rings: [...new Set(others)] })
-          })
           lines.push({
             points: shape.strings.map((s, k) => ({ string: s, fret: shape.frets[k] })),
             color: g.color,
@@ -252,11 +263,9 @@ export function ImprovSection({
         }
       }
     } else {
-      for (const shape of shapes) {
-        shape.strings.forEach((s, k) => {
-          const m = noteMark(s, shape.frets[k], triad)
-          if (m) byCell.set(`${s}:${shape.frets[k]}`, m)
-        })
+      for (const [s, f] of triadCells(triad)) {
+        const m = noteMark(s, f, triad)
+        if (m) byCell.set(`${s}:${f}`, m)
       }
       lines = shapes.map((shape) => ({
         points: shape.strings.map((s, k) => ({ string: s, fret: shape.frets[k] })),
@@ -414,8 +423,12 @@ export function ImprovSection({
   const keyMarks = pcMarks(KEYBOARD_RANGE, tones, neckMode === 'triads' ? triad : colorChord)
   for (const [midi, m] of keyMarks) if (isTarget(midi)) keyMarks.set(midi, { ...m, target: true })
   if (sounding) {
-    const k = keyMarks.get(sounding.midi)
-    if (k) keyMarks.set(sounding.midi, { ...k, sounding: true })
+    let key = sounding.midi
+    while (key < KEYBOARD_RANGE[0]) key += 12
+    while (key > KEYBOARD_RANGE[1]) key -= 12
+    const k = keyMarks.get(key)
+    const tone = toneOfPc(neckMode === 'triads' ? triad : colorChord, key) ?? tones.find((t) => t.pc === mod(key, 12))
+    keyMarks.set(key, k ? { ...k, sounding: true } : { role: 'scale', label: tone && noteName(tone), sounding: true })
   }
   const playLabel = neckMode === 'positions' ? 'Play position' : neckMode === 'triads' ? 'Play triads' : 'Play scale'
 

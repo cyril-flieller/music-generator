@@ -173,6 +173,76 @@ describe('transport tick loop', () => {
     expect(view.history.playing).toEqual([null, 0, 1, 2, null])
   })
 
+  it('starts again on the first chord after a stop part-way through, and shows no chord while stopped', () => {
+    const view = mount(twoChords({ loop: true }))
+    act(() => view.hook().play())
+    advance(2.5)
+    expect(view.hook().playing).toBe(1)
+    act(() => view.hook().stop())
+    expect(view.hook().playing).toBeNull()
+    played.length = 0
+    view.resetHistory()
+    act(() => view.hook().play())
+    advance(0.5)
+    expect(view.history.playing).toEqual([null, 0])
+    expect(heard(['chord']).map((e) => e[2])).toEqual([CMAJ])
+  })
+
+  describe('startAt', () => {
+    it('starts at the chord that begins at that beat, then loops over the whole progression', () => {
+      const view = mount(twoChords({ loop: true }))
+      act(() => view.hook().play({ startAt: 4 }))
+      advance(4.1)
+      expect(heard(['chord']).map((e) => [e[0], e[2]])).toEqual([
+        [0.08, F_MAJ],
+        [2.08, CMAJ],
+        [4.08, F_MAJ],
+      ])
+      expect(view.history.playing).toEqual([null, 1, 0, 1])
+    })
+
+    it('starts at the chord that holds the beat when it falls inside one, and at the first with none', () => {
+      const view = mount(twoChords())
+      act(() => view.hook().play({ startAt: 5 }))
+      advance(0.5)
+      expect(view.history.playing).toEqual([null, 1])
+      act(() => view.hook().stop())
+      view.resetHistory()
+      act(() => view.hook().play())
+      advance(0.5)
+      expect(view.history.playing).toEqual([null, 0])
+    })
+
+    it('strikes the note the chord before would have tied into, since that chord never rang', () => {
+      const tied = [[bassNote(0, 1, 36), bassNote(3.5, 0.5, 41, { hold: 2 })], [bassNote(0, 1.5, 41, { tied: true })]]
+      const view = mount(twoChords({ withBass: true, bass: tied }))
+      act(() => view.hook().play({ startAt: 4 }))
+      advance(0.5)
+      expect(heard(['bass']).map((e) => e[2])).toEqual([41])
+    })
+
+    it('keeps the bars of the drums where they fall in the progression', () => {
+      const three = { bpm: 120, withDrums: true, changes: 'longShort', chords: [...chords, chords[0]] }
+      const whole = mount(inputs(three))
+      act(() => whole.hook().play())
+      advance(2.5)
+      const full = heard(['drum']).map((e) => round((e[0] as number) - 0.08))
+      act(() => whole.hook().stop())
+      played.length = 0
+      const later = mount(inputs(three))
+      act(() => later.hook().play({ startAt: 6 }))
+      advance(2.5)
+      const part = heard(['drum']).map((e) => round((e[0] as number) - 2.58))
+      expect(later.history.playing.slice(0, 2)).toEqual([null, 1])
+      expect(part.slice(0, 5)).toEqual(
+        full
+          .filter((t) => t >= 3)
+          .map((t) => round(t - 3))
+          .slice(0, 5),
+      )
+    })
+  })
+
   it('stops everything and clears pending callbacks', () => {
     const onImprovNote = vi.fn()
     const view = mount(twoChords({ loop: true, onImprovNote }))

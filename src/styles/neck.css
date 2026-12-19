@@ -68,20 +68,33 @@ g[data-art='ghost'] .neck-dot {
   stroke-width: 2.5;
 }
 
-.faded .neck-dot {
-  fill: var(--tone-tint);
+.fade-scale,
+.fade-parent {
+  opacity: 0.25;
 }
 
-.faded .neck-label {
-  fill: var(--tone-ink);
+.fade-parent {
+  opacity: 0.12;
 }
 
-.neck-box {
-  fill: var(--mantine-color-violet-5);
-  fill-opacity: 0.08;
-  stroke: var(--mantine-color-violet-5);
-  stroke-opacity: 0.45;
-  stroke-width: 1.25;
+/* A pushed-back note keeps no hue: a light outline and its name, so it only marks where the scale is. */
+.fade-scale .neck-dot,
+.fade-parent .neck-dot {
+  fill: none;
+  stroke: var(--mantine-color-gray-6);
+  stroke-width: 1;
+}
+
+.fade-scale .neck-label,
+.fade-parent .neck-label {
+  fill: var(--mantine-color-gray-8);
+}
+
+.fade-scale .neck-target,
+.fade-scale .neck-root,
+.fade-parent .neck-target,
+.fade-parent .neck-root {
+  display: none;
 }
 
 .neck-shape {
@@ -114,8 +127,15 @@ g[data-art='ghost'] .neck-dot {
   stroke-width: 1.25;
 }
 
-.faded .neck-target {
-  opacity: 0.4;
+.neck-shape.solid {
+  stroke: var(--tone-edge);
+  stroke-width: 2.4;
+}
+
+.neck-ring {
+  fill: none;
+  stroke: var(--tone-edge);
+  stroke-width: 1.8;
 }
 
 .neck-shape.strong {

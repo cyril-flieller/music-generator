@@ -1,4 +1,4 @@
-import { Button, Card, Group, SimpleGrid, Stack, Switch, Text, Tooltip } from '@mantine/core'
+import { Button, Card, Group, SimpleGrid, Stack, Switch, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { IconInfoCircle, IconRefresh } from '@tabler/icons-react'
 import { BASS_SOUNDS } from '../audio'
 import type { HeardNote } from '../hooks/usePlayback'
@@ -24,7 +24,7 @@ import { markOf } from '../theory/marks'
 import { stringNames } from '../voicing/guitar'
 import { keyboardRange } from '../voicing/piano'
 import { BassTab } from './BassTab'
-import { useScene, type View } from './sceneContext'
+import { useScene, useToggleSelect, type View } from './sceneContext'
 import { Fretboard, type NeckMark } from './Fretboard'
 import { genreOptions, namedOptions } from './selectData'
 import { MoreMenu } from './MoreMenu'
@@ -59,10 +59,12 @@ interface CardProps {
   notes: BassNote[]
   strings: number
   view: View
-  playing: boolean
+  active: boolean
+  selected: boolean
+  onSelect: () => void
 }
 
-function BassCard({ chord, scale, notes, strings, view, playing }: CardProps) {
+function BassCard({ chord, scale, notes, strings, view, active, selected, onSelect }: CardProps) {
   const tones = useToneContext(scale)
   const frets = notes.map((n) => n.fret)
   const lowest = Math.min(...frets)
@@ -90,17 +92,25 @@ function BassCard({ chord, scale, notes, strings, view, playing }: CardProps) {
       radius="lg"
       padding="md"
       data-tone={toneOfDegree(chord.degree)}
-      className={clsx('bass-card tone-box accent', playing && 'playing')}
+      className={clsx('bass-card tone-box accent pick', active && 'active')}
+      onClick={onSelect}
     >
       <Stack gap="xs">
-        <Group gap="xs" align="baseline">
-          <Text fw={700} fz={20}>
-            {chord.symbol}
-          </Text>
-          <Text c="dimmed" className="roman" fz="sm">
-            {chord.roman}
-          </Text>
-        </Group>
+        <UnstyledButton
+          aria-label={`Select ${chord.symbol}`}
+          aria-pressed={selected}
+          className="bass-chord-name"
+          style={{ alignSelf: 'flex-start' }}
+        >
+          <Group gap="xs" align="baseline">
+            <Text fw={700} fz={20}>
+              {chord.symbol}
+            </Text>
+            <Text c="dimmed" className="roman" fz="sm">
+              {chord.roman}
+            </Text>
+          </Group>
+        </UnstyledButton>
         {view !== 'piano' && (
           <Fretboard
             strings={strings}
@@ -126,7 +136,9 @@ function BassCard({ chord, scale, notes, strings, view, playing }: CardProps) {
 
 export function BassSection(props: Props) {
   const { line } = props
-  const { chords, scale, chordLengths, chordSpans, view, showTab, showRhythm, playing, position } = useScene()
+  const { chords, scale, chordLengths, chordSpans, view, showTab, showRhythm, playing, position, active, selected } =
+    useScene()
+  const toggleSelect = useToggleSelect()
   const tuning = BASS_TUNINGS[props.tuning].notes
   const ownRhythm = hasOwnRhythm(props.style)
   const styleRhythm = props.options.styleRhythm ?? defaultStyleRhythm(props.style)
@@ -252,7 +264,9 @@ export function BassSection(props: Props) {
             scale={scale}
             chords={chords}
             line={line}
-            playing={playing}
+            active={active}
+            onSelect={toggleSelect}
+            selected={selected}
             locks={props.locks}
             onToggleLock={props.onToggleLock}
             onRegenerateBar={props.onRegenerateBar}
@@ -271,7 +285,9 @@ export function BassSection(props: Props) {
               notes={line[i] ?? []}
               strings={tuning.length}
               view={view}
-              playing={playing === i}
+              active={active === i}
+              selected={selected === i}
+              onSelect={() => toggleSelect(i)}
             />
           ))}
         </SimpleGrid>

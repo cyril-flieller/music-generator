@@ -2,32 +2,62 @@
   max-width: 560px;
 }
 
-.improv-keyboard .key {
-  stroke-width: 0.5;
-}
-
-.improv-keyboard .key.white {
-  stroke: var(--mantine-color-gray-4);
-}
-
-.improv-keyboard .key.black {
-  stroke: #222;
-}
-
-.improv-keyboard .key-label {
+.improv-keyboard .piano-key.white .key-label {
   font-size: 7px;
 }
 
 .improv-info {
   width: 380px;
   max-width: 100%;
+  min-width: 0;
+}
+
+.improv-info .info-item {
+  width: 100%;
 }
 
 .improv-info .info-item > .mantine-Text-root {
+  min-width: 0;
+  flex: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.improv-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
   min-width: 0;
+}
+
+.improv-top .improv-info {
+  margin-top: 0;
+  flex: 0 1 380px;
+}
+
+.improv-top .chord-inspect {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+}
+
+@media (max-width: 48em) {
+  .improv-top {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .improv-top .improv-info {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .improv-top .chord-inspect {
+    margin-left: 0;
+    align-self: flex-end;
+  }
 }
 
 .chord-swatch {
@@ -41,10 +71,11 @@
   margin-right: 10px;
 }
 
-.path-swatch {
-  stroke: var(--state-lock);
-  stroke-width: 2;
-  stroke-linecap: round;
+.path-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tone-edge);
 }
 
 .string-chip .mantine-Chip-label {
@@ -57,4 +88,11 @@
 
 .string-chip .mantine-Chip-label:not([data-checked]) {
   color: var(--mantine-color-gray-7);
+}
+
+/* Next to the play mode, the pattern takes what is left of the row down to a small width, so Create track stays beside it. */
+.melody-pattern {
+  flex: 1 1 100px;
+  max-width: 160px;
+  min-width: 0;
 }

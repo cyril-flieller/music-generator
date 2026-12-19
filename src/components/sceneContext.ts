@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext, useCallback, useContext } from 'react'
 import type { DerivedScene } from '../song/derive'
 import type { Chord } from '../theory/chords'
 import type { ChordSpan } from '../theory/comping'
@@ -23,9 +23,20 @@ export interface SceneContext {
   // The same, only while the progression itself plays and not just the improv layer.
   mainPlaying: number | null
   position: Position
+  // The chord picked in the Chords module: the others show it while nothing plays, and Play starts there.
+  selected: number | null
+  // The chord every module marks: the one that sounds or, while nothing plays, the selected one.
+  active: number | null
+  onSelect: (index: number | null) => void
 }
 
 export const SceneContext = createContext<SceneContext | null>(null)
+
+// The one way to pick a chord from any module: it selects it, and clears the selection when it already is the one.
+export function useToggleSelect(): (index: number) => void {
+  const { selected, onSelect } = useScene()
+  return useCallback((index) => onSelect(selected === index ? null : index), [selected, onSelect])
+}
 
 export function useScene(): SceneContext {
   const scene = useContext(SceneContext)

@@ -27,7 +27,6 @@ export function ImprovBoards({ improv, view, active, sounding }: Props) {
             frets={[0, NECK_FRETS]}
             marks={neckWithSounding(improv, note)}
             lines={improv.lines}
-            box={improv.box}
             label={`${improv.chord.symbol} on the neck`}
           />
         </div>

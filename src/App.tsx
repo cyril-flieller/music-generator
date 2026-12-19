@@ -1,7 +1,6 @@
 import { Alert, Box, Button, Container, Stack, Text, Title } from '@mantine/core'
 import { useCallback, useMemo, useState } from 'react'
 import type { Bus } from './audio'
-import { OpenInMixerContext } from './components/mixer/MixerContext'
 import { MixerPanel } from './components/mixer/MixerPanel'
 import { AddModule, ModuleSwitcher } from './components/ModuleNav'
 import { ModuleLayoutContext, listModules, trackIdOf, trackKey, type ModuleKey } from './components/moduleLayout'
@@ -20,6 +19,7 @@ import { useMelodyTracks } from './hooks/useMelodyTracks'
 import { usePersistence } from './hooks/usePersistence'
 import { usePhone } from './hooks/usePhone'
 import { useProgression } from './hooks/useProgression'
+import { useChordSelection } from './hooks/useChordSelection'
 import { useScenePlayback } from './hooks/useScenePlayback'
 import { useSongEditor } from './hooks/useSongEditor'
 import { useSongPages, type Page } from './hooks/useSongPages'
@@ -41,6 +41,7 @@ export default function App() {
   const prog = useProgression(editor, linkGroove)
   const { root, mode, scale, chords, progression } = prog
   const melody = useMelodyTracks(editor)
+  const [selected, select] = useChordSelection(chords.length)
   const [view, setView] = useState<View>('both')
   const [showTabs, setShowTabs] = useState(true)
   const [showRhythm, setShowRhythm] = useState(true)
@@ -51,10 +52,6 @@ export default function App() {
     slot: null,
     inspect: false,
   })
-  const openInMixer = useCallback((bus: Bus) => {
-    setPanel('mixer')
-    setMixerPick({ bus, slot: 0, inspect: true })
-  }, [])
   const closeMixer = useCallback(() => {
     setPanel((p) => (p === 'mixer' ? null : p))
     setMixerPick((m) => ({ ...m, inspect: false }))
@@ -74,7 +71,8 @@ export default function App() {
   useUndoNotice(editor)
 
   const resolved = useMemo(() => resolveScene(draft, song, derived), [draft, song, derived])
-  const playback = useScenePlayback({ resolved, song, page })
+  const startAt = selected === null ? 0 : (derived.timeline.starts[selected] ?? 0)
+  const playback = useScenePlayback({ resolved, song, page, startAt })
   const { audio, transport, loop, mainOn, songOn } = playback
   const { playing, segment, position } = transport
   const playingPart = songOn ? (segment?.partId ?? null) : null
@@ -133,176 +131,191 @@ export default function App() {
       playing,
       mainPlaying: mainOn ? playing : null,
       position,
+      selected,
+      active: playing ?? selected,
+      onSelect: select,
     }),
-    [chords, scale, chordLengths, chordSpans, derived, view, showTabs, showRhythm, playing, mainOn, position],
+    [
+      chords,
+      scale,
+      chordLengths,
+      chordSpans,
+      derived,
+      view,
+      showTabs,
+      showRhythm,
+      playing,
+      mainOn,
+      position,
+      selected,
+      select,
+    ],
   )
 
   return (
     <Container size="xl" py="xl" className="app">
-      <OpenInMixerContext value={openInMixer}>
-        <Stack gap="lg">
-          <Box>
-            <Title order={1} className="app-title">
-              Chord progression generator
-            </Title>
-            <Text c="dimmed" className="app-subtitle">
-              Pick a key and a mode, then build a progression for piano or guitar.
-            </Text>
-          </Box>
+      <Stack gap="lg">
+        <Box>
+          <Title order={1} className="app-title">
+            Chord progression generator
+          </Title>
+          <Text c="dimmed" className="app-subtitle">
+            Pick a key and a mode, then build a progression for piano or guitar.
+          </Text>
+        </Box>
 
-          {audio.blocked && (
-            <Alert variant="light" color="yellow" title="Audio is blocked by the browser">
-              <Button size="compact-sm" onClick={() => void audio.ensure()}>
-                Tap to enable audio
-              </Button>
-            </Alert>
-          )}
+        {audio.blocked && (
+          <Alert variant="light" color="yellow" title="Audio is blocked by the browser">
+            <Button size="compact-sm" onClick={() => void audio.ensure()}>
+              Tap to enable audio
+            </Button>
+          </Alert>
+        )}
 
-          {persistence.error && (
-            <Alert
-              variant="light"
-              color="red"
-              title="Song data problem"
-              withCloseButton
-              closeButtonLabel="Dismiss"
-              onClose={persistence.dismissError}
-            >
-              {persistence.error}
-            </Alert>
-          )}
+        {persistence.error && (
+          <Alert
+            variant="light"
+            color="red"
+            title="Song data problem"
+            withCloseButton
+            closeButtonLabel="Dismiss"
+            onClose={persistence.dismissError}
+          >
+            {persistence.error}
+          </Alert>
+        )}
 
-          <Toolbar
-            page={page}
-            song={{ name: song.name, onRename: editor.renameSong }}
-            back={{ label: song.name, onClick: pages.back }}
-            playback={{
-              playing: songOn || mainOn ? (playing ?? 0) : null,
-              onPlay: playback.play,
-              onStop: playback.stop,
-              loop,
-              onToggleLoop: playback.toggleLoop,
-              bpm,
-              onBpm: (next) => dispatch({ type: 'song/bpm', bpm: next }),
-            }}
-            history={{
-              canUndo: editor.canUndo,
-              canRedo: editor.canRedo,
-              undoLabel: editor.lastLabel,
-              redoLabel: editor.redoLabel,
-              onUndo: editor.undo,
-              onRedo: editor.redo,
-            }}
-            onRegenerate={prog.regenerate}
-            overview={{
-              name: prog.isRandom ? 'Random progression' : progression.source,
-              tonality: `${displayKey(root)} ${getMode(mode).name}`,
-              notes: scale.map(noteName),
-            }}
-            now={now}
-            panel={panel}
-            onPanel={setPanel}
+        <Toolbar
+          page={page}
+          song={{ name: song.name, onRename: editor.renameSong }}
+          back={{ label: song.name, onClick: pages.back }}
+          playback={{
+            playing: songOn || mainOn ? (playing ?? 0) : null,
+            onPlay: playback.play,
+            onStop: playback.stop,
+            loop,
+            onToggleLoop: playback.toggleLoop,
+            bpm,
+            onBpm: (next) => dispatch({ type: 'song/bpm', bpm: next }),
+          }}
+          history={{
+            canUndo: editor.canUndo,
+            canRedo: editor.canRedo,
+            undoLabel: editor.lastLabel,
+            redoLabel: editor.redoLabel,
+            onUndo: editor.undo,
+            onRedo: editor.redo,
+          }}
+          onRegenerate={prog.regenerate}
+          overview={{
+            name: prog.isRandom ? 'Random progression' : progression.source,
+            tonality: `${displayKey(root)} ${getMode(mode).name}`,
+            notes: scale.map(noteName),
+          }}
+          now={now}
+          panel={panel}
+          onPanel={setPanel}
+        />
+
+        <SettingsPanel
+          page={page}
+          compact={compact}
+          panel={panel}
+          tonality={{ root, onRoot: prog.setRoot, mode, onMode: prog.setMode, onNewKey: prog.newKey }}
+          display={{
+            view,
+            onView: setView,
+            showTabs,
+            onShowTabs: setShowTabs,
+            showRhythm,
+            onShowRhythm: setShowRhythm,
+          }}
+          file={{ onExport: () => exportSong(persistence.exportSong()), onImport: pages.importSong }}
+        />
+
+        <MixerPanel
+          open={panel === 'mixer'}
+          compact={compact}
+          page={page}
+          modules={editor.modules}
+          tracks={melody.tracks}
+          song={song}
+          playingPartId={playingPart}
+          selected={mixerPick.bus}
+          inspecting={mixerPick.inspect}
+          slot={mixerPick.slot}
+          onSelect={(bus, slot) => setMixerPick((m) => ({ ...m, bus, slot }))}
+          onInspect={(inspect) => setMixerPick((m) => ({ ...m, inspect }))}
+          onClose={closeMixer}
+          transport={{ playing: songOn || mainOn, onPlay: playback.play, onStop: playback.stop }}
+        />
+
+        {page === 'song' ? (
+          <SongView
+            parts={editor.parts}
+            bpm={bpm}
+            songOn={songOn}
+            loop={loop}
+            playingId={playingPart}
+            playingRep={segment?.rep ?? 0}
+            scratch={editor.partId === null}
+            onOpenScene={() => pages.go('scene')}
+            onStop={playback.stop}
+            onPlayPart={(id) => void playback.playSong(id, true)}
+            onPlayFrom={(id) => void playback.playSong(id)}
+            onEdit={pages.editPart}
+            onDuplicate={editor.duplicatePart}
+            onDelete={editor.removePart}
+            onNew={pages.newPart}
+            onRename={editor.renamePart}
+            onRepeat={editor.setRepeat}
+            onMove={editor.movePart}
           />
-
-          <SettingsPanel
-            page={page}
-            compact={compact}
-            panel={panel}
-            tonality={{ root, onRoot: prog.setRoot, mode, onMode: prog.setMode, onNewKey: prog.newKey }}
-            display={{
-              view,
-              onView: setView,
-              showTabs,
-              onShowTabs: setShowTabs,
-              showRhythm,
-              onShowRhythm: setShowRhythm,
-            }}
-            file={{ onExport: () => exportSong(persistence.exportSong()), onImport: pages.importSong }}
-          />
-
-          <MixerPanel
-            open={panel === 'mixer'}
-            compact={compact}
-            page={page}
-            modules={editor.modules}
-            tracks={melody.tracks}
-            song={song}
-            playingPartId={playingPart}
-            selected={mixerPick.bus}
-            inspecting={mixerPick.inspect}
-            slot={mixerPick.slot}
-            onSelect={(bus, slot) => setMixerPick((m) => ({ ...m, bus, slot }))}
-            onInspect={(inspect) => setMixerPick((m) => ({ ...m, inspect }))}
-            onClose={closeMixer}
-            transport={{ playing: songOn || mainOn, onPlay: playback.play, onStop: playback.stop }}
-          />
-
-          {page === 'song' ? (
-            <SongView
-              parts={editor.parts}
-              bpm={bpm}
-              songOn={songOn}
-              loop={loop}
-              playingId={playingPart}
-              playingRep={segment?.rep ?? 0}
-              scratch={editor.partId === null}
-              onOpenScene={() => pages.go('scene')}
-              onStop={playback.stop}
-              onPlayPart={(id) => void playback.playSong(id, true)}
-              onPlayFrom={(id) => void playback.playSong(id)}
-              onEdit={pages.editPart}
-              onDuplicate={editor.duplicatePart}
-              onDelete={editor.removePart}
-              onNew={pages.newPart}
-              onRename={editor.renamePart}
-              onRepeat={editor.setRepeat}
-              onMove={editor.movePart}
+        ) : (
+          <>
+            <SceneBar
+              partName={linkedName}
+              dirty={editor.dirty}
+              partCount={editor.parts.length}
+              onSaveAsPart={editor.saveAsPart}
+              onSaveAsNew={editor.saveAsNewPart}
+              onUpdate={editor.updatePart}
+              onRevert={editor.revertPart}
+              extra={
+                !focus && (
+                  <AddModule
+                    present={present}
+                    onAdd={(module) => {
+                      editor.addModule(module)
+                      open(module)
+                    }}
+                    onAddTrack={() => addTrack([], defaultMelody().sound)}
+                  />
+                )
+              }
             />
-          ) : (
-            <>
-              <SceneBar
-                partName={linkedName}
-                dirty={editor.dirty}
-                partCount={editor.parts.length}
-                onSaveAsPart={editor.saveAsPart}
-                onSaveAsNew={editor.saveAsNewPart}
-                onUpdate={editor.updatePart}
-                onRevert={editor.revertPart}
-                extra={
-                  !focus && (
-                    <AddModule
-                      present={present}
-                      onAdd={(module) => {
-                        editor.addModule(module)
-                        open(module)
-                      }}
-                      onAddTrack={() => addTrack([], defaultMelody().sound)}
-                    />
-                  )
-                }
-              />
-              {focus && compact && <ModuleSwitcher keys={present} titles={titles} focus={focus} onFocus={setFocus} />}
+            {focus && compact && <ModuleSwitcher keys={present} titles={titles} focus={focus} onFocus={setFocus} />}
 
-              <ModuleLayoutContext.Provider value={layout}>
-                <SceneContext.Provider value={scene}>
-                  <div ref={layoutRef} className="module-layout">
-                    <SceneModules
-                      editor={editor}
-                      prog={prog}
-                      melody={melody}
-                      playback={playback}
-                      chordRhythms={resolved.chordRhythms}
-                      linkGroove={{ on: linkGroove, onToggle: () => setLinkGroove((l) => !l) }}
-                      onAddTrack={addTrack}
-                    />
-                  </div>
-                </SceneContext.Provider>
-              </ModuleLayoutContext.Provider>
-            </>
-          )}
+            <ModuleLayoutContext.Provider value={layout}>
+              <SceneContext.Provider value={scene}>
+                <div ref={layoutRef} className="module-layout">
+                  <SceneModules
+                    editor={editor}
+                    prog={prog}
+                    melody={melody}
+                    playback={playback}
+                    chordRhythms={resolved.chordRhythms}
+                    linkGroove={{ on: linkGroove, onToggle: () => setLinkGroove((l) => !l) }}
+                    onAddTrack={addTrack}
+                  />
+                </div>
+              </SceneContext.Provider>
+            </ModuleLayoutContext.Provider>
+          </>
+        )}
 
-          <PageGuard editor={editor} pages={pages} partName={linkedName} />
-        </Stack>
-      </OpenInMixerContext>
+        <PageGuard editor={editor} pages={pages} partName={linkedName} />
+      </Stack>
     </Container>
   )
 }

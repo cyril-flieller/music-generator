@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+import { act as rtlAct, cleanup, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ResolvedScene } from '../song/resolve'
+import { counter, songWith } from '../song/fixtures'
+import { CMAJ, advance as advanceClock, chords, inputs, played, resetPlayback, round } from '../test/playback'
+import { timelineOf } from '../theory/timeline'
+import { useChordSelection } from './useChordSelection'
+import { useScenePlayback } from './useScenePlayback'
+
+vi.mock('../audio', async () => {
+  const h = await import('../test/playback')
+  return {
+    LATENCY: h.sink.latency,
+    audioTime: () => h.clock.ms / 1000,
+    resumeAudio: async () => true,
+    setTempo: () => {},
+    trackBus: h.sink.trackBus,
+    stopAll: h.sink.stopAll,
+    playChord: h.sink.playChord,
+    playBass: h.sink.playBass,
+    playDrum: h.sink.playDrum,
+    playMelody: h.sink.playMelody,
+  }
+})
+
+const act = (fn: () => void) =>
+  rtlAct(() => {
+    fn()
+  })
+const advance = (seconds: number) => advanceClock(seconds, act)
+
+const F_MAJ = [53, 57, 60]
+const four = [...chords, ...chords]
+const resolved = {
+  ...inputs({
+    bpm: 120,
+    chords: four,
+    bass: [[], [], [], []],
+    voicingFor: (i) => ({ midi: i % 2 === 0 ? CMAJ : F_MAJ }),
+  }),
+  chordRhythms: four.map(() => 'sustain'),
+  changes: 'bar',
+} as ResolvedScene
+const song = songWith([[], []], counter())
+
+// What App does: the scene holds the selection, and the chord's start beat goes to the playback.
+const mount = (page: 'scene' | 'song' = 'scene') =>
+  renderHook(() => {
+    const [selected, select] = useChordSelection(four.length)
+    const startAt = selected === null ? 0 : timelineOf(four.length).starts[selected]
+    return { select, playback: useScenePlayback({ resolved, song, page, startAt }) }
+  })
+
+const firstChords = () => played.filter((p) => p.name === 'chord').map((p) => [round(p.at - 0.08), p.args[0]] as const)
+
+describe('Play from the selected chord', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    resetPlayback()
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+  })
+
+  it('starts at chord 0 when nothing is selected', async () => {
+    const view = mount()
+    await rtlAct(() => view.result.current.playback.play())
+    advance(0.5)
+    expect(view.result.current.playback.transport.playing).toBe(0)
+    expect(firstChords()[0]).toEqual([0, CMAJ])
+  })
+
+  it('starts at the start beat of the selected chord, then loops over the whole progression', async () => {
+    const view = mount()
+    act(() => view.result.current.select(3))
+    await rtlAct(() => view.result.current.playback.play())
+    advance(2.2)
+    expect(firstChords()).toEqual([
+      [0, F_MAJ],
+      [2, CMAJ],
+    ])
+    expect(view.result.current.playback.transport.playing).toBe(0)
+  })
+
+  it('plays the melody alone from the selected chord too', async () => {
+    const view = mount()
+    act(() => view.result.current.select(2))
+    await rtlAct(() => view.result.current.playback.toggleImprov(true))
+    expect(view.result.current.playback.transport.running()).toBe(true)
+    advance(0.5)
+    expect(view.result.current.playback.transport.playing).toBe(2)
+  })
+
+  it('goes back to chord 0 once the selection is cleared', async () => {
+    const view = mount()
+    act(() => view.result.current.select(3))
+    act(() => view.result.current.select(null))
+    await rtlAct(() => view.result.current.playback.play())
+    advance(0.5)
+    expect(view.result.current.playback.transport.playing).toBe(0)
+  })
+
+  it('is ignored by the song, which plays its parts from their own start', async () => {
+    const view = mount('song')
+    act(() => view.result.current.select(3))
+    await rtlAct(() => view.result.current.playback.play())
+    advance(0.5)
+    expect(view.result.current.playback.songOn).toBe(true)
+    expect(view.result.current.playback.transport.segment?.partId).toBe(song.parts[0].id)
+    expect(view.result.current.playback.transport.playing).toBe(0)
+  })
+})

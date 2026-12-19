@@ -81,7 +81,8 @@ export interface Segment {
   repeat: number
 }
 
-export type PlayOptions = Partial<PlaybackInputs> & { segments?: () => Segment[] }
+// startAt is a beat of the progression: the run begins at the chord that starts there, or the last one before it.
+export type PlayOptions = Partial<PlaybackInputs> & { segments?: () => Segment[]; startAt?: number }
 
 export interface SongPosition {
   partId: string
@@ -315,6 +316,8 @@ interface Run {
   current: PlaybackInputs
   lay: Layout
   chordIndex: number
+  // The chord the first pass began at, whose tie from the one before it was never heard.
+  firstIndex: number
   chordTime: number
   drumTime: number
   endTime: number
@@ -447,6 +450,7 @@ export function createTransport({
     }
     pass++
     r.chordIndex = 0
+    r.firstIndex = -1
     return true
   }
 
@@ -462,7 +466,7 @@ export function createTransport({
       if (start >= now + SCHEDULE_AHEAD) break
       if (current.mainOn !== false && !r.mainDone) {
         const link: BassLink = {
-          tiedIn: i > 0 && tiesIntoNext(current, i - 1, spans[i - 1].length),
+          tiedIn: i > 0 && i !== r.firstIndex && tiesIntoNext(current, i - 1, spans[i - 1].length),
           tieOut: tiesIntoNext(current, i, span.length),
         }
         const loop = pass
@@ -595,26 +599,38 @@ export function createTransport({
     settle(r, now)
   }
 
-  const play = ({ segments, ...overrides }: PlayOptions = {}) => {
+  const play = ({ segments, startAt = 0, ...overrides }: PlayOptions = {}) => {
     stop()
     pass++
     live.current = { ...live.current, ...overrides }
     const now = audioNow()
     const t0 = now + START_DELAY
+    const lay = layoutOf(live.current)
+    const from =
+      segments === undefined
+        ? Math.max(
+            0,
+            lay.starts.findLastIndex((s) => s <= startAt + EPS),
+          )
+        : 0
+    // The bars of the drums and of the melody keep their place in the progression: a chord that starts mid-bar starts
+    // the first one part of the way through.
+    const bars = t0 - (lay.starts[from] % BEATS_PER_BAR) * lay.beat
     const r: Run = {
       song: segments !== undefined,
       segments: segments ?? (() => []),
       current: live.current,
-      lay: layoutOf(live.current),
-      chordIndex: 0,
+      lay,
+      chordIndex: from,
+      firstIndex: from,
       chordTime: t0,
-      drumTime: t0,
+      drumTime: bars,
       endTime: Infinity,
       mainDone: false,
       mainEnd: Infinity,
       finished: false,
       heads: [],
-      improv: { bar: t0, index: 0, step: 0, entry: -1, prev: null, dir: 1 },
+      improv: { bar: bars, index: 0, step: 0, entry: -1, prev: null, dir: 1 },
       seg: { active: null, rep: 0, index: 0, starts: [] },
     }
     run = r

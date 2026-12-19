@@ -1,6 +1,6 @@
 import { useMatches } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
-import type { ReactNode } from 'react'
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { useRef } from 'react'
 import { useLiveHighlight } from '../hooks/useLiveHighlight'
 import type { Tone } from '../display/tones'
@@ -39,16 +39,34 @@ export interface TabBar {
 interface Props {
   strings: string[]
   bars: TabBar[]
-  playing: number | null
+  // The bar that wears the state of the playing one: the sounding chord, or the selected one while nothing plays.
+  active: number | null
   label: string
   header: (bar: number) => ReactNode
   headerClass?: (bar: number) => string
   onHover?: (bar: number | null) => void
+  // Picks the chord of a bar. The bar, its notes and its header then take a click, and the bar takes the keyboard too.
+  onSelect?: (bar: number) => void
+  selected?: number | null
+  selectLabel?: (bar: number) => string
   rhythm?: boolean
   position?: Position
 }
 
-export function Tab({ strings, bars, playing, label, header, headerClass, onHover, rhythm, position }: Props) {
+export function Tab({
+  strings,
+  bars,
+  active,
+  label,
+  header,
+  headerClass,
+  onHover,
+  onSelect,
+  selected,
+  selectLabel,
+  rhythm,
+  position,
+}: Props) {
   const { ref, width: available } = useElementSize()
   const live = useRef<HTMLDivElement | null>(null)
   useLiveHighlight(live, position, 'tab-note-on')
@@ -81,15 +99,19 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
         const noteX = (b: number, beat: number) => barX(b) + PAD / 2 + 9 + beat * beatW(b)
         const pct = (v: number) => `${(v / width) * 100}%`
         const hover = (b: number | null) => () => onHover?.(b)
+        const pick = (b: number) => (e: MouseEvent) => {
+          if (!(e.target as Element).closest('button')) onSelect?.(b)
+        }
         return (
           <div key={row.bars[0]} className="tab-row">
             <div className="tab-header">
               {row.bars.map((b) => (
                 <div
                   key={b}
-                  className={clsx('tab-bar-head', headerClass?.(b))}
+                  className={clsx('tab-bar-head', onSelect && 'pick', headerClass?.(b))}
                   onMouseEnter={hover(b)}
                   onMouseLeave={hover(null)}
+                  onClick={onSelect && pick(b)}
                   style={{ left: pct(barX(b) + CARD_PADDING - 10), width: pct(barW(b) - CARD_PADDING + 10) }}
                 >
                   {header(b)}
@@ -99,7 +121,7 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
             <svg
               viewBox={`0 0 ${width} ${height}`}
               width="100%"
-              role="img"
+              role={onSelect ? 'group' : 'img'}
               aria-label={label}
               style={{ overflow: 'visible' }}
             >
@@ -111,9 +133,24 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
                   width={barW(b)}
                   height={bottom - TOP + 16}
                   rx={6}
-                  className={playing === b ? 'tab-playing' : bars[b].state === 'locked' ? 'tab-locked' : 'tab-idle'}
+                  className={clsx(
+                    active === b ? 'tab-playing' : bars[b].state === 'locked' ? 'tab-locked' : 'tab-idle',
+                    onSelect && 'pick',
+                  )}
                   onMouseEnter={hover(b)}
                   onMouseLeave={hover(null)}
+                  {...(onSelect && {
+                    role: 'button',
+                    tabIndex: 0,
+                    'aria-label': selectLabel?.(b),
+                    'aria-pressed': selected === b,
+                    onClick: () => onSelect(b),
+                    onKeyDown: (e: KeyboardEvent) => {
+                      if (e.key !== 'Enter' && e.key !== ' ') return
+                      e.preventDefault()
+                      onSelect(b)
+                    },
+                  })}
                 />
               ))}
               {strings.map((name, s) => (
@@ -127,7 +164,7 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
                 </g>
               ))}
               {row.bars.map((b) => (
-                <g key={b}>
+                <g key={b} onClick={onSelect && (() => onSelect(b))} className={onSelect ? 'tab-pick pick' : undefined}>
                   {[0, barW(b)].map((dx) => (
                     <line
                       key={dx}

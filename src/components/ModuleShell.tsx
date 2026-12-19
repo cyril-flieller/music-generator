@@ -3,7 +3,6 @@ import { IconChevronDown, IconChevronRight, IconMaximize, IconMinimize, IconTras
 import { useContext, useState, type ReactNode } from 'react'
 import type { Bus } from '../audio'
 import { ChannelMute } from './ChannelMute'
-import { ModuleChannelContext } from './mixer/MixerContext'
 import { MODULE_NAMES } from '../song/names'
 import { ModuleLayoutContext, RemoveContext, type BaseModuleKey, type ModuleKey } from './moduleLayout'
 import { SectionSlot } from './sectionSlot'
@@ -114,23 +113,21 @@ export function ModuleShell({
     )
 
   return (
-    <ModuleChannelContext value={channel ?? null}>
-      <Paper withBorder radius="lg" shadow="xs" className="section">
-        <RemoveContext.Provider value={removable(id) ? { label: `Remove ${title}`, run: () => remove(id) } : null}>
-          <SectionSlot.Provider value={slot}>
-            <div className="section-head">
-              <div className="section-lead">
-                <Lead id={id} title={title} channel={channel} open full={full} meta={meta} afterMute={afterMute} />
-              </div>
-              <div className="section-right">
-                {aside && <div className="section-aside">{aside}</div>}
-                <div className="section-more" ref={setSlot} />
-              </div>
+    <Paper withBorder radius="lg" shadow="xs" className="section">
+      <RemoveContext.Provider value={removable(id) ? { label: `Remove ${title}`, run: () => remove(id) } : null}>
+        <SectionSlot.Provider value={slot}>
+          <div className="section-head">
+            <div className="section-lead">
+              <Lead id={id} title={title} channel={channel} open full={full} meta={meta} afterMute={afterMute} />
             </div>
-          </SectionSlot.Provider>
-        </RemoveContext.Provider>
-        <div className="section-body">{children}</div>
-      </Paper>
-    </ModuleChannelContext>
+            <div className="section-right">
+              {aside && <div className="section-aside">{aside}</div>}
+              <div className="section-more" ref={setSlot} />
+            </div>
+          </div>
+        </SectionSlot.Provider>
+      </RemoveContext.Provider>
+      <div className="section-body">{children}</div>
+    </Paper>
   )
 }

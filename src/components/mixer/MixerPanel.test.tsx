@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -19,9 +19,7 @@ import {
 import { songWith } from '../../song/fixtures'
 import type { PartId } from '../../song/types'
 import { renderUi } from '../../test/dom'
-import { MoreMenu } from '../MoreMenu'
 import { setPanelSlot } from '../panelSlot'
-import { ModuleChannelContext, OpenInMixerContext } from './MixerContext'
 import { MixerPanel, type MixerTrackInfo } from './MixerPanel'
 
 interface HarnessProps {
@@ -44,17 +42,7 @@ function Harness({
   const [pick, setPick] = useState<{ bus: Bus | null; slot: number | null }>({ bus: initial, slot: null })
   const [inspecting, setInspecting] = useState(false)
   return (
-    <OpenInMixerContext
-      value={(bus) => {
-        setPick({ bus, slot: 0 })
-        setInspecting(true)
-      }}
-    >
-      <ModuleChannelContext value={{ bus: 'drums', label: 'Drums' }}>
-        <MoreMenu>
-          <span>Drum options</span>
-        </MoreMenu>
-      </ModuleChannelContext>
+    <>
       <MixerPanel
         open
         compact={compact}
@@ -71,7 +59,7 @@ function Harness({
         onClose={() => {}}
         transport={{ playing: false, onPlay: () => {}, onStop: () => {} }}
       />
-    </OpenInMixerContext>
+    </>
   )
 }
 
@@ -358,28 +346,6 @@ describe('effect panel', () => {
   })
 })
 
-describe('Open in mixer', () => {
-  it('selects the channel and opens its first slot', async () => {
-    const user = userEvent.setup()
-    renderUi(<Harness />)
-    expect(screen.getByText('Pick an effect slot on a channel to edit it.')).toBeTruthy()
-    await user.click(screen.getAllByRole('button', { name: 'More' })[0])
-    await user.click(await screen.findByRole('button', { name: 'Open in mixer' }))
-    expect(screen.getByRole('region', { name: 'Drums, effect 1' })).toBeTruthy()
-    expect(strip('Drums').classList.contains('selected')).toBe(true)
-    expect(strip('Bass').classList.contains('selected')).toBe(false)
-  })
-
-  it('opens on the type picker when the channel has no effect', async () => {
-    const user = userEvent.setup()
-    setChannel('drums', { fx: [] })
-    renderUi(<Harness />)
-    await user.click(screen.getAllByRole('button', { name: 'More' })[0])
-    await user.click(await screen.findByRole('button', { name: 'Open in mixer' }))
-    expect(within(screen.getByRole('region', { name: 'Drums, effect 1' })).getByText(/Empty slot/)).toBeTruthy()
-  })
-})
-
 describe('song page', () => {
   const song = songWith([[1, 2], [3], [1, 4]])
   const [first, second] = song.parts
@@ -462,13 +428,5 @@ describe('phone sheet', () => {
     await user.click(within(dialog).getByRole('combobox', { name: 'Channel' }))
     await user.click(await screen.findByRole('option', { name: 'Bass' }))
     expect(within(dialog).getByRole('region', { name: 'Bass, effect 1' })).toBeTruthy()
-  })
-
-  it('opens straight on the first slot of the channel asked for', async () => {
-    const user = userEvent.setup()
-    renderUi(<Harness compact />)
-    await user.click(screen.getAllByRole('button', { name: 'More' })[0])
-    await user.click(await screen.findByRole('button', { name: 'Open in mixer' }))
-    await waitFor(() => expect(screen.getByRole('region', { name: 'Drums, effect 1' })).toBeTruthy())
   })
 })

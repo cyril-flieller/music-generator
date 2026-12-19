@@ -44,8 +44,8 @@ const hash = (s: string) => {
   return (h >>> 0).toString(16)
 }
 
-const viewOf = (over: Partial<ImprovSettings>, index = 1, triadView: TriadView = 'current') =>
-  buildImprovView(createImprovModel(settings(over)), index, triadView)
+const viewOf = (over: Partial<ImprovSettings>, index = 1, triadView: TriadView = 'current', context = true) =>
+  buildImprovView(createImprovModel(settings(over)), index, triadView, context)
 
 function line(over: Partial<ImprovSettings>, arp: string, k: number, steps = 12) {
   const player = createImprovPlayer(createImprovModel(settings(over)))
@@ -106,31 +106,30 @@ describe('neck marks', () => {
   })
 
   it('pins the scale per chord with pentatonics', () => {
-    expect(digest(viewOf({ follow: 'chord', penta: true }))).toEqual({ count: 42, lines: 0, hash: '536793fc' })
+    expect(digest(viewOf({ follow: 'chord', penta: true }))).toEqual({ count: 59, lines: 0, hash: '626bdb75' })
   })
 
   it('pins a position', () => {
-    expect(digest(viewOf({ neckMode: 'positions', position: 2 }))).toEqual({ count: 59, lines: 0, hash: '93b9fbc2' })
+    expect(digest(viewOf({ neckMode: 'positions', position: 2 }))).toEqual({ count: 59, lines: 0, hash: '2ef20b00' })
   })
 
-  it('draws the whole 3NPS position, with its box, root marks and the faded rest of the scale', () => {
+  it('draws the whole 3NPS position at full strength, with its root marks and the rest of the scale pushed back', () => {
     const v = viewOf({ neckMode: 'positions', position: 2 })
-    const lit = v.marks.filter((m) => !m.faded)
+    const lit = v.marks.filter((m) => !m.fade)
     expect(lit).toHaveLength(18)
     expect(lit.map((m) => `${m.string}:${m.fret}`).sort()).toEqual([...v.position!.cells].sort())
-    expect(v.box).toEqual({ from: 0, to: 5 })
     expect(v.positionName).toBe('3NPS 3 · frets 0-5')
     const roots = v.marks.filter((m) => m.tone === 's1')
     expect(roots.length).toBeGreaterThan(0)
     expect(roots.every((m) => (GUITAR_TUNING[m.string] + m.fret) % 12 === v.chord.root.pc)).toBe(true)
-    expect(v.marks.some((m) => m.faded)).toBe(true)
+    expect(v.marks.some((m) => m.fade === 'scale')).toBe(true)
     const bare = buildImprovView(
       createImprovModel(settings({ neckMode: 'positions', position: 2 })),
       1,
       'current',
       false,
     )
-    expect(bare.marks.every((m) => !m.faded)).toBe(true)
+    expect(bare.marks.every((m) => !m.fade)).toBe(true)
   })
 
   it('falls back to the full scale when the mode has no pentatonic', () => {
@@ -182,7 +181,7 @@ describe('neck marks', () => {
         const player = createImprovPlayer(model)
         for (let i = 0; i < chords.length; i++) {
           const drawn = buildImprovView(model, i, 'current')
-            .marks.filter((m) => !m.faded)
+            .marks.filter((m) => !m.fade)
             .map((m) => `${m.string}:${m.fret}`)
           expect(
             player
@@ -197,12 +196,12 @@ describe('neck marks', () => {
   })
 
   it('pins the triads of the current chord', () => {
-    expect(digest(viewOf({ neckMode: 'triads' }))).toEqual({ count: 59, lines: 4, hash: '8286e5da' })
+    expect(digest(viewOf({ neckMode: 'triads' }))).toEqual({ count: 59, lines: 4, hash: '6bed330e' })
   })
 
   it('pins the triads of every chord', () => {
     const v = viewOf({ neckMode: 'triads', stringSets: [0, 3] }, 1, 'all')
-    expect(digest(v)).toEqual({ count: 59, lines: 29, hash: 'a5e5ec8b' })
+    expect(digest(v)).toEqual({ count: 59, lines: 29, hash: '854d711a' })
     expect(v.showAll).toBe(true)
   })
 
@@ -269,12 +268,12 @@ describe('sounding overlay', () => {
   it('lights the cell that is playing and unfades it', () => {
     const marks = neckWithSounding(v, { midi: 52, cell: '2:2' })
     const base = v.marks.find((m) => m.string === 2 && m.fret === 2)
-    expect(marks.filter((m) => m.sounding)).toEqual([{ ...base, faded: false, sounding: true }])
+    expect(marks.filter((m) => m.sounding)).toEqual([{ ...base, fade: undefined, sounding: true }])
     expect(marks).toHaveLength(v.marks.length)
   })
 
   it('draws a mark for a sounding note that is not on the neck yet', () => {
-    const triads = viewOf({ neckMode: 'triads' }, 1, 'all')
+    const triads = viewOf({ neckMode: 'triads' }, 1, 'all', false)
     const marks = neckWithSounding(triads, { midi: 40 })
     expect(marks).toHaveLength(triads.marks.length + 1)
     expect(marks.at(-1)).toMatchObject({ string: 0, fret: 0, tone: 'scale', sounding: true })

@@ -16,7 +16,7 @@ interface Props {
   scale: SpelledNote[]
   chords: Chord[]
   line: BassNote[][]
-  playing: number | null
+  active: number | null
   locks: boolean[]
   onToggleLock: (bar: number) => void
   onRegenerateBar: (bar: number) => void
@@ -24,6 +24,8 @@ interface Props {
   spans?: ChordSpan[]
   rhythm?: boolean
   position?: Position
+  onSelect: (bar: number) => void
+  selected: number | null
 }
 
 export function BassTab({
@@ -32,7 +34,7 @@ export function BassTab({
   scale,
   chords,
   line,
-  playing,
+  active,
   locks,
   onToggleLock,
   onRegenerateBar,
@@ -40,6 +42,8 @@ export function BassTab({
   spans,
   rhythm,
   position,
+  onSelect,
+  selected,
 }: Props) {
   const [hovered, setHovered] = useState<number | null>(null)
   const tones = useToneContext(scale)
@@ -51,7 +55,10 @@ export function BassTab({
       position={position}
       strings={strings}
       bars={bars}
-      playing={playing}
+      active={active}
+      onSelect={onSelect}
+      selected={selected}
+      selectLabel={(b) => `Select ${chords[b].symbol}`}
       label="Bass tab"
       onHover={setHovered}
       headerClass={(b) => `${locks[b] ? 'locked' : ''} ${hovered === b ? 'hovered' : ''}`}

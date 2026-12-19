@@ -60,3 +60,27 @@ describe('useReorder with a mouse', () => {
     expect(onMove).not.toHaveBeenCalled()
   })
 })
+
+describe('useReorder with the keyboard', () => {
+  const key = (name: string, k: string, init: object = { altKey: true }) =>
+    fireEvent.keyDown(screen.getByText(name), { key: k, ...init })
+
+  it('moves an item one place with Alt and an arrow key', () => {
+    const onMove = vi.fn()
+    renderUi(<List onMove={onMove} />)
+    key('b', 'ArrowLeft')
+    expect(onMove).toHaveBeenLastCalledWith(1, 0)
+    key('b', 'ArrowRight')
+    expect(onMove).toHaveBeenLastCalledWith(1, 2)
+  })
+
+  it('stays put at the ends and without Alt', () => {
+    const onMove = vi.fn()
+    renderUi(<List onMove={onMove} />)
+    key('a', 'ArrowLeft')
+    key('c', 'ArrowRight')
+    key('b', 'ArrowLeft', {})
+    key('b', 'ArrowLeft', { altKey: true, shiftKey: true })
+    expect(onMove).not.toHaveBeenCalled()
+  })
+})

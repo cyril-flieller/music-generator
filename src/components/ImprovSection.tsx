@@ -7,10 +7,12 @@ import { generateMelody, type MelodyNote } from '../theory/melody'
 import type { ImprovLayer, ImprovNote } from '../hooks/usePlayback'
 import { usePrefs } from '../hooks/usePrefs'
 import type { Signal } from '../util/signal'
-import { buildImprovView, createImprovModel, resolveNeckMode } from '../theory/improvNeck'
+import { buildImprovView, createImprovModel } from '../theory/improvNeck'
+import { followHint, resolveMelodyState } from '../theory/melodyState'
 import { createImprovPlayer } from '../theory/improvPlayer'
 import { useScene } from './sceneContext'
 import { ImprovBoards } from './improv/ImprovBoards'
+import { ChordInspect } from './improv/ChordInspect'
 import { ImprovControls } from './improv/ImprovControls'
 import { ImprovInfo } from './improv/ImprovInfo'
 import type { SceneMelody } from '../song/types'
@@ -42,17 +44,16 @@ export function ImprovSection({
   layerRef,
   onToggle,
 }: Props) {
-  const { chords, scale, chordLengths: lengths, view, playing } = useScene()
-  const [selected, setSelected] = useState(0)
+  const { chords, scale, chordLengths: lengths, view, playing, selected, onSelect } = useScene()
   const randomPick = useRef<string | null>(null)
   const [randomName, setRandomName] = useState<string | null>(null)
 
-  const { sound, rate, penta, follow, position, stringSets, triadView, arp, context } = options
+  const { sound, rate, position, stringSets, triadView, context } = options
   const piano = view === 'piano'
-  const neckMode = resolveNeckMode(options.neckMode, piano)
-  const arpId = neckMode === 'triads' ? (arp === 'line' ? 'inversions' : arp) : arp === 'inversions' ? 'line' : arp
-  const chosen = ARP_PATTERNS[arpId] ?? ARP_PATTERNS.line
-  const index = Math.min(playing ?? selected, chords.length - 1)
+  const state = useMemo(() => resolveMelodyState(options, { piano }), [options, piano])
+  const { neckMode, penta, follow, pattern: chosen } = state
+  // The chord being looked at: the one sounding while it plays, the selected one otherwise, the first by default.
+  const index = Math.min(playing ?? selected ?? 0, chords.length - 1)
 
   const model = useMemo(
     () => createImprovModel({ mode, scale, chords, tuning, piano, penta, follow, neckMode, position, stringSets }),
@@ -80,6 +81,14 @@ export function ImprovSection({
     [chosen, player],
   )
 
+  const summaryValue =
+    state.summary.label === 'Triads'
+      ? (state.summary.detail ?? 'Whole keyboard')
+      : state.summary.label === 'Position' && improv.positionName
+        ? `${improv.scaleName} · ${improv.positionName}`
+        : improv.scaleName
+  const hint = followHint({ mode, tonic: scale[0], chord: chords[index], audible: state.followAudible })
+
   const rhythm = IMPROV_RHYTHMS[rate] ?? IMPROV_RHYTHMS.eighths
   const layer = useMemo<ImprovLayer>(() => ({ sound, next, rhythm }), [sound, next, rhythm])
   useEffect(() => {
@@ -105,10 +114,7 @@ export function ImprovSection({
             { label: 'Sound', value: MELODY_SOUNDS[sound]?.name ?? sound },
             { label: 'Rhythm', value: rhythm.name },
             { label: 'Pattern', value: chosen.name },
-            {
-              label: 'Scale',
-              value: `${improv.scaleName}${neckMode === 'positions' && improv.positionName ? ` · ${improv.positionName}` : ''}`,
-            },
+            { label: state.summary.label, value: summaryValue },
           ]}
           active={active}
           sounding={sounding}
@@ -119,32 +125,31 @@ export function ImprovSection({
       }
       aside={
         <ImprovControls
-          chords={chords}
-          index={index}
           options={options}
-          neckMode={neckMode}
-          arpId={arpId}
-          piano={piano}
+          state={state}
           hasPenta={model.hasPenta}
           keyPositions={model.keyPositions}
           positionSystem={model.positionSystem}
           positionIndex={model.positionIndex}
+          followHint={hint}
           onChange={onOptions}
-          onSelect={setSelected}
           onGenerate={() => onMelody(generateMelody(lengths, rhythm, next), sound)}
         />
       }
     >
       <Stack gap="md">
-        <ImprovInfo
-          improv={improv}
-          neckMode={neckMode}
-          follow={follow}
-          piano={piano}
-          stringSets={stringSets}
-          pattern={chosen}
-          randomName={randomName}
-        />
+        <div className="improv-top">
+          <ImprovInfo
+            improv={improv}
+            neckMode={neckMode}
+            follow={follow}
+            piano={piano}
+            stringSets={stringSets}
+            pattern={chosen}
+            randomName={randomName}
+          />
+          <ChordInspect chords={chords} index={index} sounding={playing !== null} onSelect={onSelect} />
+        </div>
         <ImprovBoards improv={improv} view={view} active={active} sounding={sounding} />
       </Stack>
     </ModuleShell>

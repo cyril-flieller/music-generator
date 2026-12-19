@@ -12,10 +12,12 @@ interface Options {
   resolved: ResolvedScene
   song: Song
   page: 'scene' | 'song'
+  // The beat of the progression the scene starts at when it plays: the start of the selected chord.
+  startAt: number
 }
 
 // The three ways to play: the scene on a loop, the improv line alone, and the parts of the song one after the other.
-export function useScenePlayback({ resolved, song, page }: Options) {
+export function useScenePlayback({ resolved, song, page, startAt }: Options) {
   const audio = useAudioGate()
   const [loop, setLoop] = useState(true)
   const [mainOn, setMainOn] = useState(false)
@@ -26,6 +28,7 @@ export function useScenePlayback({ resolved, song, page }: Options) {
   const improvLayer = useRef<ImprovLayer | null>(null)
   const [compile] = useState(createSongCompiler)
   const latestSong = useLatest(song)
+  const latestStart = useLatest(startAt)
   const [liveSegments, setLiveSegments] = useState<Segment[]>([])
   useEffect(() => setTempo(song.bpm), [song.bpm])
 
@@ -74,14 +77,15 @@ export function useScenePlayback({ resolved, song, page }: Options) {
     setSongOn(false)
     setMainOn(true)
     transport.resumeMain()
-    if (songOn || !transport.running()) transport.play({ mainOn: true, improvOn })
+    if (songOn || !transport.running()) transport.play({ mainOn: true, improvOn, startAt: latestStart.current })
   }
 
   const toggleImprov = async (on: boolean) => {
     if (on && !(await audio.ensure())) return
     setImprovOn(on)
     if (on && songOn) setSongOn(false)
-    if (on && (songOn || !transport.running())) transport.play({ mainOn: false, improvOn: true })
+    if (on && (songOn || !transport.running()))
+      transport.play({ mainOn: false, improvOn: true, startAt: latestStart.current })
     if (!on) {
       if (!mainOn) return stop()
       stopAll(['melody'])

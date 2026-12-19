@@ -5,15 +5,16 @@ import type { ArpPattern } from '../../theory/arpeggio'
 import { roleOfPc, type Chord } from '../../theory/chords'
 import { STRING_SET_LABELS, type Follow, type ImprovView, type NeckMode } from '../../theory/improvNeck'
 import { noteName, type SpelledNote } from '../../theory/notes'
+import { toneOfDegree } from '../../display/tones'
 import { clsx } from '../../util/clsx'
 
-function Info({ icon, hint, children }: { icon: ReactNode; hint: string; children: ReactNode }) {
+function Info({ icon, hint, title, children }: { icon: ReactNode; hint: string; title?: string; children: ReactNode }) {
   return (
     <div className="info-item">
       <Tooltip label={hint} openDelay={200} withArrow>
         <span className="info-icon">{icon}</span>
       </Tooltip>
-      <Text fz="xs" c="dimmed" span>
+      <Text fz="xs" c="dimmed" span title={title}>
         {children}
       </Text>
     </div>
@@ -50,8 +51,7 @@ interface Props {
 }
 
 export function ImprovInfo({ improv, neckMode, follow, piano, stringSets, pattern, randomName }: Props) {
-  const { chord, triad, tones, scaleName, showAll, triadGroups, ringed, noPentaOnChord, positionName, pentaFallback } =
-    improv
+  const { chord, triad, tones, scaleName, showAll, triadGroups, ringed, noPentaOnChord, pentaFallback } = improv
   const playing = pattern.kind === 'random' ? `Random, now: ${randomName ?? 'picked on the next chord'}` : undefined
   return (
     <div className="info-box improv-info">
@@ -66,12 +66,10 @@ export function ImprovInfo({ improv, neckMode, follow, piano, stringSets, patter
               : `Every inversion on ${stringSets.map((k) => STRING_SET_LABELS[k]).join(', ')}`}
           </Info>
           {showAll ? (
-            <Info icon={<IconPalette size={14} />} hint="One line style per chord">
+            <Info icon={<IconPalette size={14} />} hint="One color per chord, the one of its chord card">
               {triadGroups.map((g) => (
-                <span key={g.index} className="path-key">
-                  <svg width="26" height="8" aria-hidden>
-                    <line x1="1" x2="25" y1="4" y2="4" className="path-swatch" strokeDasharray={g.dash} />
-                  </svg>
+                <span key={g.index} className="path-key" data-tone={toneOfDegree(g.triad.degree)}>
+                  <span className="path-dot" aria-hidden />
                   <span className="chord-swatch">{g.triad.symbol}</span>
                 </span>
               ))}
@@ -87,10 +85,13 @@ export function ImprovInfo({ improv, neckMode, follow, piano, stringSets, patter
         </>
       ) : (
         <>
-          <Info icon={<IconWaveSine size={14} />} hint="Scale shown and played">
+          <Info
+            icon={<IconWaveSine size={14} />}
+            hint="Scale shown and played"
+            title={`${scaleName} ${tones.map(noteName).join(' · ')}`}
+          >
             <span className="info-name">{scaleName}</span>{' '}
             <span className="info-notes">{tones.map(noteName).join(' · ')}</span>
-            {positionName && ` · ${positionName}`}
           </Info>
           <Info icon={<IconTarget size={14} />} hint="Notes of the current chord">
             {ringed ? `Ringed: ${chord.symbol} chord tones` : `Colored: ${chord.symbol} chord tones`}

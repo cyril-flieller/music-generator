@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEventHandler, type RefObject } from 'react'
+import { useEffect, useRef, useState, type DragEventHandler, type KeyboardEventHandler, type RefObject } from 'react'
 import { useLatest } from './useLatest'
 
 const HOLD_MS = 350
@@ -10,6 +10,8 @@ export interface ReorderDrag {
   onDragLeave: DragEventHandler
   onDrop: DragEventHandler
   onDragEnd: DragEventHandler
+  // Alt and an arrow key move the item one place, for whoever cannot drag.
+  onKeyDown: KeyboardEventHandler
 }
 
 interface Options {
@@ -25,7 +27,7 @@ const indexAt = (x: number, y: number) => {
   return el ? Number(el.dataset.reorderIndex) : null
 }
 
-// Reordering by drag with a mouse, and by a long press then a slide with a finger.
+// Reordering by drag with a mouse, by a long press then a slide with a finger, and by Alt and the arrow keys.
 export function useReorder({ container, onMove, ignoreTouch }: Options) {
   const [dragging, setDragging] = useState<number | null>(null)
   const [over, setOver] = useState<number | null>(null)
@@ -133,6 +135,21 @@ export function useReorder({ container, onMove, ignoreTouch }: Options) {
         endDrag()
       },
       onDragEnd: endDrag,
+      onKeyDown: (e) => {
+        if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+        if ((e.target as HTMLElement).closest('input, textarea')) return
+        e.preventDefault()
+        const to = i + (e.key === 'ArrowLeft' ? -1 : 1)
+        const count = container.current?.querySelectorAll('[data-reorder-index]').length ?? 0
+        if (to < 0 || to >= count) return
+        const focused = document.activeElement
+        move.current(i, to)
+        // The item is re-inserted at its new place, which drops the focus.
+        requestAnimationFrame(() => {
+          if (focused instanceof HTMLElement && focused.isConnected) focused.focus()
+        })
+      },
     } satisfies ReorderDrag,
   })
 

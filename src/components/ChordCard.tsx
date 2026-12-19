@@ -1,39 +1,27 @@
-import { ActionIcon, Badge, Button, Card, Group, SimpleGrid, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core'
-import {
-  IconSettings,
-  IconX,
-  IconMetronome,
-  IconChevronLeft,
-  IconChevronRight,
-  IconArrowsShuffle,
-  IconArrowLeft,
-  IconArrowRight,
-  IconLock,
-  IconLockOpen,
-} from '@tabler/icons-react'
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { ActionIcon, Badge, Card, Group, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core'
+import { IconSettings, IconX, IconChevronLeft, IconChevronRight, IconLock } from '@tabler/icons-react'
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { toneOfDegree } from '../display/tones'
 import type { ReorderDrag } from '../hooks/useReorder'
 import { clsx } from '../util/clsx'
 import type { View } from './sceneContext'
 import { useToneContext } from '../hooks/usePrefs'
-import { buildChord, validTypes, type Chord, type ChordType } from '../theory/chords'
+import type { Chord, ChordType } from '../theory/chords'
 import { CHORD_RHYTHMS } from '../theory/comping'
-import { genreOptions } from './selectData'
 import { chordMarks } from '../theory/marks'
 import { noteName, type SpelledNote } from '../theory/notes'
 import type { Slot } from '../theory/presets'
 import type { GuitarShape } from '../voicing/guitar'
 import { GuitarDiagram } from './GuitarDiagram'
 import { Piano } from './Piano'
-import { OptionSelect } from './OptionSelect'
+import { useOverlay } from '../hooks/useOverlay'
+import { ChordOptions } from './ChordOptions'
 
 const PIANO_HEIGHT = 76
+const PICK_IGNORED = 'button, input, [role="option"], [role="combobox"], .card-tools'
 
 interface Props {
   index: number
-  count: number
-  onMove: (dir: -1 | 1) => void
   lifted?: boolean
   chord: Chord
   slot: Slot
@@ -46,7 +34,10 @@ interface Props {
   pianoLabel: string
   onPiano: (dir: 1 | -1) => void
   onShape: (dir: 1 | -1) => void
-  playing: boolean
+  // The chord that sounds or, while nothing plays, the selected one: both wear the same state of the tone box.
+  active: boolean
+  selected: boolean
+  onSelect: () => void
   dragOver: boolean
   rerollHint: string
   onPlay: () => void
@@ -57,19 +48,6 @@ interface Props {
   rhythm: string | null
   onRhythm: (rhythm: string | null) => void
   drag: ReorderDrag
-}
-
-const SAME = '__same'
-
-function Section({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Stack gap={3}>
-      <Text fz={9} fw={700} c="dimmed" tt="uppercase" lh={1}>
-        {label}
-      </Text>
-      {children}
-    </Stack>
-  )
 }
 
 function Step({ dir, label, onClick }: { dir: 1 | -1; label: string; onClick: (dir: 1 | -1) => void }) {
@@ -86,28 +64,27 @@ export function ChordCard(props: Props) {
   const { chord, slot, scale, view } = props
   const tones = useToneContext(scale)
   const [open, setOpen] = useState(false)
+  const [selectOpen, setSelectOpen] = useState(false)
   const card = useRef<HTMLDivElement>(null)
-  const first = props.index === 0
-  const last = props.index === props.count - 1
-
-  const move = (dir: -1 | 1) => {
-    if (dir === -1 ? first : last) return
-    const focused = document.activeElement
-    props.onMove(dir)
-    requestAnimationFrame(() => {
-      if (!(focused instanceof HTMLElement) || !focused.isConnected) return
-      if (focused.matches(':disabled'))
-        card.current?.querySelector<HTMLElement>(`[data-move="${dir === -1 ? 'later' : 'earlier'}"]`)?.focus()
-      else focused.focus()
-    })
-  }
-
+  const trigger = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  useOverlay(open)
+  useEffect(() => {
+    if (open) panel.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
+  }, [open])
   const onKeyDown = (e: KeyboardEvent) => {
-    if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-    if ((e.target as HTMLElement).closest('input, textarea')) return
-    e.preventDefault()
-    move(e.key === 'ArrowLeft' ? -1 : 1)
+    if (e.key === 'Escape' && open && !selectOpen) {
+      setOpen(false)
+      trigger.current?.focus()
+      return
+    }
+    props.drag.onKeyDown(e)
+  }
+  // A click on the name or on the card itself picks the chord. Its buttons, fields and the options keep their own meaning.
+  const pick = (e: MouseEvent) => {
+    const target = e.target as Element
+    if (!target.closest('.chord-name') && (open || target.closest(PICK_IGNORED))) return
+    props.onSelect()
   }
 
   return (
@@ -115,21 +92,28 @@ export function ChordCard(props: Props) {
       radius="lg"
       data-tone={toneOfDegree(chord.degree)}
       className={clsx(
-        'chord-card tone-box accent',
-        props.playing && 'playing',
+        'chord-card tone-box accent pick',
+        props.active && 'active',
         slot.locked && 'locked',
+        open && 'options',
         props.dragOver && 'drag-over',
         props.lifted && 'lifted',
       )}
       ref={card}
       data-reorder-index={props.index}
       draggable
-      onKeyDown={onKeyDown}
       {...props.drag}
+      onKeyDown={onKeyDown}
+      onClick={pick}
     >
       <Stack gap="sm">
         <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
-          <UnstyledButton onClick={props.onPlay} title="Play this chord" className="chord-name">
+          <UnstyledButton
+            onClick={props.onPlay}
+            title="Play and select this chord"
+            aria-pressed={props.selected}
+            className="chord-name"
+          >
             <Group gap="xs" align="baseline" wrap="nowrap">
               <Text fw={700} lh={1.1} className="box-title">
                 {chord.symbol}
@@ -153,6 +137,7 @@ export function ChordCard(props: Props) {
                 color={open ? 'violet' : 'gray'}
                 aria-label={open ? 'Close options' : 'Chord options'}
                 aria-expanded={open}
+                ref={trigger}
                 onClick={() => setOpen((o) => !o)}
               >
                 {open ? <IconX size={18} /> : <IconSettings size={18} />}
@@ -170,136 +155,49 @@ export function ChordCard(props: Props) {
             </Badge>
           )}
         </Group>
-        <div className={clsx('card-body', open && 'open')}>
-          {view !== 'guitar' && (
-            <div className="voicing-block">
-              <div className="shape-picker">
-                <Step dir={-1} label="Previous piano voicing" onClick={props.onPiano} />
-                <Piano
-                  marks={chordMarks(chord, props.pianoNotes, tones)}
-                  range={props.range}
-                  label={`${chord.symbol} on piano`}
-                  height={PIANO_HEIGHT}
-                />
-                <Step dir={1} label="Next piano voicing" onClick={props.onPiano} />
-              </div>
-              <Text fz={11} c="dimmed" ta="center" className="voicing-label">
-                {props.pianoLabel || 'Auto'}
-              </Text>
-            </div>
-          )}
-          {view !== 'piano' && (
-            <div className="shape-picker">
-              {props.shapeCount > 1 && <Step dir={-1} label="Previous guitar shape" onClick={props.onShape} />}
-              <GuitarDiagram chord={chord} shape={props.shape} tones={tones} />
-              {props.shapeCount > 1 && <Step dir={1} label="Next guitar shape" onClick={props.onShape} />}
-            </div>
-          )}
-          {open && (
-            <div className="card-options">
-              <Stack gap={8}>
-                <Group gap="xs" grow>
-                  <Button
-                    size="compact-xs"
-                    variant="light"
-                    color="gray"
-                    leftSection={<IconArrowsShuffle size={14} />}
-                    disabled={slot.locked}
-                    title={props.rerollHint}
-                    onClick={props.onReroll}
-                  >
-                    Reroll
-                  </Button>
-                  <Button
-                    size="compact-xs"
-                    variant={slot.locked ? 'filled' : 'light'}
-                    color={slot.locked ? 'violet' : 'gray'}
-                    leftSection={slot.locked ? <IconLock size={14} /> : <IconLockOpen size={14} />}
-                    aria-pressed={slot.locked}
-                    onClick={props.onToggleLock}
-                  >
-                    {slot.locked ? 'Locked' : 'Lock'}
-                  </Button>
-                </Group>
-                <Group gap="xs" grow>
-                  <Button
-                    size="compact-xs"
-                    variant="light"
-                    color="gray"
-                    leftSection={<IconArrowLeft size={14} />}
-                    disabled={first}
-                    title="Alt + Left Arrow"
-                    data-move="earlier"
-                    onClick={() => move(-1)}
-                  >
-                    Move earlier
-                  </Button>
-                  <Button
-                    size="compact-xs"
-                    variant="light"
-                    color="gray"
-                    rightSection={<IconArrowRight size={14} />}
-                    disabled={last}
-                    title="Alt + Right Arrow"
-                    data-move="later"
-                    onClick={() => move(1)}
-                  >
-                    Move later
-                  </Button>
-                </Group>
-                <Section label="Root">
-                  <SimpleGrid cols={4} spacing={4} verticalSpacing={4}>
-                    {scale.map((_, d) => {
-                      const option = buildChord(scale, d, slot.type)
-                      const active = chord.degree === d
-                      return (
-                        <Button
-                          key={d}
-                          size="compact-xs"
-                          variant={active ? 'filled' : 'light'}
-                          color={active ? 'violet' : 'gray'}
-                          px={4}
-                          title={option.roman}
-                          onClick={() => props.onSetDegree(d)}
-                        >
-                          {option.symbol}
-                        </Button>
-                      )
-                    })}
-                  </SimpleGrid>
-                </Section>
-                <Section label="Type">
-                  <Group gap={4}>
-                    {validTypes(scale, chord.degree).map((t) => (
-                      <Button
-                        key={t}
-                        size="compact-xs"
-                        variant={chord.type === t ? 'filled' : 'light'}
-                        color={chord.type === t ? 'violet' : 'gray'}
-                        onClick={() => props.onSetType(t)}
-                      >
-                        {buildChord(scale, chord.degree, t).symbol}
-                      </Button>
-                    ))}
-                  </Group>
-                </Section>
-                <Section label="Rhythm">
-                  <OptionSelect
-                    size="xs"
-                    aria-label="Rhythm for this chord"
-                    leftSection={<IconMetronome size={14} />}
-                    data={[
-                      { group: 'Progression', items: [{ value: SAME, label: 'Same as progression' }] },
-                      ...genreOptions(CHORD_RHYTHMS),
-                    ]}
-                    value={props.rhythm ?? SAME}
-                    onChange={(v) => props.onRhythm(v === SAME ? null : v)}
+        {open ? (
+          <ChordOptions
+            chord={chord}
+            slot={slot}
+            scale={scale}
+            rerollHint={props.rerollHint}
+            rhythm={props.rhythm}
+            panel={panel}
+            onToggleLock={props.onToggleLock}
+            onReroll={props.onReroll}
+            onSetType={props.onSetType}
+            onSetDegree={props.onSetDegree}
+            onRhythm={props.onRhythm}
+            onSelectOpen={setSelectOpen}
+          />
+        ) : (
+          <div className="card-body">
+            {view !== 'guitar' && (
+              <div className="voicing-block">
+                <div className="shape-picker">
+                  <Step dir={-1} label="Previous piano voicing" onClick={props.onPiano} />
+                  <Piano
+                    marks={chordMarks(chord, props.pianoNotes, tones)}
+                    range={props.range}
+                    label={`${chord.symbol} on piano`}
+                    height={PIANO_HEIGHT}
                   />
-                </Section>
-              </Stack>
-            </div>
-          )}
-        </div>
+                  <Step dir={1} label="Next piano voicing" onClick={props.onPiano} />
+                </div>
+                <Text fz={11} c="dimmed" ta="center" className="voicing-label">
+                  {props.pianoLabel || 'Auto'}
+                </Text>
+              </div>
+            )}
+            {view !== 'piano' && (
+              <div className="shape-picker">
+                {props.shapeCount > 1 && <Step dir={-1} label="Previous guitar shape" onClick={props.onShape} />}
+                <GuitarDiagram chord={chord} shape={props.shape} tones={tones} />
+                {props.shapeCount > 1 && <Step dir={1} label="Next guitar shape" onClick={props.onShape} />}
+              </div>
+            )}
+          </div>
+        )}
       </Stack>
     </Card>
   )

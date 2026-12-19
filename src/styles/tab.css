@@ -153,3 +153,7 @@
     opacity: 1;
   }
 }
+
+.tab-row rect[role='button']:focus:not(:focus-visible) {
+  outline: none;
+}

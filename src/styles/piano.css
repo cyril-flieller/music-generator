@@ -1,32 +1,60 @@
 svg.piano {
   width: 100%;
+  /* One outline for every key, marked or not, white or black: only the fill carries the tone. */
+  --key-border: #5f666d;
+}
+
+.key {
+  stroke: var(--key-border);
+  stroke-width: 1;
 }
 
 .key.white {
   fill: #fff;
-  stroke: #999;
 }
 
 .key.black {
   fill: #222;
-  stroke: #222;
+}
+
+/* The size of a note name comes from the width of its key: the name and its accidental fit inside a black key. */
+.piano-key.white {
+  --key-w: 16px;
+  --label-ratio: 0.5;
+}
+
+.piano-key.black {
+  --key-w: 10px;
+  --label-ratio: 0.6;
 }
 
 .key-label {
-  font-size: 8px;
+  font-size: calc(var(--key-w, 16px) * var(--label-ratio, 0.5));
   text-anchor: middle;
   font-weight: 600;
   fill: var(--tone-on);
 }
 
-svg.piano g[data-tone] > .key {
-  fill: var(--tone-fill);
-  stroke: var(--tone-edge);
+.piano-key.black .key-acc {
+  font-size: 0.72em;
 }
 
-svg.piano g[data-tone] > .key.black {
-  stroke: #fff;
-  stroke-width: 1;
+svg.piano g[data-tone] > .key {
+  fill: var(--tone-key-idle);
+  transition: fill 90ms linear;
+}
+
+svg.piano g[data-tone='scale'] > .key {
+  fill: var(--scale-fill);
+}
+
+svg.piano g[data-tone] > .key-label {
+  fill: var(--scale-on);
+}
+
+svg.piano g[data-tone='out'] > .key-label,
+svg.piano g[data-art='ghost'] > .key-label {
+  fill: var(--tone-ink);
 }
 
 svg.piano g[data-tone='out'] > .key,
@@ -34,22 +62,26 @@ svg.piano g[data-art='ghost'] > .key {
   fill: #fff;
 }
 
-.key-playing {
-  fill: none;
-  stroke: var(--state-playing);
-  stroke-width: 1.5;
-  pointer-events: none;
+/* A sounding key goes from the light fill of its tone to the full fill, and its name from the ink to the on-fill color. A
+   note outside the slots lights in the strong neutral. */
+svg.piano g.lit > .key {
+  fill: var(--tone-fill);
 }
 
-.key-playing-line {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 3;
-  pointer-events: none;
-}
-
-.key-root {
+svg.piano g.lit > .key-label {
   fill: var(--tone-on);
+}
+
+svg.piano g.lit[data-tone='scale'] > .key,
+svg.piano g.lit[data-tone='out'] > .key,
+svg.piano g.lit[data-art='ghost'] > .key {
+  fill: var(--scale-ink);
+}
+
+svg.piano g.lit[data-tone='scale'] > .key-label,
+svg.piano g.lit[data-tone='out'] > .key-label,
+svg.piano g.lit[data-art='ghost'] > .key-label {
+  fill: var(--mantine-color-white);
 }
 
 .key-target {
@@ -72,4 +104,26 @@ svg.piano g[data-art='ghost'] > .key {
     max-width: 260px;
     margin: 0 auto;
   }
+}
+
+/* A key of the parent scale, pushed back: it only shows where the scale would be. */
+svg.piano g.fade-parent > .key.white {
+  fill: var(--mantine-color-gray-2);
+}
+
+svg.piano g.fade-parent > .key.black {
+  fill: var(--mantine-color-gray-6);
+}
+
+svg.piano g.fade-parent > .key-label {
+  fill: var(--mantine-color-gray-7);
+}
+
+.hatch-bg {
+  fill: #fff;
+}
+
+.hatch-line {
+  stroke: var(--mantine-color-gray-6);
+  stroke-width: 1;
 }

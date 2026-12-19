@@ -48,8 +48,8 @@ const p = (group: string, name: string, steps: (n: number) => number[]): ArpPatt
 // Steps index the chord tones stacked upward: 0 root, then each chord tone, n is the root an octave up.
 export const ARP_PATTERNS: Record<string, ArpPattern> = {
   line: { name: 'Scale line', group: 'Lines', kind: 'line' },
-  inversions: { name: 'Through the inversions', group: 'Lines', kind: 'inversions' },
-  random: { name: 'Random', group: 'Lines', kind: 'random' },
+  inversions: { name: 'Triad inversions', group: 'Lines', kind: 'inversions' },
+  random: { name: 'Random arpeggio', group: 'Lines', kind: 'random' },
 
   up: p('Straight', 'Arpeggio up', (n) => range(0, n)),
   down: p('Straight', 'Arpeggio down', (n) => range(0, n).reverse()),

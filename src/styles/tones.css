@@ -81,6 +81,8 @@
 :root,
 [data-tone] {
   --tone-wash: color-mix(in srgb, var(--tone-fill) 40%, var(--surface-chord));
+  /* The fill of a marked piano key at rest: its hue, clearly there, below the full fill of a sounding key. */
+  --tone-key-idle: color-mix(in srgb, var(--tone-fill) 40%, #fff);
 }
 
 [data-tone='s1'] {
@@ -151,8 +153,8 @@
    --tone-* hue and composed once here. The container has no border: its edge, its accent and its ring are box-shadows
    drawn from the same box edge, so they share one radius and cannot leave a gap between them. From the top: the accent
    (a bar of the hue's ink along the left edge, --accent-w wide, set by .accent), the ring, the edge, the lift.
-   Hover, locked and drag-over take the hue for the edge. Playing adds the wash of the hue, a full ring of its ink and a
-   heavier title, so it does not rest on hue alone.
+   Hover, locked and drag-over take the hue for the edge. Active, which a chord that plays and the chord selected while nothing plays both wear, adds the wash of the hue, a full
+   ring of its ink and a heavier title, so it does not rest on hue alone.
    A card paints its ring and lift outside its box. A .flush container sits in a row that clips, so everything it paints
    is inside its box: the edge and the ring are inset and there is no lift. Focus is an outline in --state-focus drawn by
    the control inside, clear of the ring. */
@@ -211,7 +213,7 @@
   outline-offset: 3px;
 }
 
-.tone-box.playing {
+.tone-box.active {
   --box-dim: var(--mantine-color-gray-8);
   --box-edge: var(--tone-edge);
   --box-bg: var(--tone-wash);
@@ -219,7 +221,18 @@
   --box-lift: var(--lift-hover);
 }
 
-.tone-box.playing .box-title {
+/* Anything that picks a chord when clicked: a chord card, a bass card, a bar of a tab, the Inspect chord control. Only the
+   cursor says so: it has no frame, so the look of the target is its own. */
+.pick {
+  cursor: pointer;
+  --mantine-cursor-type: pointer;
+}
+
+.tone-box.options {
+  --box-bg: var(--mantine-color-white);
+}
+
+.tone-box.active .box-title {
   font-weight: 800;
 }
 

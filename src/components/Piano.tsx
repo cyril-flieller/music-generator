@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { markTitle, type Mark } from '../theory/marks'
 import { mod } from '../theory/notes'
 import { clsx } from '../util/clsx'
@@ -17,6 +18,18 @@ interface Props {
   height?: number
 }
 
+// The letter of a note and, smaller, its accidental, so a flat or a sharp does not widen the name past its key.
+function KeyName({ label }: { label: string }) {
+  const [, letter, accidental] = label.match(/^([A-G])(.+)$/) ?? []
+  if (!letter) return label
+  return (
+    <>
+      {letter}
+      <tspan className="key-acc">{accidental}</tspan>
+    </>
+  )
+}
+
 export function Piano({ marks, range, label, height }: Props) {
   const [lo, hi] = range
   const keys: { midi: number; x: number; black: boolean }[] = []
@@ -29,6 +42,7 @@ export function Piano({ marks, range, label, height }: Props) {
     }
   }
   const width = x
+  const hatch = `${useId()}-out`
   const render = (black: boolean) =>
     keys
       .filter((k) => k.black === black)
@@ -37,20 +51,35 @@ export function Piano({ marks, range, label, height }: Props) {
         const w = black ? BLACK_W : WHITE_W
         const h = black ? BLACK_H : WHITE_H
         return (
-          <g key={k.midi} data-tone={mark?.tone} data-art={mark?.art}>
-            {mark && <title>{markTitle(mark)}</title>}
-            <rect x={k.x} y={0} width={w} height={h} rx={2} className={clsx('key', black ? 'black' : 'white')} />
-            {mark?.sounding && (
-              <>
-                <rect x={k.x + 1.5} y={1.5} width={w - 3} height={h - 3} rx={1.5} className="key-playing-line" />
-                <rect x={k.x + 1} y={1} width={w - 2} height={h - 2} rx={1.5} className="key-playing" />
-              </>
+          <g
+            key={k.midi}
+            data-tone={mark?.tone}
+            data-art={mark?.art}
+            className={clsx(
+              'piano-key',
+              black ? 'black' : 'white',
+              mark?.fade && `fade-${mark.fade}`,
+              mark?.sounding && 'lit',
             )}
-            {mark?.tone === 's1' && <circle cx={k.x + w / 2} cy={9} r={2.2} className="key-root" />}
+          >
+            {mark && <title>{markTitle(mark)}</title>}
+            <rect
+              x={k.x}
+              y={0}
+              width={w}
+              height={h}
+              rx={2}
+              className={clsx('key', black ? 'black' : 'white')}
+              style={
+                !mark?.sounding && (mark?.tone === 'out' || mark?.art === 'approach')
+                  ? { fill: `url(#${hatch})` }
+                  : undefined
+              }
+            />
             {mark?.target && !mark.sounding && <circle cx={k.x + w / 2} cy={h - 20} r={2.5} className="key-target" />}
             {mark?.label && (
               <text x={k.x + w / 2} y={h - 6} className="key-label">
-                {mark.label}
+                <KeyName label={mark.label} />
               </text>
             )}
           </g>
@@ -66,6 +95,12 @@ export function Piano({ marks, range, label, height }: Props) {
       aria-label={label}
       style={height ? { width: '100%', height: '100%' } : undefined}
     >
+      <defs>
+        <pattern id={hatch} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="4" height="4" className="hatch-bg" />
+          <line x1="0" y1="0" x2="0" y2="4" className="hatch-line" />
+        </pattern>
+      </defs>
       {render(false)}
       {render(true)}
     </svg>

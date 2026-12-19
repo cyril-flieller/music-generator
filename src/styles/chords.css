@@ -1,6 +1,5 @@
 .chord-card {
   --card-padding: var(--mantine-spacing-md);
-  cursor: grab;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -147,15 +146,75 @@
 }
 
 .card-options {
-  position: absolute;
-  inset: 0;
-  overflow-y: auto;
-  background: var(--mantine-color-body);
-  z-index: 2;
+  display: flex;
+  flex-direction: column;
 }
 
-.card-body.open {
-  min-height: 212px;
+/* Every card lays its options out the same way, whatever the chord allows: a row of two actions, then room for the
+   seven roots and for every chord type in four columns, then the rhythm. A chord with fewer types leaves slots empty, so
+   nothing moves from one card to the next. */
+.opt-grid {
+  --opt-h: 28px;
+  --opt-gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 8px;
+}
+
+.opt-grid .opt-btn {
+  height: var(--opt-h);
+  min-width: 0;
+  padding-inline: 2px;
+}
+
+.opt-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.opt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.opt-field.wide {
+  grid-column: 1 / -1;
+}
+
+.opt-picks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, var(--opt-h));
+  gap: var(--opt-gap);
+}
+
+.opt-grid .opt-btn .mantine-Button-inner {
+  justify-content: center;
+}
+
+.opt-grid .opt-btn .mantine-Button-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-width: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.opt-picks .mantine-Button-label {
+  font-size: 11px;
+}
+
+.opt-pick[data-active],
+.opt-pick[data-active]:hover {
+  background: var(--tone-ink);
+  color: var(--mantine-color-white);
+  font-weight: 800;
 }
 
 .modified-mark {

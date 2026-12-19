@@ -34,6 +34,34 @@ describe('the seven slots of By key keep the name of every note and say the degr
     ])
   })
 
+  it('marks the root with its color alone: no dot on the key', () => {
+    const marks = pcMarks([60, 71], C, byChord, buildChord(C, 0))
+    const { container } = renderUi(<Piano marks={marks} range={[60, 71]} label="C major" />)
+    expect(container.querySelector('g[data-tone="s1"]')).not.toBeNull()
+    expect(container.querySelector('.key-root')).toBeNull()
+    expect(container.querySelectorAll('g[data-tone="s1"] circle')).toHaveLength(0)
+  })
+
+  it('draws a flat or a sharp as a smaller part of the key name, so it stays inside the key', () => {
+    const D = scaleOf('D', 'major-0')
+    const marks = pcMarks([60, 71], D, { scale: D, noteColors: 'key' })
+    const { container } = renderUi(<Piano marks={marks} range={[60, 71]} label="D major" />)
+    const names = [...container.querySelectorAll('.piano-key .key-label')].map((t) => t.textContent)
+    expect(names).toContain('C♯')
+    expect(container.querySelectorAll('.piano-key.black .key-label .key-acc').length).toBeGreaterThan(0)
+    expect(container.querySelector('.piano-key.white .key-label .key-acc')).toBeNull()
+  })
+
+  it('lights a sounding key by its fill alone: no ring, shade or bar', () => {
+    const marks = new Map(pcMarks([60, 71], C, key, undefined).entries())
+    const first = [...marks][0]
+    marks.set(first[0], { ...first[1], sounding: true })
+    const { container } = renderUi(<Piano marks={marks} range={[60, 71]} label="C major" />)
+    expect(container.querySelectorAll('g.lit')).toHaveLength(1)
+    expect(container.querySelector('.key-shade, .key-bar')).toBeNull()
+    expect(container.querySelector('.key-playing, .key-playing-line')).toBeNull()
+  })
+
   it('names the dots of the neck', () => {
     const cells = [0, 2, 4, 5, 7, 9, 11].map((pc, k) => ({ pc, fret: k }))
     const marks = cells.map(({ pc, fret }) => ({

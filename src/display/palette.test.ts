@@ -36,6 +36,9 @@ const solid = (tone: ToneName) => {
     edge: rgbOf(rule.edge),
   }
 }
+// The share of its fill a marked piano key keeps at rest, over white.
+const KEY_IDLE_SHARE =
+  Number(tonesCss.match(/--tone-key-idle:\s*color-mix\(in srgb,\s*var\(--tone-fill\)\s*(\d+)%/)![1]) / 100
 const surfaces = Object.entries(SURFACES)
 // What a playing chord container is painted with: its fill over the chord surface, by the share the sheet sets.
 const WASH_SHARE = Number(tonesCss.match(/--tone-wash:\s*color-mix\(in srgb,\s*var\(--tone-fill\)\s*(\d+)%/)![1]) / 100
@@ -138,9 +141,69 @@ describe('contrast', () => {
     const gray7 = rgbOf('#495057')
     const gray8 = rgbOf('#343a40')
     expect(block(tonesCss, '.tone-box')).toMatch(/--box-dim:\s*var\(--mantine-color-gray-7\)/)
-    expect(block(tonesCss, '.tone-box.playing')).toMatch(/--box-dim:\s*var\(--mantine-color-gray-8\)/)
+    expect(block(tonesCss, '.tone-box.active')).toMatch(/--box-dim:\s*var\(--mantine-color-gray-8\)/)
     expect(contrast(gray7, SURFACES.chord)).toBeGreaterThanOrEqual(4.5)
     for (const tone of SLOTS) expect(contrast(gray8, washOf(solid(tone).fill)), tone).toBeGreaterThanOrEqual(4.5)
+  })
+
+  describe('the outline of a piano key', () => {
+    const border = rgbOf(appCss.match(/--key-border:\s*(#[0-9a-f]{6})/i)![1])
+
+    it('is one neutral color for every key, and the tone only fills it', () => {
+      expect(block(appCss, '.key')).toMatch(/stroke:\s*var\(--key-border\)/)
+      expect(block(appCss, 'svg.piano g[data-tone] > .key')).not.toMatch(/stroke/)
+      expect(block(appCss, '.key.black')).not.toMatch(/stroke/)
+      expect(block(appCss, '.key.white')).not.toMatch(/stroke/)
+    })
+
+    const idle = (tone: ToneName) =>
+      tone === 'scale' ? solid(tone).fill : over(solid(tone).fill, KEY_IDLE_SHARE, SURFACES.white)
+
+    it('separates a marked key from its unmarked neighbours: the outline is 3:1 against the white key, and no tint is the white', () => {
+      expect(contrast(border, SURFACES.white)).toBeGreaterThanOrEqual(3)
+      for (const tone of [...SLOTS, 'scale' as const])
+        expect(deltaE2000(toLab(idle(tone)), toLab(SURFACES.white)), tone).toBeGreaterThanOrEqual(4)
+    })
+  })
+
+  describe('a sounding piano key', () => {
+    const idle = (tone: ToneName) =>
+      tone === 'scale' ? solid(tone).fill : over(solid(tone).fill, KEY_IDLE_SHARE, SURFACES.white)
+    const lit = (tone: ToneName) => (tone === 'scale' ? solid(tone).ink : solid(tone).fill)
+    const litName = (tone: ToneName) => (tone === 'scale' ? SURFACES.white : solid(tone).on)
+
+    it('is the full fill of its tone against the tint of an idle key, at least as far as a playing chord, in every vision', () => {
+      for (const tone of [...SLOTS, 'scale' as const])
+        for (const vision of VISIONS.filter((v) => v !== 'grey'))
+          expect(distance(lit(tone), idle(tone), vision), `${tone} ${vision}`).toBeGreaterThanOrEqual(
+            MIN_PLAYING_DISTANCE,
+          )
+    })
+
+    it('keeps its name readable both idle, in the dark text on the light fill, and sounding, on the full fill', () => {
+      for (const tone of [...SLOTS, 'scale' as const]) {
+        expect(contrast(solid('scale').on, idle(tone)), `${tone} idle`).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(litName(tone), lit(tone)), `${tone} sounding`).toBeGreaterThanOrEqual(4.5)
+      }
+    })
+  })
+
+  describe('the selected root or type in the options of a chord card', () => {
+    const rule = block(appCss, '.opt-pick[data-active],\n.opt-pick[data-active]:hover')
+    // The idle buttons are Mantine's light gray: gray 6 at 10% over the white options surface.
+    const idle = over(rgbOf('#868e96'), 0.1, SURFACES.white)
+
+    it('is the dark ink of the chord tone with white text', () => {
+      expect(rule).toMatch(/background:\s*var\(--tone-ink\)/)
+      expect(rule).toMatch(/color:\s*var\(--mantine-color-white\)/)
+    })
+
+    it.each(SLOTS)('reads white text at 4.5:1 and stands out from the idle grey button in %s', (tone) => {
+      const { ink } = solid(tone)
+      expect(contrast(SURFACES.white, ink)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(ink, idle)).toBeGreaterThanOrEqual(4.5)
+      expect(deltaE2000(toLab(ink), toLab(idle)), 'ink against the idle grey').toBeGreaterThanOrEqual(30)
+    })
   })
 
   it('draws the progress bar of the playing chord in its accent, 3:1 on its wash, and its track in the same hue', () => {
@@ -203,9 +266,9 @@ describe('a playing chord against an idle one', () => {
   })
 
   it('does not rest on the wash: a full ring of the slot ink, 3:1 on the surface, and a heavier title', () => {
-    const playing = block(tonesCss, '.tone-box.playing')
+    const playing = block(tonesCss, '.tone-box.active')
     expect(playing).toMatch(/--box-ring:\s*var\(--ring\)/)
-    expect(block(tonesCss, '.tone-box.playing .box-title')).toMatch(/font-weight:\s*800/)
+    expect(block(tonesCss, '.tone-box.active .box-title')).toMatch(/font-weight:\s*800/)
     expect(tonesCss).toMatch(/--ring:[^;]*var\(--tone-edge\)/)
     for (const tone of SLOTS) expect(contrast(solid(tone).edge, SURFACES.chord), tone).toBeGreaterThanOrEqual(3)
   })

@@ -79,7 +79,7 @@ export function ChordsSummary({ chords, lengths, locked, playing, options, onTog
             data-tone={toneOfDegree(c.degree)}
             className={clsx(
               'cs-chord tone-box flush accent clickable',
-              playing === i && 'playing',
+              playing === i && 'active',
               locked[i] && 'locked',
             )}
           >

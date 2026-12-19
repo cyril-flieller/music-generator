@@ -13,6 +13,8 @@ export interface Mark {
   sounding?: boolean
   target?: boolean
   art?: 'ghost' | 'approach'
+  // How far the note is pushed back: a note of the shown scale outside the focus, or only of the parent scale. A faded note has no tone color.
+  fade?: 'scale' | 'parent'
 }
 
 export interface ToneContext {

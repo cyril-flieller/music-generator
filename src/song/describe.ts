@@ -22,14 +22,14 @@ export type Treatment =
 const MELODY_OPTIONS: Record<keyof SceneMelody, string> = {
   sound: 'sound',
   rate: 'rhythm',
-  penta: 'scale',
-  follow: 'scale source',
-  neckMode: 'neck view',
+  penta: 'scale type',
+  follow: 'scale follows chords',
+  neckMode: 'play mode',
   position: 'position',
-  stringSets: 'string sets',
-  triadView: 'triad view',
+  stringSets: 'string groups',
+  triadView: 'triads on neck',
   arp: 'pattern',
-  context: 'context',
+  context: 'notes outside the position',
 }
 
 function describeMelody(patch: Partial<SceneMelody>) {

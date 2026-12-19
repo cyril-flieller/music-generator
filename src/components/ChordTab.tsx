@@ -14,14 +14,29 @@ interface Props {
   chords: Chord[]
   shapes: (GuitarShape | null)[]
   comps: ChordRhythm[]
-  playing: number | null
+  active: number | null
   lengths: number[]
   spans?: ChordSpan[]
   rhythm?: boolean
   position?: Position
+  onSelect: (bar: number) => void
+  selected: number | null
 }
 
-export function ChordTab({ tuning, scale, chords, shapes, comps, playing, lengths, spans, rhythm, position }: Props) {
+export function ChordTab({
+  tuning,
+  scale,
+  chords,
+  shapes,
+  comps,
+  active,
+  lengths,
+  spans,
+  rhythm,
+  position,
+  onSelect,
+  selected,
+}: Props) {
   const tones = useToneContext(scale)
   const guitarBars = chordTabBars(chords, shapes, comps, lengths, spans ?? nominalSpans(lengths), tones)
 
@@ -31,7 +46,10 @@ export function ChordTab({ tuning, scale, chords, shapes, comps, playing, length
       position={position}
       strings={stringNames(tuning)}
       bars={guitarBars}
-      playing={playing}
+      active={active}
+      onSelect={onSelect}
+      selected={selected}
+      selectLabel={(b) => `Select ${chords[b].symbol}`}
       label="Guitar tab"
       header={(b) => (
         <Text fw={700} fz="sm" truncate>

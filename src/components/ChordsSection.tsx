@@ -10,7 +10,7 @@ import { RANDOM, type Progression } from '../theory/progression'
 import type { GuitarShape } from '../voicing/guitar'
 import { ChordCard } from './ChordCard'
 import { useReorder } from '../hooks/useReorder'
-import { useScene } from './sceneContext'
+import { useScene, useToggleSelect } from './sceneContext'
 import { ChordTab } from './ChordTab'
 import { ModuleShell } from './ModuleShell'
 import { ToolButton } from './ToolButton'
@@ -62,7 +62,9 @@ const CARD_TOUCH = '.card-tools, .shape-picker > button, input, [role="option"]'
 
 export function ChordsSection(p: Props) {
   const { progression, guitar, piano, actions } = p
-  const { chords, scale, chordLengths, chordSpans, view, showTab, showRhythm, playing, position } = useScene()
+  const { chords, scale, chordLengths, chordSpans, view, showTab, showRhythm, playing, position, selected, active } =
+    useScene()
+  const toggleSelect = useToggleSelect()
   const isRandom = progression.source === RANDOM
   const modifiedLabel = isRandom ? 'Modified' : `Modified from preset ${progression.source}`
   const grid = useRef<HTMLDivElement>(null)
@@ -128,11 +130,13 @@ export function ChordsSection(p: Props) {
             chords={chords}
             shapes={guitar.shapes}
             comps={p.chordRhythms.map((id) => CHORD_RHYTHMS[id] ?? CHORD_RHYTHMS.sustain)}
-            playing={playing}
+            active={active}
             lengths={chordLengths}
             spans={chordSpans}
             rhythm={showRhythm}
             position={position}
+            onSelect={toggleSelect}
+            selected={selected}
           />
         </Box>
       )}
@@ -142,8 +146,6 @@ export function ChordsSection(p: Props) {
           <ChordCard
             key={progression.slots[i].id}
             index={i}
-            count={chords.length}
-            onMove={(dir) => actions.onSwap(i, i + dir)}
             chord={chord}
             slot={progression.slots[i]}
             scale={scale}
@@ -155,7 +157,9 @@ export function ChordsSection(p: Props) {
             shape={guitar.shapes[i]}
             shapeCount={guitar.shapeCounts[i]}
             onShape={(dir) => guitar.onShape(i, dir)}
-            playing={playing === i}
+            active={active === i}
+            selected={selected === i}
+            onSelect={() => toggleSelect(i)}
             {...reorder.item(i)}
             rerollHint={isRandom ? 'Reroll with any chord of the scale' : 'Reroll with a chord of the same function'}
             onPlay={() => actions.onPlay(i)}

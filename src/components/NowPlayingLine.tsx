@@ -38,7 +38,7 @@ export function NowPlayingLine({ now }: { now: NowPlaying }) {
       <span
         key={now.index}
         data-tone={toneOfDegree(current.degree)}
-        className="np-chip np-current tone-box flush accent playing"
+        className="np-chip np-current tone-box flush accent active"
         aria-hidden
       >
         <span className="box-title">{current.symbol}</span>

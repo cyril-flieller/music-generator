@@ -1,5 +1,5 @@
-import type { NeckBox, NeckLine, NeckMark } from '../components/Fretboard'
-import { describeTone, toneOfNote, type NoteColors } from '../display/tones'
+import type { NeckLine, NeckMark } from '../components/Fretboard'
+import { describeTone, toneOfDegree, toneOfNote, type NoteColors } from '../display/tones'
 import { buildChord, roleOfPc, toneOfPc, type Chord } from './chords'
 import type { LineNote } from './improvLine'
 import { markOf, pcMarks, type Mark, type ToneContext } from './marks'
@@ -27,8 +27,6 @@ export type TriadView = 'current' | 'all'
 export const KEYBOARD_RANGE: [number, number] = [48, 71]
 export const NECK_TOP = 79
 export const STRING_SET_LABELS = ['E A D', 'A D G', 'D G B', 'G B E']
-// One dash pattern per chord, to tell the paths of several chords apart without a color.
-export const PATH_DASHES = ['none', '7 4', '2 3', '9 3 2 3', '1 4', '12 4', '4 2 1 2', '10 3 2 3 2 3']
 
 export const resolveNeckMode = (chosen: NeckMode, piano: boolean): NeckMode =>
   piano && chosen === 'positions' ? 'scale' : chosen
@@ -120,7 +118,6 @@ export interface TriadChoice {
 
 export interface TriadGroup extends TriadChoice {
   index: number
-  dash: string
 }
 
 // Everything that depends on the chords and the options but not on the chord being looked at,
@@ -182,9 +179,8 @@ export function createImprovModel(settings: ImprovSettings) {
   const colorIndex = chords.map((c) => chords.findIndex((d) => d.degree === c.degree))
   let groups: TriadGroup[] | null = null
   const triadGroups = () =>
-    (groups ??= [...new Set(colorIndex)].map((index, k) => ({
+    (groups ??= [...new Set(colorIndex)].map((index) => ({
       index,
-      dash: PATH_DASHES[k % PATH_DASHES.length],
       ...triadOf(index),
     })))
 
@@ -209,7 +205,7 @@ export function createImprovModel(settings: ImprovSettings) {
 export type ImprovModel = ReturnType<typeof createImprovModel>
 
 type Fret = Pick<NeckCell, 'string' | 'fret' | 'midi'>
-type NoteMarker = (at: Fret, chord: Chord | null) => NeckMark | null
+type NoteMarker = (at: Fret, chord: Chord | null, within?: SpelledNote[]) => NeckMark | null
 
 export interface ImprovView {
   tuning: number[]
@@ -225,7 +221,6 @@ export interface ImprovView {
   noPentaOnChord: boolean
   marks: NeckMark[]
   lines: NeckLine[]
-  box: NeckBox | null
   position: PositionShape | null
   positionName: string | null
   pentaFallback: boolean
@@ -243,7 +238,7 @@ export function buildImprovView(
   context = true,
   noteColors: NoteColors = 'chord',
 ): ImprovView {
-  const { settings, colorIndex } = model
+  const { settings } = model
   const toneContext: ToneContext = { scale: settings.scale, noteColors }
   const { chords, tuning, neckMode, follow, penta, piano } = settings
   const chord = chords[index]
@@ -256,8 +251,15 @@ export function buildImprovView(
   const isTarget = (midi: number) => ringed && roleOfPc(chord, midi) !== undefined
   const footnote = penta && follow === 'chord' && neckMode !== 'triads' && chords.some(model.lacksPenta)
 
-  const marker: NoteMarker = ({ string, fret, midi }, c) => {
-    const spelled = (c && toneOfPc(c, midi)) ?? tones.find((t) => t.pc === mod(midi, 12))
+  // Notes of the key scale that the shown scale leaves out: what a pentatonic scale is cut from.
+  const parentOnly = tones.length < settings.scale.length && neckMode !== 'triads'
+  const parentTone = (midi: number) =>
+    parentOnly && !tones.some((t) => t.pc === mod(midi, 12))
+      ? settings.scale.find((t) => t.pc === mod(midi, 12))
+      : undefined
+
+  const marker: NoteMarker = ({ string, fret, midi }, c, within = tones) => {
+    const spelled = (c && toneOfPc(c, midi)) ?? within.find((t) => t.pc === mod(midi, 12))
     if (!spelled) return null
     const info = toneOfNote({ midi, chord: c ?? undefined, ...toneContext })
     return {
@@ -277,51 +279,63 @@ export function buildImprovView(
   const triadCells = (t: Chord) => chordCells(stringCells, t)
   let marks: NeckMark[] = []
   let lines: NeckLine[] = []
-  let box: NeckBox | null = null
   let position: PositionShape | null = null
   let positionName: string | null = null
 
+  const pushedBack = (m: NeckMark, fade: NonNullable<NeckMark['fade']>): NeckMark => ({ ...m, fade, target: false })
+  // A note of the key scale that the shown scale leaves out, drawn at the faintest level.
+  const parentMark = (c: NeckCell): NeckMark[] => {
+    const m = parentTone(c.midi) ? marker(c, chord, settings.scale) : null
+    return m ? [pushedBack(m, 'parent')] : []
+  }
+
   if (neckMode === 'scale') {
-    marks = cells.flatMap((c) => marker(c, chord) ?? [])
+    marks = cells.flatMap((c) => {
+      const m = marker(c, chord)
+      return m ? [m] : parentMark(c)
+    })
   } else if (neckMode === 'positions') {
     const pos = model.positionFor(index)
     position = pos
     positionName = positionLabel(pos, tones.length === 5 ? 'pentatonic' : '3nps')
-    box = pos.available ? { from: pos.minFret, to: pos.maxFret } : null
     marks = cells.flatMap((c) => {
       const m = marker(c, chord)
-      if (!m) return []
-      const inside = pos.cells.has(c.cell)
-      if (!inside && !context) return []
-      return [{ ...m, faded: !inside, target: m.target && inside }]
+      if (m && pos.cells.has(c.cell)) return [m]
+      if (!context) return []
+      return m ? [pushedBack(m, 'scale')] : parentMark(c)
     })
   } else {
     const byCell = new Map<string, NeckMark>()
-    const groups = showAll ? model.triadGroups() : []
-    if (!showAll) {
+    if (context) {
       for (const c of cells) {
         const m = marker(c, null)
-        if (m) byCell.set(c.cell, { ...m, faded: true })
+        if (m) byCell.set(c.cell, pushedBack(m, 'scale'))
       }
     }
     if (showAll) {
-      const order = groups
-        .filter((g) => g.index !== colorIndex[index])
-        .concat(groups.filter((g) => g.index === colorIndex[index]))
-      for (const g of order) {
-        const current = g.index === colorIndex[index]
+      // One color per triad, the one of its chord. A note that several triads share keeps a ring of each.
+      const owners = new Map<string, { triad: Chord; mark: NeckMark }[]>()
+      const groups = model.triadGroups()
+      for (const g of groups) {
         for (const c of triadCells(g.triad)) {
           const m = marker(c, g.triad)
-          if (!m) continue
-          byCell.set(c.cell, m)
+          if (m) owners.set(c.cell, [...(owners.get(c.cell) ?? []), { triad: g.triad, mark: m }])
         }
+        const tone = toneOfDegree(g.triad.degree)
         for (const shape of g.shapes) {
-          lines.push({
-            points: shape.strings.map((s, k) => ({ string: s, fret: shape.frets[k] })),
-            dash: g.dash,
-            strong: current,
-          })
+          lines.push({ points: shape.strings.map((s, k) => ({ string: s, fret: shape.frets[k] })), tone })
         }
+      }
+      for (const [cell, list] of owners) {
+        const tones = list.map((o) => toneOfDegree(o.triad.degree))
+        const symbols = list.map((o) => o.triad.symbol).join(', ')
+        const base = { ...list[0].mark, target: false, flat: true }
+        byCell.set(
+          cell,
+          list.length === 1
+            ? { ...base, tone: tones[0], role: `${symbols} ${base.role}` }
+            : { ...base, tone: 'scale', rings: tones, role: `in ${symbols}` },
+        )
       }
     } else {
       for (const c of triadCells(triad)) {
@@ -339,6 +353,12 @@ export function buildImprovView(
   const overlayChord = neckMode === 'triads' ? triad : chord
   const keyMarks = pcMarks(KEYBOARD_RANGE, tones, toneContext, overlayChord)
   for (const [midi, m] of keyMarks) if (isTarget(midi)) keyMarks.set(midi, { ...m, target: true })
+  if (parentOnly && (neckMode === 'scale' || context)) {
+    for (let midi = KEYBOARD_RANGE[0]; midi <= KEYBOARD_RANGE[1]; midi++) {
+      const spelled = !keyMarks.has(midi) && parentTone(midi)
+      if (spelled) keyMarks.set(midi, { ...markOf(midi, toneContext, overlayChord, spelled), fade: 'parent' })
+    }
+  }
 
   return {
     tuning,
@@ -353,7 +373,6 @@ export function buildImprovView(
     noPentaOnChord: footnote && model.lacksPenta(chord),
     marks,
     lines,
-    box,
     position,
     positionName,
     pentaFallback: penta && follow === 'key' && !model.hasPenta,
@@ -377,7 +396,7 @@ export function neckWithSounding(view: ImprovView, sounding: LineNote | null): N
   if (!sounding) return view.marks
   const { tuning } = view
   const out = view.marks.map((m) =>
-    isSounding(tuning, sounding, m.string, m.fret) ? { ...m, faded: false, sounding: true } : m,
+    isSounding(tuning, sounding, m.string, m.fret) ? { ...m, fade: undefined, sounding: true } : m,
   )
   if (!out.some((m) => m.sounding)) {
     const near = sounding.cell ? null : nearestCell(tuning, sounding.midi, 5)

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/cyril-flieller/music-generator/compare/v0.1.0...v0.2.0) (2026-12-19)
+
+
+### Features
+
+* shared chord selection, play from selection and reworked chord and melody options ([7365915](https://github.com/cyril-flieller/music-generator/commit/7365915be37c7e172c3c2bdc367711085fe11d5a))
+
 ## 0.1.0 (2026-12-19)
 
 

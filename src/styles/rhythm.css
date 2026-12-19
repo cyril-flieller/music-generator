@@ -1,0 +1,41 @@
+.rhythm-head {
+  fill: var(--mantine-color-dark-5);
+  stroke: var(--mantine-color-dark-5);
+  stroke-width: 0.8;
+}
+
+.rhythm-head.hollow {
+  fill: #fff;
+  stroke-width: 1.2;
+}
+
+.rhythm-stem,
+.rhythm-flag,
+.rhythm-tie {
+  stroke: var(--mantine-color-dark-5);
+  stroke-width: 1;
+  fill: none;
+}
+
+.rhythm-dot {
+  fill: var(--mantine-color-dark-5);
+}
+
+.rhythm-triplet {
+  font-size: 7px;
+  font-style: italic;
+  fill: var(--mantine-color-dimmed);
+  text-anchor: middle;
+}
+
+.rhythm-beam {
+  stroke: var(--mantine-color-dark-5);
+  stroke-width: 2.2;
+}
+
+.rhythm-rest {
+  fill: none;
+  stroke: var(--mantine-color-dark-5);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}

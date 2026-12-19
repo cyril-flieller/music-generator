@@ -1,0 +1,145 @@
+/* Now playing: the current chord as a neutral chip with its degree as a thin accent and a progress strip, the next ones
+   fading out. */
+.np {
+  --np-h: 30px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: var(--np-h);
+}
+
+.np-chip {
+  pointer-events: none;
+  display: inline-flex;
+  gap: 5px;
+  position: relative;
+  overflow: hidden;
+  height: var(--np-h);
+  --accent-w: 4px;
+  padding: 0 10px 0 calc(var(--accent-w) + 10px);
+  align-items: center;
+  border-radius: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.np-current {
+  flex: none;
+  padding-bottom: 3px;
+  color: var(--mantine-color-dark-9);
+  font-size: 15px;
+  animation: np-pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.np-roman {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--mantine-color-gray-7);
+}
+
+.np-track {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: color-mix(in srgb, var(--tone-edge) 22%, transparent);
+}
+
+.np-fill {
+  display: block;
+  height: 100%;
+  background: var(--tone-edge);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+.np-bar {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-dimmed);
+}
+
+.np-arrow {
+  flex: none;
+  color: var(--mantine-color-gray-5);
+}
+
+.np-next {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.np-upcoming {
+  flex: none;
+  height: calc(var(--np-h) - 6px);
+  padding: 0 8px 0 calc(var(--accent-w) + 8px);
+  font-size: 13px;
+  color: var(--mantine-color-dark-7);
+  --box-edge: transparent;
+  animation: np-slide 0.32s ease-out backwards;
+  animation-delay: calc(var(--k) * 40ms);
+}
+
+.np-end {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+}
+
+@keyframes np-pop {
+  from {
+    transform: scale(0.88);
+    opacity: 0.4;
+  }
+}
+
+@keyframes np-slide {
+  from {
+    transform: translateX(12px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-current,
+  .np-upcoming {
+    animation: none;
+  }
+}
+
+.np-part {
+  flex: none;
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mantine-color-violet-8);
+}
+
+@media (max-width: 48em) {
+  .np {
+    --np-h: 20px;
+    gap: 5px;
+  }
+
+  .np-current {
+    font-size: 13px;
+    padding: 0 7px 2px calc(var(--accent-w) + 7px);
+  }
+
+  .np-upcoming {
+    height: 18px;
+    padding: 0 6px 0 calc(var(--accent-w) + 6px);
+    font-size: 12px;
+  }
+
+  .np-part {
+    display: none;
+  }
+}

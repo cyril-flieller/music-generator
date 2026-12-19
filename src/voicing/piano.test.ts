@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { chordsOf, scaleOf } from '../test/helpers'
+import { diatonicChords, scaleOf } from '../test/helpers'
 import { buildChord } from '../theory/chords'
 import { pianoVoicings, voicePiano } from './piano'
 
 describe('piano', () => {
   it('keeps common tones and moves little', () => {
-    const chords = chordsOf('C', 'major-0')
+    const chords = diatonicChords('C', 'major-0')
     const [c, f, g] = voicePiano([chords[0], chords[3], chords[4]])
     expect(c).toEqual([60, 64, 67])
     expect(f).toEqual([60, 65, 69])

@@ -1,0 +1,13 @@
+svg.piano g[data-tone='out'] > .key,
+svg.piano g[data-art='approach'] > .key,
+g[data-tone='out'] .neck-dot,
+g[data-art='approach'] .neck-dot {
+  stroke-dasharray: 3 2;
+}
+
+g[data-tone='out'] > .key-label,
+g[data-art='ghost'] > .key-label,
+g[data-tone='out'] .neck-label,
+g[data-art='ghost'] .neck-label {
+  fill: var(--tone-ink);
+}

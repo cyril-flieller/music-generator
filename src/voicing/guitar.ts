@@ -1,6 +1,6 @@
 import type { Chord } from '../theory/chords'
 import { GUITAR_TUNING } from '../theory/neck'
-import { mod, noteName, spell } from '../theory/notes'
+import { midiName, mod } from '../theory/notes'
 
 export const TUNINGS: Record<string, { name: string; notes: number[] }> = {
   standard: { name: 'Standard (EADGBE)', notes: GUITAR_TUNING },
@@ -15,11 +15,7 @@ export const TUNINGS: Record<string, { name: string; notes: number[] }> = {
   openC: { name: 'Open C (CGCGCE)', notes: [36, 43, 48, 55, 60, 64] },
 }
 
-const SHARP_LETTERS = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6]
-const FLAT_LETTERS = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6]
-
-export const stringName = (midi: number) =>
-  noteName(spell((midi % 12 === 3 || midi % 12 === 10 ? FLAT_LETTERS : SHARP_LETTERS)[midi % 12], midi))
+export const stringNames = (tuning: number[]) => tuning.map((midi) => midiName(midi))
 
 const MAX_POSITION = 12
 const CANDIDATES_PER_CHORD = 12
@@ -30,8 +26,17 @@ export interface GuitarShape {
   tuning: number[]
 }
 
-export const shapeMidi = (shape: GuitarShape) =>
-  shape.frets.flatMap((f, s) => (f === null ? [] : [shape.tuning[s] + f]))
+export interface ShapeNote {
+  string: number
+  fret: number
+  midi: number
+}
+
+// The sounding notes of a shape, lowest string first. That is not always lowest pitch first.
+export const shapeNotes = (shape: GuitarShape): ShapeNote[] =>
+  shape.frets.flatMap((fret, string) => (fret === null ? [] : [{ string, fret, midi: shape.tuning[string] + fret }]))
+
+export const shapeMidi = (shape: GuitarShape) => shapeNotes(shape).map((n) => n.midi)
 
 export const frettedOf = (frets: (number | null)[]) => frets.filter((f): f is number => f !== null && f > 0)
 
@@ -45,7 +50,7 @@ function fingersNeeded(frets: (number | null)[]): number {
   return 1 + fretted.length - atMin
 }
 
-function evaluate(chord: Chord, frets: (number | null)[], relaxed: boolean, tuning: number[]): number | null {
+export function evaluate(chord: Chord, frets: (number | null)[], relaxed: boolean, tuning: number[]): number | null {
   const first = frets.findIndex((f) => f !== null)
   if (first < 0 || frets.slice(first).some((f) => f === null)) return null
   const sounding = frets.length - first
@@ -65,28 +70,50 @@ function evaluate(chord: Chord, frets: (number | null)[], relaxed: boolean, tuni
   return maxFret + (frets.length - sounding) * 1.5 + fingers * 0.3 + missingFifth
 }
 
+const shapeCache = new Map<string, GuitarShape[]>()
+
 export function findShapes(chord: Chord, tuning: number[] = GUITAR_TUNING): GuitarShape[] {
-  const strict = searchShapes(chord, false, tuning)
-  return strict.length > 0 ? strict : searchShapes(chord, true, tuning)
+  const key = `${chord.type}:${chord.symbol}|${tuning.join(',')}`
+  let shapes = shapeCache.get(key)
+  if (!shapes) {
+    const strict = searchShapes(chord, false, tuning)
+    shapes = strict.length > 0 ? strict : searchShapes(chord, true, tuning)
+    shapeCache.set(key, shapes)
+  }
+  return shapes
 }
 
 function searchShapes(chord: Chord, relaxed: boolean, tuning: number[]): GuitarShape[] {
   const pcs = new Set(chord.tones.map((t) => t.pc))
+  const minSounding = relaxed ? 3 : 4
+  const lastStart = tuning.length - minSounding
   const seen = new Map<string, GuitarShape>()
 
   for (let pos = 1; pos <= MAX_POSITION; pos++) {
     const allowed = pos <= 4 ? [0, pos, pos + 1, pos + 2, pos + 3] : [pos, pos + 1, pos + 2, pos + 3]
-    const options = tuning.map((open) => [null, ...allowed.filter((f) => pcs.has(mod(open + f, 12)))])
-    const walk = (s: number, acc: (number | null)[]) => {
+    const options = tuning.map((open) => allowed.filter((f) => pcs.has(mod(open + f, 12))))
+    const acc: (number | null)[] = tuning.map(() => null)
+    const walk = (s: number) => {
       if (s === tuning.length) {
         const score = evaluate(chord, acc, relaxed, tuning)
         const key = acc.join(',')
         if (score !== null && !seen.has(key)) seen.set(key, { frets: [...acc], score, tuning })
         return
       }
-      for (const f of options[s]) walk(s + 1, [...acc, f])
+      for (const f of options[s]) {
+        acc[s] = f
+        walk(s + 1)
+      }
     }
-    walk(0, [])
+    // Highest first string first: the unpruned walk emitted those shapes first, and score ties keep that order.
+    for (let first = lastStart; first >= 0; first--) {
+      for (const f of options[first]) {
+        if (mod(tuning[first] + f, 12) !== chord.root.pc) continue
+        acc[first] = f
+        walk(first + 1)
+      }
+      acc[first] = null
+    }
   }
   return [...seen.values()].sort((a, b) => a.score - b.score).slice(0, CANDIDATES_PER_CHORD)
 }

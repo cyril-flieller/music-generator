@@ -1,0 +1,228 @@
+/* Scene page and song page */
+
+.scene-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding: 8px 12px;
+  background: rgb(255 255 255 / 70%);
+  min-height: 48px;
+}
+
+.scene-bar-title {
+  min-width: 0;
+  margin-right: auto;
+}
+
+.scene-bar-extra {
+  display: inline-flex;
+}
+
+.dirty-dot {
+  margin-left: 8px;
+  color: var(--mantine-color-orange-6);
+  font-size: 0.85em;
+}
+
+.name-popover-target {
+  display: inline-flex;
+}
+
+.song-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+
+.song-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}
+
+.song-empty {
+  padding: var(--mantine-spacing-xl) var(--mantine-spacing-md);
+  text-align: center;
+  border: 1px dashed var(--mantine-color-gray-4);
+  border-radius: var(--mantine-radius-lg);
+  background: rgb(255 255 255 / 50%);
+}
+
+.part-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part-card {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px 10px 6px;
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: var(--mantine-radius-lg);
+  background: rgb(255 255 255 / 80%);
+  box-shadow: var(--mantine-shadow-xs);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.part-card.playing {
+  box-shadow:
+    0 0 0 3px var(--state-playing),
+    var(--mantine-shadow-sm);
+}
+
+.part-card.drag-over {
+  border-style: dashed;
+  border-color: var(--mantine-color-violet-5);
+}
+
+.part-card.lifted {
+  transform: scale(1.02);
+  box-shadow: var(--mantine-shadow-lg);
+}
+
+.part-order {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.part-grip {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 22px;
+  color: var(--mantine-color-gray-5);
+  cursor: grab;
+}
+
+.part-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.part-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.part-index {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--mantine-color-violet-1);
+  color: var(--mantine-color-violet-8);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.part-name {
+  flex: 1;
+  min-width: 0;
+  max-width: 22rem;
+}
+
+.part-name input {
+  font-weight: 600;
+}
+
+.part-rep {
+  flex: none;
+}
+
+.part-roman {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.part-roman li {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--mantine-color-gray-1);
+  font-size: 0.85rem;
+}
+
+.part-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.part-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.part-length {
+  white-space: nowrap;
+}
+
+.part-actions {
+  align-items: center;
+}
+
+@media (min-width: 48.01em) {
+  .part-main {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--mantine-spacing-md);
+    align-items: center;
+  }
+
+  .part-actions {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+}
+
+@media (max-width: 48em) {
+  .part-card {
+    padding: 8px 8px 8px 2px;
+  }
+}
+
+.part-order .mantine-ActionIcon-root:disabled {
+  background: transparent;
+  border-color: transparent;
+  opacity: 0.3;
+}
+
+.scratch-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: 10px 14px;
+  border: 1px dashed var(--mantine-color-violet-4);
+  border-radius: var(--mantine-radius-lg);
+  background: rgb(255 255 255 / 60%);
+}

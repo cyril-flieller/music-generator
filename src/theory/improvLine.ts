@@ -1,4 +1,5 @@
 import { mod } from './notes'
+import { BEATS_PER_BAR } from './time'
 
 export interface LineNote {
   midi: number
@@ -75,4 +76,6 @@ export const IMPROV_RHYTHMS: Record<string, ImprovRhythm> = {
   anticipation: { name: 'Anticipations', onsets: [0, 1, 1.5, 2.5, 3.5] },
 }
 
-export const rhythmLength = (r: ImprovRhythm, k: number) => (r.onsets[k + 1] ?? 4) - r.onsets[k]
+export const DEFAULT_IMPROV_RHYTHM = IMPROV_RHYTHMS.eighths
+
+export const rhythmLength = (r: ImprovRhythm, k: number) => (r.onsets[k + 1] ?? BEATS_PER_BAR) - r.onsets[k]

@@ -1,0 +1,63 @@
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 500px at 10% -10%, rgb(139 92 246 / 14%), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgb(59 130 246 / 10%), transparent 60%), #f7f7fb;
+}
+
+.app-title {
+  background: linear-gradient(120deg, var(--mantine-color-violet-7), var(--mantine-color-indigo-5));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  letter-spacing: -0.02em;
+}
+
+.toolbar {
+  position: sticky;
+  top: 8px;
+  z-index: 100;
+  background: rgb(255 255 255 / 85%);
+  backdrop-filter: blur(10px);
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+.neck-scroll {
+  overflow-x: auto;
+}
+
+.roman {
+  font-family: Georgia, serif;
+}
+
+@media (max-width: 48em) {
+  html {
+    font-size: 87.5%;
+  }
+
+  .mantine-Input-input {
+    font-size: 16px;
+  }
+
+  .app {
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 12px;
+  }
+
+  .app-title {
+    font-size: 1.5rem;
+  }
+
+  .app-subtitle {
+    display: none;
+  }
+
+  .toolbar {
+    top: 4px;
+  }
+}

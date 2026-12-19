@@ -1,0 +1,657 @@
+import type { BassNote } from '../theory/bass'
+import type { Chord } from '../theory/chords'
+import { CHORD_RHYTHMS, compHits, compNotes, fitToLength, type Stroke } from '../theory/comping'
+import { DRUM_VOICES, velocity, type DrumVoice, type Hit } from '../theory/drums'
+import {
+  DEFAULT_IMPROV_RHYTHM,
+  rhythmLength,
+  type Direction,
+  type ImprovRhythm,
+  type LineNote,
+} from '../theory/improvLine'
+import { STEPS_PER_BEAT, type MelodyNote, type NextNote } from '../theory/melody'
+import { BEATS_PER_BAR, EPS, LEGATO_IMPROV, LEGATO_WRITTEN } from '../theory/time'
+import { isOnBeat, isStrongOnset, timelineOf, type ChordTimeline } from '../theory/timeline'
+import type { Bus } from './fx'
+
+export const TICK_MS = 25
+export const SCHEDULE_AHEAD = 0.3
+export const START_DELAY = 0.08
+// How far past its time an event may still be played, when a late tick finds it already due.
+export const LATE_TOLERANCE = 0.05
+
+// A note as the scheduler decided it: which pass over the progression it belongs to (a new id at every wrap and every
+// start), where it starts in that pass and how long it lasts, both in beats.
+export interface HeardNote {
+  midi: number
+  loop: number
+  beat: number
+  beats: number
+  // How the note is played when it is not a plain one: a quiet ghost note, or a passing approach note.
+  articulation?: 'ghost' | 'approach'
+}
+
+export type ImprovNote = LineNote & HeardNote
+
+export interface ImprovLayer {
+  sound: string
+  rhythm: ImprovRhythm
+  next: NextNote
+}
+
+// Tracks added on top of the progression. Only piano rolls exist for now.
+export interface MelodyTrack {
+  kind: 'pianoRoll'
+  id: number
+  name: string
+  notes: MelodyNote[]
+  sound: string
+  on: boolean
+  transpose: number
+}
+
+export interface PlaybackInputs {
+  chordRhythm: string
+  chordRhythms?: string[]
+  changes?: string
+  chords: Chord[]
+  bass: BassNote[][]
+  bpm: number
+  withBass: boolean
+  chordSound: string
+  bassSound: string
+  voicingFor: (i: number) => { midi: number[] }
+  loop: boolean
+  drumRows: Record<DrumVoice, Hit[]>
+  drumKit: string
+  withDrums: boolean
+  mainOn?: boolean
+  improvOn?: boolean
+  onEnd?: () => void
+  onMainEnd?: () => void
+  melodies?: MelodyTrack[]
+  improvLayer?: { current: ImprovLayer | null }
+  onImprovNote?: (note: ImprovNote | null) => void
+  onBassNote?: (note: HeardNote) => void
+}
+
+export interface Segment {
+  partId: string
+  inputs: PlaybackInputs
+  repeat: number
+}
+
+export type PlayOptions = Partial<PlaybackInputs> & { segments?: () => Segment[] }
+
+export interface SongPosition {
+  partId: string
+  rep: number
+  chordIndex: number
+  localBeat: number
+}
+
+export interface AudioSink {
+  latency: number
+  playChord(midis: number[], duration: number, delay: number, sound: string, velocity: number, stroke?: Stroke): void
+  playBass(midi: number, duration: number, delay: number, sound: string, velocity: number): void
+  playMelody(midi: number, duration: number, delay: number, sound: string, velocity: number, bus?: Bus): void
+  playDrum(voice: DrumVoice, kit: string, delay: number, velocity: number): void
+  stopAll(buses?: Bus[]): void
+  trackBus(id: number): Bus
+}
+
+type Player = Pick<AudioSink, 'playChord' | 'playBass' | 'playMelody' | 'playDrum' | 'trackBus'>
+
+export interface Timers {
+  setTimeout(action: () => void, ms: number): number
+  clearTimeout(id: number): void
+  setInterval(action: () => void, ms: number): number
+  clearInterval(id: number): void
+}
+
+export interface BassLink {
+  // The chord's first bass note is held over from the previous chord: do not strike it again.
+  tiedIn: boolean
+  // The next chord starts on a tied note: let this chord's last note ring over the bar line.
+  tieOut: boolean
+}
+
+interface Carrier {
+  beat: number
+  midi: number
+  hold: number
+}
+
+// The note of a chord that already rings into the next bar by design (an anticipation), if the chord
+// is long enough to play it in full.
+function carrier(notes: BassNote[], length: number, cycle = BEATS_PER_BAR): Carrier | undefined {
+  for (let offset = 0; offset < length; offset += cycle) {
+    for (const e of notes) {
+      const beat = offset + e.beat
+      if (beat >= length) continue
+      if (e.hold !== undefined && beat + e.beats >= length - EPS && beat + e.hold > length + EPS)
+        return { beat, midi: e.midi, hold: e.hold }
+    }
+  }
+}
+
+export const tiesIntoNext = (inputs: PlaybackInputs, index: number, length: number) =>
+  inputs.withBass &&
+  index + 1 < inputs.chords.length &&
+  inputs.bass[index + 1]?.[0]?.tied === true &&
+  carrier(inputs.bass[index] ?? [], length) !== undefined
+
+export function scheduleChord(
+  sink: Player,
+  inputs: PlaybackInputs,
+  index: number,
+  delay: number,
+  beat: number,
+  length = BEATS_PER_BAR,
+  offset = index * BEATS_PER_BAR,
+  link: BassLink = { tiedIn: true, tieOut: false },
+  heard?: (note: Omit<HeardNote, 'loop'> & { delay: number }) => void,
+) {
+  const { midi } = inputs.voicingFor(index)
+  const comp = CHORD_RHYTHMS[inputs.chordRhythms?.[index] ?? inputs.chordRhythm] ?? CHORD_RHYTHMS.sustain
+  const hits = compHits(comp, offset, length)
+  const voiced = compNotes(hits, midi, comp.arpeggio)
+  hits.forEach((h, k) => {
+    const stroke = h.kind === 'down' || h.kind === 'up' ? h.kind : undefined
+    sink.playChord(voiced[k], h.beats * beat, delay + h.beat * beat, inputs.chordSound, h.velocity, stroke)
+  })
+  if (inputs.withBass) {
+    const bass = inputs.bass[index] ?? []
+    const carry = link.tieOut ? carrier(bass, length) : undefined
+    for (const n of fitToLength(bass, length)) {
+      if (n.tied && link.tiedIn) continue
+      const hold = carry && n.beat === carry.beat && n.midi === carry.midi ? carry.hold : n.hold
+      sink.playBass(
+        n.midi,
+        (hold ?? n.beats) * beat * LEGATO_WRITTEN,
+        delay + n.beat * beat,
+        inputs.bassSound,
+        n.velocity,
+      )
+      heard?.({
+        midi: n.midi,
+        delay: delay + n.beat * beat,
+        beat: offset + n.beat,
+        beats: hold ?? n.beats,
+        articulation: n.role === 'ghost' || n.role === 'approach' ? n.role : undefined,
+      })
+    }
+  }
+}
+
+function scheduleMelodies(
+  sink: Player,
+  inputs: PlaybackInputs,
+  delay: number,
+  beat: number,
+  offset: number,
+  window: number,
+  end: number,
+) {
+  for (const track of inputs.melodies ?? []) {
+    if (!track.on) continue
+    for (const n of track.notes) {
+      const onset = n.step / STEPS_PER_BEAT
+      const at = onset - offset
+      if (at < -EPS || at >= window - EPS) continue
+      const beats = Math.min(n.length / STEPS_PER_BEAT, end - onset)
+      sink.playMelody(
+        n.midi + track.transpose,
+        beats * beat * LEGATO_WRITTEN,
+        delay + at * beat,
+        track.sound,
+        1,
+        sink.trackBus(track.id),
+      )
+    }
+  }
+}
+
+export function scheduleDrums(sink: Player, inputs: PlaybackInputs, delay: number, bar: number, until = Infinity) {
+  if (!inputs.withDrums) return
+  const steps = inputs.drumRows.kick.length
+  for (const voice of DRUM_VOICES) {
+    inputs.drumRows[voice].forEach((hit, k) => {
+      const at = (k * bar) / steps
+      if (hit !== '.' && at < until - EPS) sink.playDrum(voice, inputs.drumKit, delay + at, velocity(hit))
+    })
+  }
+}
+
+export interface TransportOptions {
+  live: { current: PlaybackInputs }
+  now: () => number
+  timers: Timers
+  sink: AudioSink
+  onPlaying: (index: number | null) => void
+  onBarStart: (time: number) => void
+  onSegment?: (partId: string | null, rep: number) => void
+}
+
+export interface Transport {
+  play: (overrides?: PlayOptions) => void
+  stop: () => void
+  running: () => boolean
+  resumeMain: () => void
+  // Where playback is in the progression, in beats from the first chord, as heard right now.
+  position: () => number | null
+  songPosition: () => SongPosition | null
+  pendingTimers: () => number
+}
+
+interface Head {
+  time: number
+  offset: number
+  beat: number
+  end: number
+  index: number
+  pass: number
+  partId?: string
+  rep?: number
+}
+
+interface SegmentStart {
+  time: number
+  inputs: PlaybackInputs
+}
+
+interface Layout extends ChordTimeline {
+  beat: number
+}
+
+const layoutOf = (inputs: PlaybackInputs): Layout => ({
+  ...timelineOf(inputs.chords.length, inputs.changes),
+  beat: 60 / inputs.bpm,
+})
+
+const repeatsOf = (segment: Segment) => Math.max(1, Math.floor(segment.repeat))
+
+const headAt = (heads: Head[], time: number) => heads.findLast((h) => h.time <= time)
+
+const late = (delay: number) => delay < -LATE_TOLERANCE
+
+// Sounds that are already past (after a frozen tab) are dropped rather than all played at the next tick.
+const upcoming = (sink: AudioSink): Player => ({
+  playChord: (midis, duration, delay, ...rest) => {
+    if (!late(delay)) sink.playChord(midis, duration, Math.max(0, delay), ...rest)
+  },
+  playBass: (midi, duration, delay, ...rest) => {
+    if (!late(delay)) sink.playBass(midi, duration, Math.max(0, delay), ...rest)
+  },
+  playMelody: (midi, duration, delay, ...rest) => {
+    if (!late(delay)) sink.playMelody(midi, duration, Math.max(0, delay), ...rest)
+  },
+  playDrum: (voice, kit, delay, level) => {
+    if (!late(delay)) sink.playDrum(voice, kit, Math.max(0, delay), level)
+  },
+  trackBus: (id) => sink.trackBus(id),
+})
+
+interface ImprovCursor {
+  bar: number
+  index: number
+  step: number
+  entry: number
+  prev: LineNote | null
+  dir: Direction
+}
+
+interface SongCursor {
+  active: Segment | null
+  rep: number
+  index: number
+  starts: SegmentStart[]
+}
+
+// Everything one call to play() schedules from: where each pass has got to and what has been heard so far.
+interface Run {
+  song: boolean
+  segments: () => Segment[]
+  current: PlaybackInputs
+  lay: Layout
+  chordIndex: number
+  chordTime: number
+  drumTime: number
+  endTime: number
+  mainDone: boolean
+  mainEnd: number
+  finished: boolean
+  heads: Head[]
+  improv: ImprovCursor
+  seg: SongCursor
+}
+
+export function createTransport({
+  live,
+  now: audioNow,
+  timers,
+  sink,
+  onPlaying,
+  onBarStart,
+  onSegment,
+}: TransportOptions): Transport {
+  const player = upcoming(sink)
+  let scheduler: number | null = null
+  let run: Run | null = null
+  let pass = 0
+  const pending = new Set<number>()
+  let improvEnabled = false
+  let improvGeneration = 0
+  let segmentShown = false
+
+  const stopScheduler = () => {
+    if (scheduler !== null) timers.clearInterval(scheduler)
+    scheduler = null
+  }
+
+  const later = (delay: number, action: () => void) => {
+    const id = timers.setTimeout(
+      () => {
+        pending.delete(id)
+        action()
+      },
+      Math.max(0, delay) * 1000,
+    )
+    pending.add(id)
+  }
+
+  // Bumped each time the improv layer switches on or off, so callbacks queued for an older run can tell they are stale.
+  const improvRun = () => {
+    const enabled = live.current.improvOn === true && !!live.current.improvLayer?.current
+    if (enabled !== improvEnabled) {
+      improvEnabled = enabled
+      improvGeneration++
+    }
+    return improvGeneration
+  }
+
+  const clearSegment = () => {
+    if (!segmentShown) return
+    segmentShown = false
+    onSegment?.(null, 0)
+  }
+
+  const stop = () => {
+    stopScheduler()
+    pending.forEach((id) => timers.clearTimeout(id))
+    pending.clear()
+    sink.stopAll()
+    onPlaying(null)
+    clearSegment()
+    live.current.onImprovNote?.(null)
+  }
+
+  const enter = (r: Run, time: number, now: number): boolean => {
+    const { seg } = r
+    const fresh = r.segments().filter((s) => s.inputs.chords.length > 0)
+    let next = 0
+    let nextRep = 0
+    if (seg.active) {
+      const at = fresh.findIndex((s) => s.partId === seg.active?.partId)
+      if (at < 0) next = seg.index
+      else if (seg.rep + 1 < repeatsOf(fresh[at])) {
+        next = at
+        nextRep = seg.rep + 1
+      } else next = at + 1
+    }
+    if (next >= fresh.length) {
+      if (!live.current.loop || fresh.length === 0) return false
+      next = 0
+      nextRep = 0
+    }
+    seg.active = fresh[next]
+    seg.index = next
+    seg.rep = nextRep
+    r.current = seg.active.inputs
+    r.lay = layoutOf(r.current)
+    seg.starts.push({ time, inputs: r.current })
+    const { partId } = seg.active
+    segmentShown = true
+    later(time - now, () => onSegment?.(partId, nextRep))
+    return true
+  }
+
+  const endSong = (r: Run, time: number, now: number) => {
+    r.endTime = time
+    later(time - now, () => {
+      onPlaying(null)
+      clearSegment()
+    })
+  }
+
+  // Past the last chord: enters the next segment of a song, wraps a loop, or ends the run. False when nothing more is queued.
+  const wrap = (r: Run, now: number): boolean => {
+    if (r.song) {
+      if (r.chordTime - now >= SCHEDULE_AHEAD) return false
+      if (!enter(r, r.chordTime, now)) {
+        endSong(r, r.chordTime, now)
+        return false
+      }
+    } else {
+      const { loop, improvOn } = r.current
+      if (!loop && !improvOn) {
+        r.endTime = r.chordTime
+        later(r.chordTime - now, () => onPlaying(null))
+        return false
+      }
+      if (!loop && !r.mainDone) {
+        r.mainDone = true
+        r.mainEnd = r.chordTime
+        later(r.chordTime - now, () => live.current.onMainEnd?.())
+      }
+    }
+    pass++
+    r.chordIndex = 0
+    return true
+  }
+
+  const chordPass = (r: Run, now: number) => {
+    while (r.endTime === Infinity) {
+      if (r.chordIndex >= r.current.chords.length && !wrap(r, now)) break
+      const { current, lay } = r
+      const { beat, lengths, starts, spans, total } = lay
+      const i = r.chordIndex
+      const span = spans[i]
+      const nominal = lengths[i]
+      const start = r.chordTime - (span.length - nominal) * beat
+      if (start >= now + SCHEDULE_AHEAD) break
+      if (current.mainOn !== false && !r.mainDone) {
+        const link: BassLink = {
+          tiedIn: i > 0 && tiesIntoNext(current, i - 1, spans[i - 1].length),
+          tieOut: tiesIntoNext(current, i, span.length),
+        }
+        const loop = pass
+        scheduleChord(player, current, i, start - now, beat, span.length, span.start, link, (n) => {
+          if (late(n.delay)) return
+          later(n.delay, () =>
+            live.current.onBassNote?.({
+              midi: n.midi,
+              loop,
+              beat: n.beat,
+              beats: n.beats,
+              articulation: n.articulation,
+            }),
+          )
+        })
+        scheduleMelodies(player, current, r.chordTime - now, beat, starts[i], nominal, total)
+      }
+      r.heads.push({
+        time: r.chordTime,
+        offset: starts[i],
+        beat,
+        end: starts[i] + nominal,
+        index: i,
+        pass,
+        partId: r.seg.active?.partId,
+        rep: r.song ? r.seg.rep : undefined,
+      })
+      r.chordTime += nominal * beat
+      if (r.chordTime > now) later(start - now, () => onPlaying(i))
+      r.chordIndex++
+    }
+  }
+
+  const drumPass = (r: Run, now: number) => {
+    const { seg } = r
+    while (r.drumTime < now + SCHEDULE_AHEAD && r.drumTime < r.endTime - EPS) {
+      let source = r.current
+      let cap = Infinity
+      if (r.song) {
+        const at = seg.starts.findLastIndex((s) => s.time <= r.drumTime + EPS)
+        if (at < 0) break
+        r.drumTime = Math.max(r.drumTime, seg.starts[at].time)
+        source = seg.starts[at].inputs
+        cap = seg.starts[at + 1]?.time ?? Infinity
+      }
+      const bar = (60 / source.bpm) * BEATS_PER_BAR
+      const until = Math.min(r.endTime, cap, r.mainDone ? r.mainEnd : Infinity) - r.drumTime
+      if (source.mainOn !== false && until > EPS) scheduleDrums(player, source, r.drumTime - now, bar, until)
+      const begin = r.drumTime + sink.latency
+      if (r.drumTime + bar > now) later(r.drumTime - now, () => onBarStart(begin))
+      r.drumTime = Math.min(r.drumTime + bar, cap)
+    }
+    while (seg.starts.length > 1 && seg.starts[1].time <= r.drumTime + EPS) seg.starts.shift()
+  }
+
+  const improvPass = (r: Run, now: number, generation: number) => {
+    const c = r.improv
+    const { beat } = r.lay
+    for (;;) {
+      const layer = r.current.improvOn ? r.current.improvLayer?.current : null
+      const rhythm = layer?.rhythm ?? DEFAULT_IMPROV_RHYTHM
+      if (c.index >= rhythm.onsets.length) {
+        c.index = 0
+        c.bar += BEATS_PER_BAR * beat
+      }
+      const onset = rhythm.onsets[c.index]
+      const time = c.bar + onset * beat
+      if (time >= now + SCHEDULE_AHEAD || time >= r.endTime) break
+      const head = headAt(r.heads, time + EPS)
+      const entry = head ?? r.heads[0]
+      if (!layer || !entry) c.prev = null
+      else {
+        if (entry.time !== c.entry) {
+          c.entry = entry.time
+          c.step = 0
+        }
+        const result = layer.next(entry.index, c.step, c.prev, c.dir, isStrongOnset(onset) || c.step === 0)
+        if (result) {
+          const n = result.note
+          const beats = rhythmLength(rhythm, c.index)
+          c.prev = n
+          c.dir = result.dir
+          player.playMelody(n.midi, beats * beat * LEGATO_IMPROV, time - now, layer.sound, isOnBeat(onset) ? 1 : 0.8)
+          if (head && !late(time - now)) {
+            const signalled: ImprovNote = {
+              ...n,
+              loop: head.pass,
+              beat: head.offset + (time - head.time) / head.beat,
+              beats,
+            }
+            later(time - now, () => {
+              if (improvRun() === generation) live.current.onImprovNote?.(signalled)
+            })
+          }
+        }
+        c.step++
+      }
+      c.index++
+    }
+  }
+
+  // The playhead and the improv line only look back to the head that is sounding, anything older is no use.
+  const trimHeads = (r: Run, now: number) => {
+    const sounding = r.heads.findLastIndex((h) => h.time <= now - sink.latency)
+    if (sounding > 0) r.heads.splice(0, sounding)
+  }
+
+  const settle = (r: Run, now: number) => {
+    if (r.endTime !== Infinity && r.drumTime >= r.endTime - EPS && !r.finished) {
+      r.finished = true
+      later(r.endTime - now, () => {
+        live.current.onImprovNote?.(null)
+        live.current.onEnd?.()
+      })
+    }
+    if (r.finished && now - sink.latency >= r.endTime) stopScheduler()
+  }
+
+  const tick = (r: Run) => {
+    const now = audioNow()
+    if (!r.song) {
+      r.current = live.current
+      r.lay = layoutOf(r.current)
+    }
+    const generation = r.song ? 0 : improvRun()
+    chordPass(r, now)
+    drumPass(r, now)
+    if (!r.song) improvPass(r, now, generation)
+    trimHeads(r, now)
+    settle(r, now)
+  }
+
+  const play = ({ segments, ...overrides }: PlayOptions = {}) => {
+    stop()
+    pass++
+    live.current = { ...live.current, ...overrides }
+    const now = audioNow()
+    const t0 = now + START_DELAY
+    const r: Run = {
+      song: segments !== undefined,
+      segments: segments ?? (() => []),
+      current: live.current,
+      lay: layoutOf(live.current),
+      chordIndex: 0,
+      chordTime: t0,
+      drumTime: t0,
+      endTime: Infinity,
+      mainDone: false,
+      mainEnd: Infinity,
+      finished: false,
+      heads: [],
+      improv: { bar: t0, index: 0, step: 0, entry: -1, prev: null, dir: 1 },
+      seg: { active: null, rep: 0, index: 0, starts: [] },
+    }
+    run = r
+    if (r.song && !enter(r, t0, now)) r.endTime = t0
+    tick(r)
+    scheduler = timers.setInterval(() => tick(r), TICK_MS)
+  }
+
+  const sounding = () => {
+    if (scheduler === null || !run) return null
+    const now = audioNow() - sink.latency
+    const head = headAt(run.heads, now)
+    if (!head) return null
+    return { head, localBeat: Math.min(head.offset + (now - head.time) / head.beat, head.end - EPS) }
+  }
+
+  const position = () => sounding()?.localBeat ?? null
+
+  const songPosition = (): SongPosition | null => {
+    const heard = sounding()
+    if (!run?.song || !heard) return null
+    const { head, localBeat } = heard
+    if (head.partId === undefined || head.rep === undefined) return null
+    return { partId: head.partId, rep: head.rep, chordIndex: head.index, localBeat }
+  }
+
+  return {
+    play,
+    stop,
+    running: () => scheduler !== null && run !== null && !run.finished,
+    resumeMain: () => {
+      if (!run) return
+      run.mainDone = false
+      run.mainEnd = Infinity
+    },
+    position,
+    songPosition,
+    pendingTimers: () => pending.size,
+  }
+}

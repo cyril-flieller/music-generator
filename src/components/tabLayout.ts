@@ -1,3 +1,5 @@
+import { BEATS_PER_BAR } from '../theory/time'
+
 export const TAB_PAD = 18
 
 export interface TabRow {
@@ -18,7 +20,7 @@ export function layoutGridRows(count: number, cols: number, available: number, g
     const bars = Array.from({ length: Math.min(cols, count - i) }, (_, k) => i + k)
     rows.push({
       bars,
-      beat: new Map(bars.map((b) => [b, (colW - TAB_PAD) / 4])),
+      beat: new Map(bars.map((b) => [b, (colW - TAB_PAD) / BEATS_PER_BAR])),
       start: new Map(bars.map((b, k) => [b, k * (colW + gap)])),
       width,
     })

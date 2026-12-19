@@ -1,0 +1,230 @@
+/* Note tones, defined once. A note takes the tone of its interval slot above a reference (the chord root or the key).
+   Slot 1 is Okabe-Ito vermilion, which a piano key never is. Red only means destructive actions and clipping, and
+   those use Mantine red on a button with its own icon and label. The other hues are Okabe-Ito too. */
+:root {
+  --s1-fill: #d55e00;
+  --s1-ink: #a54900;
+  --s1-tint: #f7dfcc;
+  --s1-on: #14121c;
+
+  --s2-fill: #56b4e9;
+  --s2-ink: #357090;
+  --s2-tint: #ddf0fb;
+  --s2-on: #14121c;
+
+  --s3-fill: #009e73;
+  --s3-ink: #007354;
+  --s3-tint: #ccece3;
+  --s3-on: #14121c;
+
+  --s4-fill: #cc79a7;
+  --s4-ink: #8f5575;
+  --s4-tint: #f5e4ed;
+  --s4-on: #14121c;
+
+  --s5-fill: #0072b2;
+  --s5-ink: #00669f;
+  --s5-tint: #cce3f0;
+  --s5-on: #ffffff;
+
+  --s6-fill: #e69f00;
+  --s6-ink: #8d6200;
+  --s6-tint: #faeccc;
+  --s6-on: #14121c;
+
+  --s7-fill: #f0e442;
+  --s7-ink: #736d20;
+  --s7-tint: #fcfad9;
+  --s7-on: #14121c;
+
+  --scale-fill: #e6e9ef;
+  --scale-ink: #4b5262;
+  --scale-tint: #f1f3f6;
+  --scale-on: #14121c;
+  --scale-edge: #6f7787;
+
+  --out-fill: transparent;
+  --out-ink: #5a6272;
+  --out-tint: transparent;
+  --out-on: #5a6272;
+  --out-edge: #6f7787;
+
+  --drum-kick: #2e3a59;
+  --drum-snare: #6b5b95;
+  --drum-metal: #5b6b7c;
+  --drum-other: #7a5c4a;
+
+  --state-playing: #5f3dc4;
+  --state-playing-tint: #efebfc;
+  --state-lock: #4a4858;
+  --state-target: #3b3a4a;
+  --state-focus: #101828;
+  /* A container without a tone of its own (a part card) wears the playing hue. */
+  --tone-edge: var(--state-playing);
+  --tone-tint: var(--state-playing-tint);
+  /* The base of a chord container, a little darker than white (Mantine gray 1). */
+  --surface-chord: #f1f3f5;
+  /* The ring of the playing note, with a white line beside it so it reads on any fill: inside a chip, inside a thin
+     chip, and outside a bar. */
+  --ring-playing: inset 0 0 0 2px var(--state-playing), inset 0 0 0 3px #fff;
+  --ring-playing-thin: inset 0 0 0 1.5px var(--state-playing), inset 0 0 0 2.5px #fff;
+  --ring-playing-out: 0 0 0 1px #fff, 0 0 0 2.5px var(--state-playing);
+
+  --meter-low: var(--mantine-color-teal-5);
+  --meter-mid: var(--mantine-color-yellow-4);
+  --meter-high: var(--mantine-color-orange-5);
+  --meter-clip: var(--mantine-color-red-6);
+  --meter-clip-glow: var(--mantine-color-red-5);
+}
+
+/* The wash of a container that is playing: its fill over the chord surface, so a whole card can wear it. */
+:root,
+[data-tone] {
+  --tone-wash: color-mix(in srgb, var(--tone-fill) 40%, var(--surface-chord));
+}
+
+[data-tone='s1'] {
+  --tone-fill: var(--s1-fill);
+  --tone-ink: var(--s1-ink);
+  --tone-tint: var(--s1-tint);
+  --tone-on: var(--s1-on);
+  --tone-edge: var(--s1-ink);
+}
+[data-tone='s2'] {
+  --tone-fill: var(--s2-fill);
+  --tone-ink: var(--s2-ink);
+  --tone-tint: var(--s2-tint);
+  --tone-on: var(--s2-on);
+  --tone-edge: var(--s2-ink);
+}
+[data-tone='s3'] {
+  --tone-fill: var(--s3-fill);
+  --tone-ink: var(--s3-ink);
+  --tone-tint: var(--s3-tint);
+  --tone-on: var(--s3-on);
+  --tone-edge: var(--s3-ink);
+}
+[data-tone='s4'] {
+  --tone-fill: var(--s4-fill);
+  --tone-ink: var(--s4-ink);
+  --tone-tint: var(--s4-tint);
+  --tone-on: var(--s4-on);
+  --tone-edge: var(--s4-ink);
+}
+[data-tone='s5'] {
+  --tone-fill: var(--s5-fill);
+  --tone-ink: var(--s5-ink);
+  --tone-tint: var(--s5-tint);
+  --tone-on: var(--s5-on);
+  --tone-edge: var(--s5-ink);
+}
+[data-tone='s6'] {
+  --tone-fill: var(--s6-fill);
+  --tone-ink: var(--s6-ink);
+  --tone-tint: var(--s6-tint);
+  --tone-on: var(--s6-on);
+  --tone-edge: var(--s6-ink);
+}
+[data-tone='s7'] {
+  --tone-fill: var(--s7-fill);
+  --tone-ink: var(--s7-ink);
+  --tone-tint: var(--s7-tint);
+  --tone-on: var(--s7-on);
+  --tone-edge: var(--s7-ink);
+}
+[data-tone='scale'] {
+  --tone-fill: var(--scale-fill);
+  --tone-ink: var(--scale-ink);
+  --tone-tint: var(--scale-tint);
+  --tone-on: var(--scale-on);
+  --tone-edge: var(--scale-edge);
+}
+[data-tone='out'] {
+  --tone-fill: var(--out-fill);
+  --tone-ink: var(--out-ink);
+  --tone-tint: var(--out-tint);
+  --tone-on: var(--out-on);
+  --tone-edge: var(--out-edge);
+}
+
+/* The states of a container that wears a tone (chord card, chord of a strip, now-playing chip), all derived from its own
+   --tone-* hue and composed once here. The container has no border: its edge, its accent and its ring are box-shadows
+   drawn from the same box edge, so they share one radius and cannot leave a gap between them. From the top: the accent
+   (a bar of the hue's ink along the left edge, --accent-w wide, set by .accent), the ring, the edge, the lift.
+   Hover, locked and drag-over take the hue for the edge. Playing adds the wash of the hue, a full ring of its ink and a
+   heavier title, so it does not rest on hue alone.
+   A card paints its ring and lift outside its box. A .flush container sits in a row that clips, so everything it paints
+   is inside its box: the edge and the ring are inset and there is no lift. Focus is an outline in --state-focus drawn by
+   the control inside, clear of the ring. */
+.tone-box {
+  --box-bg: var(--surface-chord);
+  --box-dim: var(--mantine-color-gray-7);
+  --mantine-color-dimmed: var(--box-dim);
+  --box-edge: var(--mantine-color-gray-5);
+  --accent-w: 5px;
+  --box-accent: inset 0 0 0 0 transparent;
+  --box-ring: 0 0 0 0 transparent;
+  --lift-rest: var(--mantine-shadow-xs);
+  --lift-hover: var(--mantine-shadow-md);
+  --lift-held: var(--mantine-shadow-lg);
+  --box-lift: var(--lift-rest);
+  --ring-w: 3px;
+  --ring: var(--ring-inset,) 0 0 var(--ring-w) var(--tone-edge);
+  border: 0;
+  background-color: var(--box-bg);
+  box-shadow:
+    var(--box-accent),
+    var(--box-ring),
+    var(--edge-inset,) 0 0 0 1px var(--box-edge),
+    var(--box-lift);
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.tone-box.flush {
+  --edge-inset: inset;
+  --ring-inset: inset;
+  --ring-w: 2px;
+  --lift-rest: 0 0 0 0 transparent;
+  --lift-hover: 0 0 0 0 transparent;
+  --lift-held: 0 0 0 0 transparent;
+}
+
+.tone-box.accent {
+  --box-accent: inset var(--accent-w) 0 0 0 var(--tone-edge);
+}
+
+.tone-box:hover,
+.tone-box.locked,
+.tone-box.drag-over {
+  --box-edge: var(--tone-edge);
+}
+
+.tone-box:hover {
+  --box-lift: var(--lift-hover);
+}
+
+.tone-box.drag-over {
+  outline: 2px dashed var(--tone-edge);
+  outline-offset: 3px;
+}
+
+.tone-box.playing {
+  --box-dim: var(--mantine-color-gray-8);
+  --box-edge: var(--tone-edge);
+  --box-bg: var(--tone-wash);
+  --box-ring: var(--ring);
+  --box-lift: var(--lift-hover);
+}
+
+.tone-box.playing .box-title {
+  font-weight: 800;
+}
+
+.tone-box.lifted {
+  --box-edge: var(--tone-edge);
+  --box-ring: var(--ring);
+  --box-lift: var(--lift-held);
+}

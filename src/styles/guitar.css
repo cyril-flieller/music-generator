@@ -1,0 +1,71 @@
+svg.guitar {
+  display: block;
+  margin: 0 auto;
+  width: 70%;
+  max-width: 170px;
+  align-self: center;
+}
+
+.barre {
+  fill: #d9d6cc;
+}
+
+.nut {
+  fill: var(--mantine-color-text);
+}
+
+.fret {
+  stroke: #aaa;
+}
+
+.string {
+  stroke: #555;
+}
+
+.fret-number {
+  font-size: 10px;
+  text-anchor: end;
+  fill: var(--mantine-color-dimmed);
+}
+
+.marker {
+  font-size: 12px;
+  text-anchor: middle;
+  fill: var(--mantine-color-dimmed);
+}
+
+.open-string {
+  fill: none;
+  stroke: var(--tone-edge);
+  stroke-width: 2;
+}
+
+.dot {
+  fill: var(--tone-fill);
+  stroke: var(--tone-edge);
+  stroke-width: 1;
+}
+
+.dot-root {
+  fill: none;
+  stroke: var(--tone-edge);
+  stroke-width: 1.5;
+}
+
+.dot-label {
+  font-size: 8.5px;
+  text-anchor: middle;
+  fill: var(--tone-on);
+  font-weight: 600;
+}
+
+.no-shape {
+  color: var(--mantine-color-dimmed);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 48em) {
+  svg.guitar {
+    max-width: 120px;
+  }
+}

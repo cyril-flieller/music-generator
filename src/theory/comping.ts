@@ -1,4 +1,9 @@
-export type CompKind = 'block' | 'down' | 'up' | 'arp' | 'low'
+import { BEATS_PER_BAR, EPS } from './time'
+
+// A down or up stroke rolls the chord, from the lowest note up or from the highest down.
+export type Stroke = 'down' | 'up'
+
+export type CompKind = 'block' | Stroke | 'arp' | 'low'
 
 export interface CompHit {
   beat: number
@@ -293,6 +298,13 @@ export function arpeggioOrder(count: number, steps: number, mode: ArpMode = 'up'
   return Array.from({ length: steps }, (_, k) => cycle[k % cycle.length])
 }
 
+// The notes each hit sounds: one sorted note per arpeggio hit, the lowest note for a low hit, the whole voicing otherwise.
+export function compNotes(hits: CompHit[], notes: number[], mode?: ArpMode): number[][] {
+  const sorted = [...notes].sort((a, b) => a - b)
+  const order = arpeggioOrder(sorted.length, hits.length, mode)
+  return hits.map((h, k) => (h.kind === 'arp' ? [sorted[order[k]]] : h.kind === 'low' ? [sorted[0]] : notes))
+}
+
 export interface ChangePattern {
   name: string
   lengths: number[]
@@ -318,7 +330,7 @@ export interface ChordSpan {
 export function chordLengths(count: number, pattern: ChangePattern): number[] {
   const lengths = Array.from({ length: count }, (_, i) => pattern.lengths[i % pattern.lengths.length])
   const total = lengths.reduce((a, b) => a + b, 0)
-  if (count > 0) lengths[count - 1] += Math.ceil(total / 4) * 4 - total
+  if (count > 0) lengths[count - 1] += Math.ceil(total / BEATS_PER_BAR) * BEATS_PER_BAR - total
   return lengths
 }
 
@@ -335,34 +347,34 @@ export function chordSpans(count: number, pattern: ChangePattern): ChordSpan[] {
   return spans
 }
 
-export const totalBeats = (count: number, pattern: ChangePattern) =>
-  chordLengths(count, pattern).reduce((a, b) => a + b, 0)
-
 // Hits of a comping rhythm for a chord placed at `offset` beats in the progression. The rhythm runs
 // through the bar instead of restarting on each chord. A chord that lands while the previous hit
 // is still ringing gets struck on its first beat.
 export function compHits(comp: ChordRhythm, offset: number, length: number): CompHit[] {
-  const cycle = comp.cycle ?? 4
-  const eps = 1e-6
+  const cycle = comp.cycle ?? BEATS_PER_BAR
   const out: CompHit[] = []
-  for (let c = Math.floor((offset + eps) / cycle) * cycle; c < offset + length - eps; c += cycle) {
+  for (let c = Math.floor((offset + EPS) / cycle) * cycle; c < offset + length - EPS; c += cycle) {
     for (const h of comp.hits) {
       const beat = c + h.beat - offset
-      if (beat < -eps || beat >= length - eps) continue
+      if (beat < -EPS || beat >= length - EPS) continue
       out.push({ ...h, beat: Math.max(0, beat), beats: Math.min(h.beats, length - beat) })
     }
   }
   out.sort((a, b) => a.beat - b.beat)
-  if (out.length === 0 || out[0].beat > eps) {
+  if (out.length === 0 || out[0].beat > EPS) {
     const inCycle = ((offset % cycle) + cycle) % cycle
-    const before = [...comp.hits].reverse().find((h) => h.beat <= inCycle + eps)
-    const ringing = before && before.beat + before.beats > inCycle + eps
+    const before = [...comp.hits].reverse().find((h) => h.beat <= inCycle + EPS)
+    const ringing = before && before.beat + before.beats > inCycle + EPS
     if (before && ringing) out.unshift({ ...before, beat: 0, beats: Math.min(before.beats, out[0]?.beat ?? length) })
   }
   return out
 }
 
-export function fitToLength<T extends { beat: number; beats: number }>(events: T[], length: number, cycle = 4): T[] {
+export function fitToLength<T extends { beat: number; beats: number }>(
+  events: T[],
+  length: number,
+  cycle = BEATS_PER_BAR,
+): T[] {
   const out: T[] = []
   for (let offset = 0; offset < length; offset += cycle) {
     for (const e of events) {

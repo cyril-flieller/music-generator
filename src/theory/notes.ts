@@ -32,6 +32,19 @@ export function accidental(acc: number): string {
 
 export const noteName = (n: SpelledNote) => LETTERS[n.letter] + accidental(n.acc)
 
+const SHARP_LETTERS = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6]
+const FLAT_LETTERS = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6]
+const DEFAULT_FLATS = [3, 10]
+
+export const octaveOf = (midi: number) => Math.floor(midi / 12) - 1
+
+// Context-free name of a MIDI note: sharps except for the pitch classes listed in `flats`.
+export function midiName(midi: number, { flats = DEFAULT_FLATS, octave = false } = {}): string {
+  const pc = mod(midi, 12)
+  const name = noteName(spell((flats.includes(pc) ? FLAT_LETTERS : SHARP_LETTERS)[pc], pc))
+  return octave ? name + octaveOf(midi) : name
+}
+
 export const KEY_ROOTS = ['C', 'C#', 'Db', 'D', 'D#', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'G#', 'Ab', 'A', 'A#', 'Bb', 'B']
 
 export const displayKey = (name: string) => noteName(parseNote(name))

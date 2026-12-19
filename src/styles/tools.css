@@ -1,0 +1,18 @@
+.tool-btn {
+  flex: none;
+  border-radius: var(--mantine-radius-md);
+}
+
+/* Layout controls: a quiet gray that only darkens on hover. */
+.tool-layout {
+  color: var(--mantine-color-gray-6);
+}
+
+.tool-layout:hover:not(:disabled) {
+  color: var(--mantine-color-gray-9);
+  background: var(--mantine-color-gray-1);
+}
+
+.tool-layout[data-variant='light'] {
+  color: var(--mantine-color-gray-8);
+}

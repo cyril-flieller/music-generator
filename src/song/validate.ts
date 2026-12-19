@@ -1,0 +1,406 @@
+import { DRUM_KITS } from '../audio/drums'
+import {
+  BUSES,
+  FX_TYPES,
+  MAX_FX,
+  defaultChannel,
+  sanitizeParams,
+  trackBus,
+  type Channel,
+  type FxSlot,
+  type FxType,
+  type Mix,
+} from '../audio/fx'
+import { BASS_SOUNDS, CHORD_SOUNDS, MELODY_SOUNDS } from '../audio/instruments'
+import type { MelodyTrack } from '../audio/transport'
+import { ARP_PATTERNS } from '../theory/arpeggio'
+import { BASS_STYLES, BASS_TUNINGS, RHYTHMS, STYLE_RHYTHMS, defaultStyleRhythm, type BassStyle } from '../theory/bass'
+import { CHORD_TYPES } from '../theory/chords'
+import { CHANGE_PATTERNS, CHORD_RHYTHMS, RHYTHM_PHRASES } from '../theory/comping'
+import { DRUM_PATTERNS, DRUM_VOICES, type DrumVoice, type Hit } from '../theory/drums'
+import { IMPROV_RHYTHMS } from '../theory/improvLine'
+import { STRING_SETS } from '../theory/neck'
+import { PRESETS, type Slot } from '../theory/presets'
+import { RANDOM } from '../theory/progression'
+import { ALL_MODES } from '../theory/scales'
+import { TUNINGS } from '../voicing/guitar'
+import { defaultTrackName } from './names'
+import { defaultBass, defaultDrums, defaultMelody, defaultScene, maxTrackId } from './scene'
+import { cleanName, clampBpm, clampRepeat } from './song'
+import {
+  GENERATOR_VERSION,
+  MAX_NOTES,
+  MAX_PARTS,
+  MAX_SLOTS,
+  MAX_TRACKS,
+  SONG_FORMAT,
+  SONG_VERSION,
+  type Part,
+  type Scene,
+  type SceneBass,
+  type SceneChords,
+  type SceneDrums,
+  type SceneMelody,
+  type Song,
+  type VoicingChoices,
+} from './types'
+
+export type ValidateResult = { ok: true; song: Song } | { ok: false; error: string }
+
+class Invalid extends Error {}
+
+const fail = (path: string, what: string): never => {
+  throw new Invalid(`${path}: ${what}`)
+}
+
+type Obj = Record<string, unknown>
+
+const MAX_ID = 1_000_000_000
+const MAX_STEP = 65_535
+const MAX_DRUM_STEPS = 64
+const MAX_ID_CHARS = 100
+
+const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x)
+
+const obj = (x: unknown, path: string): Obj => (isObj(x) ? x : fail(path, 'expected an object'))
+
+const list = (x: unknown, path: string, max: number): unknown[] => {
+  if (!Array.isArray(x)) return fail(path, 'expected a list')
+  return x.length <= max ? x : fail(path, `too many entries (max ${max})`)
+}
+
+const text = (x: unknown, path: string): string => (typeof x === 'string' ? x : fail(path, 'expected a string'))
+
+const ident = (x: unknown, path: string): string => {
+  const s = text(x, path)
+  return s.length >= 1 && s.length <= MAX_ID_CHARS ? s : fail(path, `expected 1 to ${MAX_ID_CHARS} characters`)
+}
+
+const num = (x: unknown, path: string): number =>
+  typeof x === 'number' && Number.isFinite(x) ? x : fail(path, 'expected a number')
+
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
+
+const real = (x: unknown, path: string, min: number, max: number) => clamp(num(x, path), min, max)
+
+const whole = (x: unknown, path: string, min: number, max: number, fallback?: number): number => {
+  if (x === undefined && fallback !== undefined) return fallback
+  const n = num(x, path)
+  return Number.isInteger(n) ? clamp(n, min, max) : fail(path, 'expected an integer')
+}
+
+const flag = (x: unknown, path: string, fallback: boolean): boolean =>
+  x === undefined ? fallback : typeof x === 'boolean' ? x : fail(path, 'expected true or false')
+
+const known = (x: unknown, table: object, fallback: string): string =>
+  typeof x === 'string' && Object.hasOwn(table, x) ? x : fallback
+
+const oneOf = <T extends string>(x: unknown, options: readonly T[], fallback: T): T =>
+  options.find((o) => o === x) ?? fallback
+
+const MODES = Object.fromEntries(ALL_MODES.map((m) => [m.id, m]))
+const PRESET_NAMES = new Set(PRESETS.map((p) => p.name))
+
+function choices(x: unknown, count: number): VoicingChoices {
+  const out: VoicingChoices = {}
+  if (!isObj(x)) return out
+  for (const [k, v] of Object.entries(x)) {
+    const i = Number(k)
+    if (!Number.isInteger(i) || i < 0 || i >= count || !isObj(v)) continue
+    if (typeof v.key !== 'string' || typeof v.index !== 'number') continue
+    if (!Number.isInteger(v.index) || v.index < 0 || v.index > 999) continue
+    out[i] = { key: v.key, index: v.index }
+  }
+  return out
+}
+
+function validateChords(raw: unknown, path: string): SceneChords {
+  const c = obj(raw, path)
+  const base = defaultScene(() => '').chords
+  const slots = list(c.slots, `${path}.slots`, MAX_SLOTS).map((s, i): Slot => {
+    const at = `${path}.slots[${i}]`
+    const slot = obj(s, at)
+    return {
+      degree: whole(slot.degree, `${at}.degree`, 0, 6),
+      type: CHORD_TYPES.find((t) => t === slot.type) ?? 'triad',
+      locked: flag(slot.locked, `${at}.locked`, false),
+    }
+  })
+  if (slots.length < 1) fail(`${path}.slots`, 'expected at least one chord')
+  const source = typeof c.source === 'string' && (c.source === RANDOM || PRESET_NAMES.has(c.source)) ? c.source : RANDOM
+  const overrides = c.rhythmOverrides === undefined ? [] : list(c.rhythmOverrides, `${path}.rhythmOverrides`, MAX_SLOTS)
+  return {
+    key: typeof c.key === 'string' && /^[A-G][#b]{0,2}$/.test(c.key) ? c.key : base.key,
+    mode: known(c.mode, MODES, base.mode),
+    source,
+    modified: source === RANDOM ? false : flag(c.modified, `${path}.modified`, false),
+    slots,
+    rhythm: known(c.rhythm, CHORD_RHYTHMS, base.rhythm),
+    rhythmOverrides: overrides
+      .slice(0, slots.length)
+      .map((o) => (typeof o === 'string' && Object.hasOwn(CHORD_RHYTHMS, o) ? o : null)),
+    phrase: known(c.phrase, RHYTHM_PHRASES, base.phrase),
+    changes: known(c.changes, CHANGE_PATTERNS, base.changes),
+    sound: known(c.sound, CHORD_SOUNDS, base.sound),
+    tuningId: known(c.tuningId, TUNINGS, base.tuningId),
+    pianoChoices: choices(c.pianoChoices, slots.length),
+    shapeChoices: choices(c.shapeChoices, slots.length),
+  }
+}
+
+function validateBass(raw: unknown, path: string): SceneBass | null {
+  if (raw === null || raw === undefined) return null
+  const b = obj(raw, path)
+  const base = defaultBass()
+  const style: BassStyle = oneOf(b.style, BASS_STYLES, base.style)
+  const options = isObj(b.options) ? b.options : {}
+  const styleRhythm = STYLE_RHYTHMS[style]?.find((r) => r.id === options.styleRhythm)?.id ?? defaultStyleRhythm(style)
+  return {
+    style,
+    rhythm: known(b.rhythm, RHYTHMS, base.rhythm),
+    options: {
+      jazz: flag(options.jazz, `${path}.options.jazz`, false),
+      fill: flag(options.fill, `${path}.options.fill`, false),
+      styleRhythm,
+    },
+    tuningId: known(b.tuningId, BASS_TUNINGS, base.tuningId),
+    sound: known(b.sound, BASS_SOUNDS, base.sound),
+    bars: (b.bars === undefined ? [] : list(b.bars, `${path}.bars`, MAX_SLOTS)).map((bar, i) => {
+      const at = `${path}.bars[${i}]`
+      const o = obj(bar, at)
+      return {
+        seed: whole(o.seed, `${at}.seed`, -(2 ** 31), 2 ** 31 - 1),
+        locked: flag(o.locked, `${at}.locked`, false),
+      }
+    }),
+  }
+}
+
+function validateEdits(x: unknown): SceneDrums['edits'] {
+  if (!isObj(x)) return null
+  const rows = {} as Record<DrumVoice, Hit[]>
+  let steps = -1
+  for (const voice of DRUM_VOICES) {
+    const row = x[voice]
+    const valid =
+      Array.isArray(row) &&
+      row.length >= 1 &&
+      row.length <= MAX_DRUM_STEPS &&
+      (steps < 0 || row.length === steps) &&
+      row.every((h) => h === '.' || h === 'g' || h === 'x' || h === 'X')
+    if (!valid) return null
+    steps = row.length
+    rows[voice] = row as Hit[]
+  }
+  return rows
+}
+
+function validateDrums(raw: unknown, path: string): SceneDrums | null {
+  if (raw === null || raw === undefined) return null
+  const d = obj(raw, path)
+  const base = defaultDrums()
+  return {
+    pattern: known(d.pattern, DRUM_PATTERNS, base.pattern),
+    kit: known(d.kit, DRUM_KITS, base.kit),
+    edits: validateEdits(d.edits),
+  }
+}
+
+function validateMelody(raw: unknown, path: string): SceneMelody | null {
+  if (raw === null || raw === undefined) return null
+  const m = obj(raw, path)
+  const d = defaultMelody()
+  const sets = Array.isArray(m.stringSets)
+    ? [...new Set(m.stringSets.filter((s): s is number => Number.isInteger(s) && s >= 0 && s < STRING_SETS.length))]
+    : []
+  return {
+    sound: known(m.sound, MELODY_SOUNDS, d.sound),
+    rate: known(m.rate, IMPROV_RHYTHMS, d.rate),
+    penta: flag(m.penta, `${path}.penta`, d.penta),
+    follow: oneOf(m.follow, ['key', 'chord'] as const, d.follow),
+    neckMode: oneOf(m.neckMode, ['scale', 'positions', 'triads'] as const, d.neckMode),
+    position: whole(m.position, `${path}.position`, 0, 64, d.position),
+    stringSets: sets.length > 0 ? sets : [...d.stringSets],
+    triadView: oneOf(m.triadView, ['current', 'all'] as const, d.triadView),
+    arp: known(m.arp, ARP_PATTERNS, d.arp),
+    context: flag(m.context, `${path}.context`, d.context),
+  }
+}
+
+function validateTrack(raw: unknown, path: string): MelodyTrack {
+  const t = obj(raw, path)
+  if (t.kind !== 'pianoRoll') fail(`${path}.kind`, 'unsupported track kind')
+  const id = whole(t.id, `${path}.id`, 1, MAX_ID)
+  return {
+    kind: 'pianoRoll',
+    id,
+    name: cleanName(text(t.name, `${path}.name`), defaultTrackName(id)),
+    notes: list(t.notes, `${path}.notes`, MAX_NOTES).map((n, i) => {
+      const at = `${path}.notes[${i}]`
+      const note = obj(n, at)
+      return {
+        step: whole(note.step, `${at}.step`, 0, MAX_STEP),
+        length: whole(note.length, `${at}.length`, 1, MAX_STEP),
+        midi: whole(note.midi, `${at}.midi`, 0, 127),
+      }
+    }),
+    sound: known(t.sound, MELODY_SOUNDS, defaultMelody().sound),
+    on: flag(t.on, `${path}.on`, true),
+    transpose: whole(t.transpose, `${path}.transpose`, -48, 48, 0),
+  }
+}
+
+function validateScene(raw: unknown, path: string): Scene {
+  const s = obj(raw, path)
+  return {
+    id: ident(s.id, `${path}.id`),
+    gen: whole(s.gen, `${path}.gen`, 1, MAX_ID, GENERATOR_VERSION),
+    chords: validateChords(s.chords, `${path}.chords`),
+    bass: validateBass(s.bass, `${path}.bass`),
+    drums: validateDrums(s.drums, `${path}.drums`),
+    melody: validateMelody(s.melody, `${path}.melody`),
+    tracks: (s.tracks === undefined ? [] : list(s.tracks, `${path}.tracks`, MAX_TRACKS)).map((t, i) =>
+      validateTrack(t, `${path}.tracks[${i}]`),
+    ),
+  }
+}
+
+function validateFx(raw: unknown): FxSlot[] {
+  const fx: FxSlot[] = []
+  const ids = new Set<number>()
+  for (const item of Array.isArray(raw) ? raw : []) {
+    if (fx.length >= MAX_FX) break
+    if (!isObj(item)) continue
+    const type = FX_TYPES.find((t) => t === item.type)
+    const { id } = item
+    if (!type || typeof id !== 'number' || !Number.isInteger(id) || id < 1 || id > MAX_ID || ids.has(id)) continue
+    if (type === 'reverb' && fx.some((s) => s.type === 'reverb')) continue
+    ids.add(id)
+    fx.push({ id, on: item.on !== false, type, params: sanitizeParams(type as FxType, item.params) } as FxSlot)
+  }
+  return fx
+}
+
+function validateChannel(raw: unknown, path: string): Channel {
+  const c = obj(raw, path)
+  return {
+    volume: real(c.volume, `${path}.volume`, 0, 1.5),
+    muted: flag(c.muted, `${path}.muted`, false),
+    pan: c.pan === undefined ? 0 : real(c.pan, `${path}.pan`, -1, 1),
+    fx: validateFx(c.fx),
+  }
+}
+
+// A channel without an effect list comes from before the effects existed: it is replaced by the default channel.
+const channelOrDefault = (raw: unknown, bus: Parameters<typeof defaultChannel>[0], path: string): Channel =>
+  raw === undefined || raw === null || (isObj(raw) && !Array.isArray(raw.fx))
+    ? defaultChannel(bus)
+    : validateChannel(raw, path)
+
+// Fixed buses fall back to the default channel, track buses without a track in the song are dropped.
+function validateMix(raw: unknown, trackIds: Set<number>): Mix {
+  const m = obj(raw, 'mix')
+  const given = obj(m.channels, 'mix.channels')
+  const channels = {} as Mix['channels']
+  for (const bus of BUSES) channels[bus] = channelOrDefault(given[bus], bus, `mix.channels.${bus}`)
+  for (const [key, value] of Object.entries(given)) {
+    const id = /^track-(\d+)$/.exec(key)?.[1]
+    if (id !== undefined && trackIds.has(Number(id))) {
+      const bus = trackBus(Number(id))
+      channels[bus] = channelOrDefault(value, bus, `mix.channels.${key}`)
+    }
+  }
+  return {
+    master: real(m.master, 'mix.master', 0, 1.5),
+    masterMuted: flag(m.masterMuted, 'mix.masterMuted', false),
+    channels,
+  }
+}
+
+function build(raw: unknown): Song {
+  const root = obj(raw, 'song')
+  if (root.format !== SONG_FORMAT) fail('format', `expected "${SONG_FORMAT}"`)
+  if (root.version !== SONG_VERSION) fail('version', `expected ${SONG_VERSION}`)
+
+  const rawParts = list(root.parts, 'parts', MAX_PARTS)
+  const rawScenes = obj(root.scenes, 'scenes')
+  if (Object.keys(rawScenes).length > MAX_PARTS) fail('scenes', `too many scenes (max ${MAX_PARTS})`)
+
+  const partIds = new Set<string>()
+  const parts = rawParts.map((p, i): Part => {
+    const at = `parts[${i}]`
+    const part = obj(p, at)
+    const id = ident(part.id, `${at}.id`)
+    if (partIds.has(id)) fail(`${at}.id`, `duplicate part id "${id}"`)
+    partIds.add(id)
+    const sceneId = ident(part.sceneId, `${at}.sceneId`)
+    if (!Object.hasOwn(rawScenes, sceneId)) fail(`${at}.sceneId`, `unknown scene "${sceneId}"`)
+    return {
+      id,
+      name: cleanName(text(part.name, `${at}.name`), `Part ${i + 1}`),
+      sceneId,
+      repeat: clampRepeat(num(part.repeat, `${at}.repeat`)),
+    }
+  })
+
+  const scenes = new Map<string, Scene>()
+  for (const { sceneId } of parts) {
+    if (scenes.has(sceneId)) continue
+    const scene = validateScene(rawScenes[sceneId], `scenes.${sceneId}`)
+    if (scene.id !== sceneId) fail(`scenes.${sceneId}.id`, `expected "${sceneId}"`)
+    scenes.set(sceneId, scene)
+  }
+
+  const trackIds = new Set<number>()
+  for (const scene of scenes.values()) {
+    for (const { id } of scene.tracks) {
+      if (trackIds.has(id)) fail('scenes', `track id ${id} is used twice`)
+      trackIds.add(id)
+    }
+  }
+
+  return {
+    format: SONG_FORMAT,
+    version: SONG_VERSION,
+    id: ident(root.id, 'id'),
+    name: cleanName(text(root.name, 'name'), 'Untitled song'),
+    bpm: clampBpm(num(root.bpm, 'bpm')),
+    mix: validateMix(root.mix, trackIds),
+    nextTrackId: Math.max(whole(root.nextTrackId, 'nextTrackId', 1, MAX_ID, 1), maxTrackId(scenes.values()) + 1),
+    scenes: Object.fromEntries(scenes),
+    parts,
+  }
+}
+
+// Takes a song already migrated to the current version. Unknown catalog ids fall back to defaults,
+// numbers are clamped to their bounds, anything structurally wrong is an error naming the path.
+export function validateSong(raw: unknown): ValidateResult {
+  try {
+    return { ok: true, song: build(raw) }
+  } catch (e) {
+    if (e instanceof Invalid) return { ok: false, error: e.message }
+    throw e
+  }
+}
+
+export interface ValidDraft {
+  scene: Scene
+  partId: string | null
+  mix: Mix
+}
+
+export type DraftResult = ({ ok: true } & ValidDraft) | { ok: false; error: string }
+
+// The mix of a stored draft keeps the channels of the draft tracks, which no song scene owns yet.
+export function validateDraft(raw: unknown): DraftResult {
+  try {
+    const d = obj(raw, 'draft')
+    const scene = validateScene(d.scene, 'scene')
+    const partId = d.partId === null || d.partId === undefined ? null : ident(d.partId, 'partId')
+    const mix = validateMix(d.mix, new Set(scene.tracks.map((t) => t.id)))
+    return { ok: true, scene, partId, mix }
+  } catch (e) {
+    if (e instanceof Invalid) return { ok: false, error: e.message }
+    throw e
+  }
+}

@@ -1,0 +1,60 @@
+.improv-keyboard {
+  max-width: 560px;
+}
+
+.improv-keyboard .key {
+  stroke-width: 0.5;
+}
+
+.improv-keyboard .key.white {
+  stroke: var(--mantine-color-gray-4);
+}
+
+.improv-keyboard .key.black {
+  stroke: #222;
+}
+
+.improv-keyboard .key-label {
+  font-size: 7px;
+}
+
+.improv-info {
+  width: 380px;
+  max-width: 100%;
+}
+
+.improv-info .info-item > .mantine-Text-root {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.chord-swatch {
+  font-weight: 700;
+}
+
+.path-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 10px;
+}
+
+.path-swatch {
+  stroke: var(--state-lock);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.string-chip .mantine-Chip-label {
+  font-family: inherit;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  letter-spacing: normal;
+  word-spacing: -0.08em;
+}
+
+.string-chip .mantine-Chip-label:not([data-checked]) {
+  color: var(--mantine-color-gray-7);
+}

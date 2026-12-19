@@ -1,216 +1,331 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { playBass, playChord, playDrum } from '../audio'
-import { buildChord } from '../theory/chords'
-import { CHORD_RHYTHMS } from '../theory/comping'
-import { DRUM_PATTERNS, patternRows } from '../theory/drums'
-import type { BassNote } from '../theory/bass'
-import { scaleOf } from '../test/helpers'
-import { scheduleBar, scheduleChord, scheduleDrums, type PlaybackInputs } from './usePlayback'
-
-vi.mock('../audio', () => ({
-  LATENCY: 0.01,
-  audioTime: vi.fn(() => 0),
-  stopAll: vi.fn(),
-  playChord: vi.fn(),
-  playBass: vi.fn(),
-  playDrum: vi.fn(),
-}))
-
-const BAR = 4
-const DELAY = 0.5
-const scale = scaleOf('C', 'major-0')
-const chords = [buildChord(scale, 0), buildChord(scale, 3)]
-const CMAJ = [60, 64, 67]
-
-const bassNote = (beat: number, beats: number, midi: number, extra: Partial<BassNote> = {}): BassNote => ({
-  midi,
-  beat,
-  beats,
-  role: 'R',
-  string: 0,
-  fret: 0,
-  velocity: 1,
-  ...extra,
-})
-
-const inputs = (overrides: Partial<PlaybackInputs> = {}): PlaybackInputs => ({
-  chordRhythm: 'sustain',
+// @vitest-environment jsdom
+import { act as rtlAct, cleanup, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  CMAJ,
+  advance as advanceClock,
+  bassNote,
   chords,
-  bass: [[], []],
-  bpm: 60,
-  withBass: false,
-  chordSound: 'keys',
-  bassSound: 'finger',
-  voicingFor: () => ({ midi: CMAJ, strum: false }),
-  loop: false,
-  drumRows: patternRows(DRUM_PATTERNS.rock),
-  drumKit: 'acoustic',
-  withDrums: false,
-  ...overrides,
+  inputs,
+  played,
+  resetPlayback,
+  round,
+  sink,
+  type Played,
+} from '../test/playback'
+import { IMPROV_RHYTHMS, type ImprovRhythm } from '../theory/improvLine'
+import type { NextNote } from '../theory/melody'
+import { usePlayback, type ImprovLayer, type PlaybackInputs, type Segment } from './usePlayback'
+
+vi.mock('../audio', async () => {
+  const h = await import('../test/playback')
+  return {
+    LATENCY: h.sink.latency,
+    audioTime: () => h.clock.ms / 1000,
+    trackBus: h.sink.trackBus,
+    stopAll: h.sink.stopAll,
+    playChord: h.sink.playChord,
+    playBass: h.sink.playBass,
+    playDrum: h.sink.playDrum,
+    playMelody: h.sink.playMelody,
+  }
 })
 
-beforeEach(() => {
-  vi.clearAllMocks()
-})
-
-describe('scheduleBar chords', () => {
-  it('plays a single sustained block over the whole bar', () => {
-    scheduleBar(inputs(), 0, DELAY, BAR)
-    expect(playChord).toHaveBeenCalledTimes(1)
-    expect(playChord).toHaveBeenCalledWith(CMAJ, false, 4 * (BAR / 4), DELAY, 'keys', 1, false)
+const act = (fn: () => void) =>
+  rtlAct(() => {
+    fn()
   })
+const advance = (seconds: number) => advanceClock(seconds, act)
 
-  it('falls back to sustain for an unknown rhythm', () => {
-    scheduleBar(inputs({ chordRhythm: 'nope' }), 0, DELAY, BAR)
-    expect(playChord).toHaveBeenCalledTimes(1)
-    expect(playChord).toHaveBeenCalledWith(CMAJ, false, 4, DELAY, 'keys', 1, false)
-  })
-
-  it('scales beat starts and durations with the bar length', () => {
-    scheduleBar(inputs({ chordRhythm: 'halves' }), 0, DELAY, 2)
-    expect(playChord).toHaveBeenCalledTimes(2)
-    expect(playChord).toHaveBeenNthCalledWith(1, CMAJ, false, 1, DELAY, 'keys', 1, false)
-    expect(playChord).toHaveBeenNthCalledWith(2, CMAJ, false, 1, DELAY + 1, 'keys', 0.85, false)
-  })
-
-  it('passes the chosen chord sound and the voicing of the requested bar', () => {
-    const voicingFor = vi.fn((i: number) => ({ midi: i === 1 ? [53, 57, 60] : CMAJ, strum: false }))
-    scheduleBar(inputs({ voicingFor, chordSound: 'pad' }), 1, DELAY, BAR)
-    expect(voicingFor).toHaveBeenCalledWith(1)
-    expect(playChord).toHaveBeenCalledWith([53, 57, 60], false, 4, DELAY, 'pad', 1, false)
-  })
-
-  it('strums every hit of a strum rhythm and flags only up strokes', () => {
-    scheduleBar(inputs({ chordRhythm: 'strum' }), 0, DELAY, BAR)
-    const { hits } = CHORD_RHYTHMS.strum
-    expect(playChord).toHaveBeenCalledTimes(6)
-    hits.forEach((h, k) => {
-      expect(playChord).toHaveBeenNthCalledWith(
-        k + 1,
-        CMAJ,
-        true,
-        h.beats,
-        DELAY + h.beat,
-        'keys',
-        h.velocity,
-        h.kind === 'up',
-      )
+// Every sound that was started, as [absolute start time, kind, ...what].
+const heard = (kinds: Played['name'][] = ['chord', 'bass', 'drum', 'melody']) =>
+  played
+    .filter((p) => kinds.includes(p.name))
+    .map((p) => {
+      const what =
+        p.name === 'chord'
+          ? [p.args[0], p.args[1]]
+          : p.name === 'bass'
+            ? [p.args[0], round(p.args[1] as number)]
+            : p.name === 'drum'
+              ? [p.args[0]]
+              : [p.args[0], round(p.args[1] as number), p.args[4]]
+      return [p.at, p.name, ...what]
     })
-    expect(vi.mocked(playChord).mock.calls.map((c) => c[6])).toEqual([false, false, true, true, false, true])
+
+const mount = (initial: PlaybackInputs) => {
+  const history = { playing: [] as (number | null)[], barStart: [] as number[], segment: [] as unknown[] }
+  const track = <T>(list: T[], value: T) => {
+    if (list.length === 0 || !Object.is(list[list.length - 1], value)) list.push(value)
+  }
+  const { result } = renderHook(
+    (next: PlaybackInputs) => {
+      const hook = usePlayback(next)
+      track(history.playing, hook.playing)
+      track(history.barStart, hook.barStart)
+      track(history.segment, hook.segment)
+      return hook
+    },
+    { initialProps: initial },
+  )
+  return {
+    hook: () => result.current,
+    history,
+    resetHistory: () => {
+      history.playing.length = history.barStart.length = history.segment.length = 0
+    },
+  }
+}
+
+const bassBar = [bassNote(0, 4, 36)]
+
+describe('transport tick loop', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    resetPlayback()
   })
 
-  it('strums block hits when the voicing asks for it', () => {
-    scheduleBar(inputs({ voicingFor: () => ({ midi: CMAJ, strum: true }) }), 0, DELAY, BAR)
-    expect(playChord).toHaveBeenCalledWith(CMAJ, true, 4, DELAY, 'keys', 1, false)
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
   })
 
-  it('plays one sorted note per arpeggio hit, cycling upwards', () => {
-    scheduleBar(
-      inputs({ chordRhythm: 'arpUp', voicingFor: () => ({ midi: [67, 60, 64], strum: false }) }),
-      0,
-      DELAY,
-      BAR,
-    )
-    expect(playChord).toHaveBeenCalledTimes(8)
-    const calls = vi.mocked(playChord).mock.calls
-    expect(calls.map((c) => c[0])).toEqual([[60], [64], [67], [60], [64], [67], [60], [64]])
-    calls.forEach((c, k) => {
-      expect(c.slice(1)).toEqual([false, 0.5, DELAY + k / 2, 'keys', 0.8, false])
+  const F_MAJ = [53, 57, 60]
+  const twoChords = (overrides: Partial<PlaybackInputs> = {}) =>
+    inputs({
+      bpm: 120,
+      bass: [bassBar, bassBar],
+      voicingFor: (i) => ({ midi: i === 0 ? CMAJ : F_MAJ }),
+      ...overrides,
     })
-  })
 
-  it('goes back down in upDown arpeggios', () => {
-    scheduleBar(inputs({ chordRhythm: 'arpUpDown' }), 0, DELAY, BAR)
-    expect(vi.mocked(playChord).mock.calls.map((c) => c[0][0])).toEqual([60, 64, 67, 64, 60, 64, 67, 64])
-  })
-})
+  it('plays each chord on its bar and ends the run when not looping', () => {
+    const onEnd = vi.fn()
+    const onImprovNote = vi.fn()
+    const view = mount(twoChords({ withBass: true, withDrums: true, onEnd, onImprovNote }))
+    act(() => view.hook().play())
+    advance(4)
+    expect(onEnd).not.toHaveBeenCalled()
+    advance(0.1)
+    expect(onEnd).toHaveBeenCalledTimes(1)
+    expect(onImprovNote).toHaveBeenLastCalledWith(null)
 
-describe('scheduleBar bass', () => {
-  const bass: BassNote[][] = [
-    [bassNote(0, 1, 36)],
-    [
-      bassNote(0, 1, 40, { hold: 1.5, velocity: 0.9 }),
-      bassNote(1, 1, 40, { tied: true }),
-      bassNote(2, 2, 43, { velocity: 0.8 }),
-    ],
-  ]
-
-  it('skips bass when withBass is false', () => {
-    scheduleBar(inputs({ bass, withBass: false }), 1, DELAY, BAR)
-    expect(playBass).not.toHaveBeenCalled()
-  })
-
-  it('skips tied notes and uses hold, falling back to beats, at 95% length', () => {
-    scheduleBar(inputs({ bass, withBass: true, bassSound: 'synth' }), 1, DELAY, BAR)
-    expect(playBass).toHaveBeenCalledTimes(2)
-    expect(playBass).toHaveBeenNthCalledWith(1, 40, 1.5 * 0.95, DELAY, 'synth', 0.9)
-    expect(playBass).toHaveBeenNthCalledWith(2, 43, 2 * 0.95, DELAY + 2, 'synth', 0.8)
-  })
-
-  it('scales bass timing with the bar length', () => {
-    scheduleBar(inputs({ bass, withBass: true }), 1, DELAY, 2)
-    expect(playBass).toHaveBeenNthCalledWith(1, 40, 1.5 * 0.5 * 0.95, DELAY, 'finger', 0.9)
-    expect(playBass).toHaveBeenNthCalledWith(2, 43, 2 * 0.5 * 0.95, DELAY + 1, 'finger', 0.8)
-  })
-
-  it('plays nothing when the bar has no bass entry', () => {
-    scheduleBar(inputs({ bass: [], withBass: true }), 0, DELAY, BAR)
-    expect(playBass).not.toHaveBeenCalled()
-  })
-})
-
-describe('scheduleBar drums', () => {
-  it('skips drums when withDrums is false', () => {
-    scheduleBar(inputs({ withDrums: false }), 0, DELAY, BAR)
-    expect(playDrum).not.toHaveBeenCalled()
-  })
-
-  it('schedules every non-empty step of a 16 step pattern', () => {
-    scheduleBar(inputs({ withDrums: true, drumKit: 'electro' }), 0, DELAY, BAR)
-    const calls = vi.mocked(playDrum).mock.calls
-    expect(calls).toHaveLength(13)
-    const of = (voice: string) => calls.filter((c) => c[0] === voice)
-    expect(of('kick').map((c) => c[2])).toEqual([0, 8, 10].map((k) => DELAY + k / 4))
-    expect(of('snare').map((c) => c[2])).toEqual([4, 12].map((k) => DELAY + k / 4))
-    expect(of('closedHat')).toHaveLength(8)
-    expect(calls.every((c) => c[1] === 'electro')).toBe(true)
-  })
-
-  it('maps hit levels to velocities', () => {
-    scheduleBar(inputs({ withDrums: true }), 0, DELAY, BAR)
-    const hats = vi.mocked(playDrum).mock.calls.filter((c) => c[0] === 'closedHat')
-    expect(hats.map((c) => c[3])).toEqual([1, 0.7, 1, 0.7, 1, 0.7, 1, 0.7])
-    expect(vi.mocked(playDrum).mock.calls.find((c) => c[0] === 'kick')?.[3]).toBe(1)
-  })
-
-  it('plays ghost notes softly', () => {
-    scheduleBar(inputs({ withDrums: true, drumRows: patternRows(DRUM_PATTERNS.funk) }), 0, DELAY, BAR)
-    expect(playDrum).toHaveBeenCalledWith('snare', 'acoustic', DELAY + 7 / 4, 0.35)
-    expect(playDrum).toHaveBeenCalledWith('snare', 'acoustic', DELAY + 4 / 4, 1)
-  })
-
-  it('derives step timing from the pattern length', () => {
-    scheduleBar(inputs({ withDrums: true, drumRows: patternRows(DRUM_PATTERNS.shuffle) }), 0, DELAY, BAR)
-    const kicks = vi.mocked(playDrum).mock.calls.filter((c) => c[0] === 'kick')
-    expect(kicks.map((c) => c[2])).toEqual([DELAY, DELAY + 2])
-  })
-})
-
-describe('shortened chords', () => {
-  it('cuts bass notes and holds at the end of a two-beat chord', () => {
-    const bass = [[bassNote(0, 1, 36, { hold: 4 }), bassNote(1, 3, 43), bassNote(3, 1, 40)], []]
-    scheduleChord(inputs({ withBass: true, bass }), 0, 0, 1, 2)
-    const calls = vi.mocked(playBass).mock.calls.map(([midi, duration, delay]) => [midi, duration, delay])
-    expect(calls).toEqual([
-      [36, 2 * 0.95, 0],
-      [43, 1 * 0.95, 1],
+    expect(heard(['chord', 'bass'])).toEqual([
+      [0.08, 'chord', CMAJ, 2],
+      [0.08, 'bass', 36, 1.9],
+      [2.08, 'chord', F_MAJ, 2],
+      [2.08, 'bass', 36, 1.9],
     ])
+    expect(heard(['drum'])).toHaveLength(26)
+    expect(view.history.playing).toEqual([null, 0, 1, null])
+    expect(view.history.barStart).toEqual([0, 0.09, 2.09])
   })
 
-  it('stops drum hits at the end of the progression', () => {
-    scheduleDrums(inputs({ withDrums: true }), 0, 4, 3)
-    const times = vi.mocked(playDrum).mock.calls.map(([, , delay]) => delay ?? 0)
-    expect(times.length).toBeGreaterThan(0)
-    expect(Math.max(...times)).toBeLessThan(3)
+  it('reports the playhead in beats while the progression runs', () => {
+    const view = mount(twoChords())
+    act(() => view.hook().play())
+    advance(1)
+    expect(view.hook().position()).toBeCloseTo((1 - 0.01 - 0.08) / 0.5, 6)
+    advance(0.5)
+    expect(view.hook().position()).toBeCloseTo((1.5 - 0.01 - 0.08) / 0.5, 6)
+  })
+
+  it('reports not running once the last bar is queued but keeps the playhead until it has sounded', () => {
+    const view = mount(twoChords())
+    act(() => view.hook().play())
+    advance(3)
+    expect(view.hook().running()).toBe(false)
+    expect(view.hook().position()).toBeCloseTo((3 - 0.01 - 0.08) / 0.5, 6)
+    advance(1.2)
+    expect(view.hook().position()).toBeNull()
+  })
+
+  it('keeps cycling the chords while looping', () => {
+    const onEnd = vi.fn()
+    const view = mount(twoChords({ loop: true, withBass: true, onEnd }))
+    act(() => view.hook().play())
+    advance(6.5)
+    expect(heard(['chord']).map((e) => [e[0], e[2]])).toEqual([
+      [0.08, CMAJ],
+      [2.08, F_MAJ],
+      [4.08, CMAJ],
+      [6.08, F_MAJ],
+    ])
+    expect(view.history.playing).toEqual([null, 0, 1, 0, 1])
+    expect(view.history.barStart).toEqual([0, 0.09, 2.09, 4.09, 6.09])
+    expect(view.hook().running()).toBe(true)
+    expect(onEnd).not.toHaveBeenCalled()
+  })
+
+  it('places pushed changes half a beat early and starts the carried-over hit on the change', () => {
+    const view = mount(
+      inputs({ bpm: 120, changes: 'push', chords: [...chords, chords[0]], bass: [[], [], []], loop: false }),
+    )
+    act(() => view.hook().play())
+    advance(7)
+    expect(heard(['chord']).map((e) => [e[0], e[3]])).toEqual([
+      [0.08, 2],
+      [1.83, 0.25],
+      [2.08, 2],
+      [3.83, 0.25],
+      [4.08, 2],
+    ])
+    expect(view.history.playing).toEqual([null, 0, 1, 2, null])
+  })
+
+  it('stops everything and clears pending callbacks', () => {
+    const onImprovNote = vi.fn()
+    const view = mount(twoChords({ loop: true, onImprovNote }))
+    act(() => view.hook().play())
+    advance(1)
+    vi.mocked(onImprovNote).mockClear()
+    played.length = 0
+    sink.stopAll.mockClear()
+    view.resetHistory()
+    act(() => view.hook().stop())
+    expect(sink.stopAll).toHaveBeenCalledTimes(1)
+    expect(played).toEqual([])
+    expect(onImprovNote).toHaveBeenCalledWith(null)
+    expect(view.history.playing).toEqual([null])
+    expect(view.hook().running()).toBe(false)
+    expect(view.hook().position()).toBeNull()
+    advance(3)
+    expect(heard()).toEqual([])
+    expect(view.history.playing).toEqual([null])
+  })
+
+  describe('improv layer', () => {
+    const setup = (overrides: Partial<PlaybackInputs> = {}, rhythm: ImprovRhythm = IMPROV_RHYTHMS.quarters) => {
+      const next = vi.fn<NextNote>((_chord, step) => ({ note: { midi: 60 + step }, dir: 1 as const }))
+      const onImprovNote = vi.fn()
+      const onMainEnd = vi.fn()
+      const layer: ImprovLayer = { sound: 'lead', rhythm, next }
+      const view = mount(
+        twoChords({ improvOn: true, improvLayer: { current: layer }, onImprovNote, onMainEnd, ...overrides }),
+      )
+      return { view, next, onImprovNote, onMainEnd, layer }
+    }
+
+    it('plays one note per onset, walking the chords and resetting the step on each change', () => {
+      const { view, next, onImprovNote, onMainEnd } = setup()
+      act(() => view.hook().play())
+      advance(5)
+      expect(heard(['melody'])).toEqual(
+        [0.08, 0.58, 1.08, 1.58, 2.08, 2.58, 3.08, 3.58, 4.08, 4.58, 5.08].map((at, k) => [
+          at,
+          'melody',
+          60 + (k % 4),
+          0.46,
+          1,
+        ]),
+      )
+      expect(next.mock.calls.map(([chord, step, , , strong]) => [chord, step, strong])).toEqual([
+        [0, 0, true],
+        [0, 1, false],
+        [0, 2, true],
+        [0, 3, false],
+        [1, 0, true],
+        [1, 1, false],
+        [1, 2, true],
+        [1, 3, false],
+        [0, 0, true],
+        [0, 1, false],
+        [0, 2, true],
+      ])
+      expect(onImprovNote.mock.calls.map(([n]) => n?.midi ?? null)).toEqual([
+        null,
+        60,
+        61,
+        62,
+        63,
+        60,
+        61,
+        62,
+        63,
+        60,
+        61,
+      ])
+      expect(onMainEnd).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps running past the progression and ends the main part at the last bar line', () => {
+      const { view, onMainEnd } = setup({ withDrums: true })
+      act(() => view.hook().play())
+      advance(4)
+      expect(onMainEnd).not.toHaveBeenCalled()
+      advance(0.1)
+      expect(onMainEnd).toHaveBeenCalledTimes(1)
+      expect(view.history.playing).toEqual([null, 0, 1, 0])
+      expect(view.hook().running()).toBe(true)
+      expect(heard(['chord']).map((e) => e[0])).toEqual([0.08, 2.08])
+    })
+
+    it('plays the improv alone when the main part is off', () => {
+      const { view } = setup({ mainOn: false, withDrums: true })
+      act(() => view.hook().play())
+      advance(2.5)
+      expect(heard(['chord', 'bass', 'drum'])).toEqual([])
+      expect(heard(['melody']).map((e) => e[0])).toEqual([0.08, 0.58, 1.08, 1.58, 2.08, 2.58])
+      expect(view.history.playing).toEqual([null, 0, 1])
+    })
+
+    it('accents on-beat onsets and softens off-beat ones, lasting until the next onset', () => {
+      const { view } = setup({}, { name: 'test', onsets: [0, 1.5, 2, 3.5] })
+      act(() => view.hook().play())
+      advance(1.6)
+      expect(
+        played.filter((p) => p.name === 'melody').map((p) => [p.at, round(p.args[1] as number), p.args[4]]),
+      ).toEqual([
+        [0.08, round(1.5 * 0.5 * 0.92), 1],
+        [0.83, round(0.5 * 0.5 * 0.92), 0.8],
+        [1.08, round(1.5 * 0.5 * 0.92), 1],
+        [1.83, round(0.5 * 0.5 * 0.92), 0.8],
+      ])
+    })
+
+    it('resumes the main part after resumeMain', () => {
+      const { view } = setup()
+      act(() => view.hook().play())
+      advance(4.2)
+      act(() => view.hook().resumeMain())
+      advance(2)
+      expect(heard(['chord']).map((e) => [e[0], e[2]])).toEqual([
+        [0.08, CMAJ],
+        [2.08, F_MAJ],
+        [6.08, F_MAJ],
+      ])
+    })
+  })
+
+  describe('song mode', () => {
+    const segments = (): Segment[] => [
+      { partId: 'a', inputs: twoChords(), repeat: 1 },
+      { partId: 'b', inputs: twoChords({ voicingFor: () => ({ midi: F_MAJ }) }), repeat: 1 },
+    ]
+
+    it('plays the segments back to back and exposes the segment and the position', () => {
+      const onEnd = vi.fn()
+      const view = mount(twoChords({ onEnd }))
+      act(() => view.hook().playSong(segments, false))
+      advance(5)
+      expect(heard(['chord']).map((e) => [e[0], e[2]])).toEqual([
+        [0.08, CMAJ],
+        [2.08, F_MAJ],
+        [4.08, F_MAJ],
+      ])
+      expect(view.history.segment).toEqual([null, { partId: 'a', rep: 0 }, { partId: 'b', rep: 0 }])
+      expect(view.hook().songPosition()).toMatchObject({ partId: 'b', rep: 0, chordIndex: 0 })
+      advance(4)
+      expect(onEnd).toHaveBeenCalledTimes(1)
+      expect(view.history.segment.at(-1)).toBeNull()
+    })
+
+    it('keeps the editor play untouched and reports no song position', () => {
+      const view = mount(twoChords())
+      act(() => view.hook().play())
+      advance(1)
+      expect(view.hook().songPosition()).toBeNull()
+      expect(view.hook().segment).toBeNull()
+    })
   })
 })

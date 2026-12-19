@@ -5,6 +5,7 @@ import { validTypes } from './chords'
 import { CHORD_RHYTHMS } from './comping'
 import { DRUM_PATTERNS } from './drums'
 import { FEELS, PRESETS, feelOf, pickerPresets, presetChords, presetLength, randomSlots } from './presets'
+import { seededRng } from './random'
 import { ALL_MODES } from './scales'
 
 describe('presets', () => {
@@ -27,11 +28,13 @@ describe('presets', () => {
   it('random keeps locked chords and avoids repeats', () => {
     const scale = scaleOf('C', 'major-0')
     const locked = { degree: 3, type: '7' as const, locked: true }
-    const slots = randomSlots([locked], 8, scale, Math.random)
-    expect(slots).toHaveLength(8)
-    expect(slots[0]).toEqual(locked)
-    for (const s of slots) expect(validTypes(scale, s.degree)).toContain(s.type)
-    for (let i = 1; i < 8; i++) expect(slots[i].degree).not.toBe(slots[i - 1].degree)
+    for (let seed = 1; seed <= 20; seed++) {
+      const slots = randomSlots([locked], 8, scale, seededRng(seed))
+      expect(slots).toHaveLength(8)
+      expect(slots[0]).toEqual(locked)
+      for (const s of slots) expect(validTypes(scale, s.degree)).toContain(s.type)
+      for (let i = 1; i < 8; i++) expect(slots[i].degree).not.toBe(slots[i - 1].degree)
+    }
   })
 
   it('uses valid degrees and types', () => {

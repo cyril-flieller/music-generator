@@ -1,4 +1,6 @@
+import { markTitle, type Mark } from '../theory/marks'
 import { mod } from '../theory/notes'
+import { clsx } from '../util/clsx'
 
 const WHITE_W = 16
 const WHITE_H = 70
@@ -6,12 +8,7 @@ const BLACK_W = 10
 const BLACK_H = 44
 const BLACK = new Set([1, 3, 6, 8, 10])
 
-export interface KeyMark {
-  role: string
-  label?: string
-  sounding?: boolean
-  target?: boolean
-}
+export type KeyMark = Mark
 
 interface Props {
   marks: Map<number, KeyMark>
@@ -39,26 +36,20 @@ export function Piano({ marks, range, label, height }: Props) {
         const mark = marks.get(k.midi)
         const w = black ? BLACK_W : WHITE_W
         const h = black ? BLACK_H : WHITE_H
-        const dark = black || (mark !== undefined && mark.role !== 'scale')
         return (
-          <g key={k.midi}>
-            <rect
-              x={k.x}
-              y={0}
-              width={w}
-              height={h}
-              rx={2}
-              className={`key ${black ? 'black' : 'white'} ${mark ? `role-${mark.role}` : ''} ${mark?.sounding ? 'sounding' : ''}`}
-            />
-            {mark?.sounding && <rect x={k.x} y={0} width={w} height={h} rx={2} className="key-shade" />}
-            {mark?.target && !mark.sounding && (
-              <circle cx={k.x + w / 2} cy={h - 20} r={2.5} className={`key-target ${dark ? 'on-dark' : ''}`} />
-            )}
+          <g key={k.midi} data-tone={mark?.tone} data-art={mark?.art}>
+            {mark && <title>{markTitle(mark)}</title>}
+            <rect x={k.x} y={0} width={w} height={h} rx={2} className={clsx('key', black ? 'black' : 'white')} />
             {mark?.sounding && (
-              <circle cx={k.x + w / 2} cy={h - 20} r={3.2} className={`key-press ${dark ? 'on-dark' : ''}`} />
+              <>
+                <rect x={k.x + 1.5} y={1.5} width={w - 3} height={h - 3} rx={1.5} className="key-playing-line" />
+                <rect x={k.x + 1} y={1} width={w - 2} height={h - 2} rx={1.5} className="key-playing" />
+              </>
             )}
+            {mark?.tone === 's1' && <circle cx={k.x + w / 2} cy={9} r={2.2} className="key-root" />}
+            {mark?.target && !mark.sounding && <circle cx={k.x + w / 2} cy={h - 20} r={2.5} className="key-target" />}
             {mark?.label && (
-              <text x={k.x + w / 2} y={h - 6} className={`key-label ${mark.role === 'scale' ? 'on-scale' : ''}`}>
+              <text x={k.x + w / 2} y={h - 6} className="key-label">
                 {mark.label}
               </text>
             )}

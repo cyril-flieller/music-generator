@@ -1,20 +1,22 @@
 import { Fragment } from 'react'
+import { markTitle, type Mark } from '../theory/marks'
+import { clsx } from '../util/clsx'
 
-export interface NeckMark {
+export interface NeckMark extends Mark {
   string: number
   fret: number
-  role: string
-  label?: string
   faded?: boolean
-  sounding?: boolean
-  target?: boolean
-  color?: string
-  rings?: string[]
+}
+
+export interface NeckBox {
+  from: number
+  to: number
 }
 
 export interface NeckLine {
   points: { string: number; fret: number }[]
-  color?: string
+  // The dash pattern that tells one chord's path from another.
+  dash?: string
   strong?: boolean
 }
 
@@ -23,6 +25,7 @@ interface Props {
   frets: [number, number]
   marks: NeckMark[]
   lines?: NeckLine[]
+  box?: NeckBox | null
   label: string
   compact?: boolean
   height?: number
@@ -30,10 +33,19 @@ interface Props {
 
 const INLAYS = [3, 5, 7, 9, 15, 17, 19, 21]
 
-export function Fretboard({ strings, frets: [from, to], marks, lines = [], label, compact, height: frame }: Props) {
+export function Fretboard({
+  strings,
+  frets: [from, to],
+  marks,
+  lines = [],
+  box,
+  label,
+  compact,
+  height: frame,
+}: Props) {
   const W = compact ? 34 : 44
   const GAP = compact ? 20 : 24
-  const PAD = 14
+  const PAD = 22
   const OPEN = from === 0 || compact ? 30 : 8
   const first = from === 0 ? 1 : from
   const columns = to - first + 1
@@ -41,6 +53,8 @@ export function Fretboard({ strings, frets: [from, to], marks, lines = [], label
   const height = PAD * 2 + GAP * (strings - 1) + 18
   const y = (s: number) => PAD + (strings - 1 - s) * GAP
   const x = (f: number) => (f === 0 ? OPEN / 2 : OPEN + (f - first + 0.5) * W)
+  const left = (f: number) => (f === 0 ? 2 : OPEN + (f - first) * W + 2)
+  const right = (f: number) => (f === 0 ? OPEN - 2 : OPEN + (f - first + 1) * W - 2)
   const r = compact ? 8 : 9.5
   const mid = PAD + ((strings - 1) * GAP) / 2
 
@@ -89,40 +103,42 @@ export function Fretboard({ strings, frets: [from, to], marks, lines = [], label
           strokeWidth={0.9 + (strings - 1 - s) * 0.3}
         />
       ))}
+      {box && (
+        <rect
+          x={left(Math.max(box.from, from)) - 1}
+          y={PAD - 8}
+          width={right(Math.min(box.to, to)) - left(Math.max(box.from, from)) + 2}
+          height={(strings - 1) * GAP + 16}
+          rx={8}
+          className="neck-box"
+        />
+      )}
       {lines.map((l, i) => (
         <polyline
           key={i}
           points={l.points.map((p) => `${x(p.fret)},${y(p.string)}`).join(' ')}
-          className={`neck-shape ${l.strong ? 'strong' : ''}`}
-          style={l.color ? { stroke: l.color, strokeOpacity: l.strong ? 0.85 : 0.4 } : undefined}
+          className={clsx('neck-shape', l.strong && 'strong')}
+          strokeDasharray={l.dash}
         />
       ))}
       {marks.map((m) => (
-        <g key={`${m.string}:${m.fret}`} className={`${m.faded ? 'faded' : ''} ${m.sounding ? 'sounding' : ''}`}>
-          {m.rings?.map((c, k) => (
-            <circle
-              key={c}
-              cx={x(m.fret)}
-              cy={y(m.string)}
-              r={r + 2 + k * 2.5}
-              className="neck-ring"
-              style={{ stroke: c }}
-            />
-          ))}
-          {m.target && <circle cx={x(m.fret)} cy={y(m.string)} r={r + 2.5} className="neck-target" />}
-          <circle
-            cx={x(m.fret)}
-            cy={y(m.string)}
-            r={r}
-            className={`neck-dot role-${m.role}`}
-            style={m.color ? { fill: m.color } : undefined}
-          />
+        <g
+          key={`${m.string}:${m.fret}`}
+          data-tone={m.tone}
+          data-art={m.art}
+          className={clsx(m.faded && 'faded', m.sounding && 'sounding')}
+        >
+          <title>{markTitle(m)}</title>
+          {m.target && <circle cx={x(m.fret)} cy={y(m.string)} r={r + 2} className="neck-target" />}
+          {m.tone === 's1' && <circle cx={x(m.fret)} cy={y(m.string)} r={r + 4} className="neck-root" />}
+          {m.sounding && <circle cx={x(m.fret)} cy={y(m.string)} r={r + 6.5} className="neck-playing" />}
+          <circle cx={x(m.fret)} cy={y(m.string)} r={r} className="neck-dot" />
           {m.label && (
             <text
               x={x(m.fret)}
               y={y(m.string)}
               dominantBaseline="central"
-              className={`neck-label ${m.role === 'scale' ? 'on-scale' : ''} ${m.label.length > 2 ? 'small' : ''}`}
+              className={clsx('neck-label', m.label.length > 2 && 'small')}
             >
               {m.label}
             </text>

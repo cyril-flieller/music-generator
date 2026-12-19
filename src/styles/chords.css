@@ -1,0 +1,173 @@
+.chord-card {
+  --card-padding: var(--mantine-spacing-md);
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.chord-card:hover {
+  transform: translateY(-2px);
+}
+
+.chord-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chord-name p:first-child {
+  font-size: 26px;
+}
+
+.chord-name:hover p:first-child {
+  color: var(--mantine-color-violet-7);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.85rem;
+}
+
+.legend-reference {
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+}
+
+.legend-item {
+  display: inline-flex;
+  text-transform: capitalize;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-dot {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 3px;
+  border-radius: 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--tone-on);
+  background: var(--tone-fill);
+  box-shadow: inset 0 0 0 1.5px var(--tone-edge);
+}
+
+/* The picker is a shared button: bring it down to the same xs scale as the other header controls. */
+.chord-picker .mantine-Button-root {
+  --button-height: var(--button-height-xs);
+  --button-fz: var(--mantine-font-size-xs);
+  --button-padding-x: var(--button-padding-x-xs);
+}
+
+.chord-picker .mantine-Text-root {
+  font-size: var(--mantine-font-size-xs);
+}
+
+.chord-picker svg {
+  width: 14px;
+  height: 14px;
+}
+
+.shape-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.shape-picker svg.guitar {
+  margin: 0;
+}
+
+.shape-picker > button {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.chord-card:hover .shape-picker > button,
+.shape-picker > button:focus-visible {
+  opacity: 1;
+}
+
+.shape-picker svg.piano {
+  flex: 1;
+  min-width: 0;
+}
+
+.voicing-label {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  height: 14px;
+}
+
+.chord-card:hover .voicing-label,
+.chord-card:focus-within .voicing-label {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .shape-picker > button,
+  .voicing-label {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 48em) {
+  .chord-card {
+    --card-padding: 12px;
+  }
+
+  .chord-name p:first-child {
+    font-size: 22px;
+  }
+}
+
+.chord-card.lifted {
+  transform: scale(1.03);
+  opacity: 0.92;
+  z-index: 2;
+}
+
+.rhythm-badge {
+  flex-shrink: 1;
+  min-width: 0;
+  text-transform: none;
+}
+
+.card-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+.card-options {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  background: var(--mantine-color-body);
+  z-index: 2;
+}
+
+.card-body.open {
+  min-height: 212px;
+}
+
+.modified-mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  color: var(--mantine-color-dimmed);
+  cursor: help;
+}
+
+.modified-mark:focus-visible {
+  outline: 2px solid var(--mantine-color-violet-6);
+  outline-offset: 2px;
+  border-radius: 3px;
+}

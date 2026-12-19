@@ -1,59 +1,41 @@
-import { Badge, Box, Group, Select, SimpleGrid, Text } from '@mantine/core'
-import { IconGuitarPick } from '@tabler/icons-react'
-import { useRef, useState } from 'react'
+import { Box, Group, SimpleGrid, Tooltip, VisuallyHidden } from '@mantine/core'
+import { IconPencil, IconWand } from '@tabler/icons-react'
+import { useRef, type ReactNode } from 'react'
+import { REFERENCE_LABEL, ROLE_NAMES, toneOfDegree, toneOfRole } from '../display/tones'
+import { usePrefs } from '../hooks/usePrefs'
 import { CHORD_RHYTHMS } from '../theory/comping'
-import type { Chord, ChordType, Role } from '../theory/chords'
-import { displayKey, noteName, type SpelledNote } from '../theory/notes'
+import type { ChordType, Role } from '../theory/chords'
+import { noteName } from '../theory/notes'
 import { RANDOM, type Progression } from '../theory/progression'
-import { getMode } from '../theory/scales'
-import { TUNINGS, type GuitarShape } from '../voicing/guitar'
-import { ChordCard, type View } from './ChordCard'
-import type { Position } from '../hooks/usePlayhead'
-import { useTouchReorder } from '../hooks/useTouchReorder'
+import type { GuitarShape } from '../voicing/guitar'
+import { ChordCard } from './ChordCard'
+import { useReorder } from '../hooks/useReorder'
+import { useScene } from './sceneContext'
 import { ChordTab } from './ChordTab'
-import { namedOptions } from './selectData'
-import { Section } from './Section'
+import { ModuleShell } from './ModuleShell'
+import { ToolButton } from './ToolButton'
+import { ChordsSummary } from './compact/ChordsSummary'
+import type { SummaryItem } from './compact/OptionsLine'
 import { GRID_COLS, GRID_GAP } from './tabLayout'
 
 const ROLE_ORDER: Role[] = ['R', '2', '3', '4', '5', '6', '7', '9']
-const ROLE_LABELS: Record<Role, string> = {
-  R: 'Root',
-  '2': '2nd',
-  '3': '3rd',
-  '4': '4th',
-  '5': '5th',
-  '6': '6th',
-  '7': '7th',
-  '9': '9th',
-}
 
-interface Props {
-  position?: Position
-  showTab: boolean
-  showRhythm: boolean
-  chordLengths: number[]
-  root: string
-  mode: string
-  scale: SpelledNote[]
-  progression: Progression
-  chords: Chord[]
-  view: View
-  playing: number | null
-  chordRhythm: string
-  chordRhythms: string[]
-  rhythmOverrides: (string | null)[]
-  onChordRhythm: (i: number, rhythm: string | null) => void
-  tuningId: string
-  onTuning: (id: string) => void
+interface GuitarProps {
   tuning: number[]
-  guitarShapes: (GuitarShape | null)[]
+  shapes: (GuitarShape | null)[]
   shapeCounts: number[]
   onShape: (i: number, dir: 1 | -1) => void
-  pianoVoicings: number[][]
-  pianoLabels: string[]
+}
+
+interface PianoProps {
+  voicings: number[][]
+  labels: string[]
   ranges: [number, number][]
-  onPiano: (i: number, dir: 1 | -1) => void
-  onPlayChord: (i: number) => void
+  onChange: (i: number, dir: 1 | -1) => void
+}
+
+interface ChordActions {
+  onPlay: (i: number) => void
   onToggleLock: (i: number) => void
   onReroll: (i: number) => void
   onSetType: (i: number, type: ChordType) => void
@@ -61,71 +43,96 @@ interface Props {
   onSwap: (from: number, to: number) => void
 }
 
+interface Props {
+  // The chosen options, shown on one line when the module is collapsed and stopped.
+  options: SummaryItem[]
+  onVary: () => void
+  progression: Progression
+  chordRhythms: string[]
+  rhythmOverrides: (string | null)[]
+  onChordRhythm: (i: number, rhythm: string | null) => void
+  guitar: GuitarProps
+  piano: PianoProps
+  actions: ChordActions
+  controls?: ReactNode
+}
+
+// Touches on the tools of a card, its shape arrows or a field keep their own meaning instead of lifting the card.
+const CARD_TOUCH = '.card-tools, .shape-picker > button, input, [role="option"]'
+
 export function ChordsSection(p: Props) {
-  const { progression, chords } = p
+  const { progression, guitar, piano, actions } = p
+  const { chords, scale, chordLengths, chordSpans, view, showTab, showRhythm, playing, position } = useScene()
   const isRandom = progression.source === RANDOM
-  const dragFrom = useRef<number | null>(null)
-  const [dragOver, setDragOver] = useState<number | null>(null)
+  const modifiedLabel = isRandom ? 'Modified' : `Modified from preset ${progression.source}`
   const grid = useRef<HTMLDivElement>(null)
-  const touch = useTouchReorder(grid, p.onSwap)
+  const { noteColors } = usePrefs()
+  const reorder = useReorder({ container: grid, onMove: actions.onSwap, ignoreTouch: CARD_TOUCH })
 
   return (
-    <Section
-      title="Chords"
+    <ModuleShell
+      id="chords"
+      channel={{ bus: 'chords', label: 'Chords' }}
+      summary={
+        <ChordsSummary
+          chords={chords}
+          lengths={chordLengths}
+          locked={progression.slots.map((s) => s.locked)}
+          playing={playing}
+          options={p.options}
+          onToggleLock={actions.onToggleLock}
+        />
+      }
+      collapsedAction={<ToolButton label="Vary unlocked chords" icon={IconWand} onClick={p.onVary} />}
       meta={
-        <Group gap="md" align="center" wrap="wrap">
-          <Group gap="xs" align="baseline">
-            <Text fw={600}>{isRandom ? 'Random progression' : progression.source}</Text>
-            {progression.modified && (
-              <Badge variant="light" color="gray" size="sm">
-                modified
-              </Badge>
-            )}
-            <Text c="dimmed" fz="sm">
-              in {displayKey(p.root)} {getMode(p.mode).name}
-            </Text>
-          </Group>
-          <Group gap={4} className="scale-notes">
-            {p.scale.map((n, i) => (
-              <span key={i} className={`scale-note degree-${i + 1}`} title={`Degree ${i + 1}`}>
+        progression.modified && (
+          <Tooltip label={modifiedLabel} openDelay={200}>
+            <span className="modified-mark" role="img" aria-label={modifiedLabel} tabIndex={0}>
+              <IconPencil size={14} />
+            </span>
+          </Tooltip>
+        )
+      }
+      aside={
+        <Group gap="xs" wrap="wrap">
+          {p.controls}
+        </Group>
+      }
+    >
+      <VisuallyHidden role="status" aria-live="polite">
+        {playing !== null && chords[playing] ? `Playing ${chords[playing].symbol}` : ''}
+      </VisuallyHidden>
+
+      <Group gap="md" className="legend" mb="md" aria-label={`Note colors, ${REFERENCE_LABEL[noteColors]}`}>
+        <span className="legend-reference">Notes {REFERENCE_LABEL[noteColors]}</span>
+        {noteColors === 'chord'
+          ? ROLE_ORDER.filter((r) => chords.some((c) => c.roles.includes(r))).map((r) => (
+              <span key={r} data-tone={toneOfRole(r)} className="legend-item">
+                <span className="legend-dot">{r}</span>
+                {ROLE_NAMES[r]}
+              </span>
+            ))
+          : scale.map((n, d) => (
+              <span key={d} data-tone={toneOfDegree(d)} className="legend-item">
+                <span className="legend-dot">{d + 1}</span>
                 {noteName(n)}
               </span>
             ))}
-          </Group>
-        </Group>
-      }
-      aside={
-        <Select
-          w={190}
-          size="xs"
-          allowDeselect={false}
-          aria-label="Guitar tuning"
-          leftSection={<IconGuitarPick size={14} />}
-          data={namedOptions(TUNINGS)}
-          value={p.tuningId}
-          onChange={(v) => v && p.onTuning(v)}
-        />
-      }
-    >
-      <Group gap="md" className="legend" mb="md">
-        {ROLE_ORDER.filter((r) => chords.some((c) => c.roles.includes(r))).map((r) => (
-          <span key={r} className={`role-${r}`}>
-            {ROLE_LABELS[r]}
-          </span>
-        ))}
       </Group>
 
-      {p.showTab && (
+      {showTab && (
         <Box mb="md">
           <ChordTab
-            tuning={p.tuning}
+            tuning={guitar.tuning}
+            scale={scale}
             chords={chords}
-            shapes={p.guitarShapes}
+            shapes={guitar.shapes}
             comps={p.chordRhythms.map((id) => CHORD_RHYTHMS[id] ?? CHORD_RHYTHMS.sustain)}
-            playing={p.playing}
-            lengths={p.chordLengths}
-            rhythm={p.showRhythm}
-            position={p.position}
+            playing={playing}
+            lengths={chordLengths}
+            spans={chordSpans}
+            rhythm={showRhythm}
+            position={position}
           />
         </Box>
       )}
@@ -133,55 +140,34 @@ export function ChordsSection(p: Props) {
       <SimpleGrid cols={GRID_COLS} spacing={GRID_GAP} ref={grid}>
         {chords.map((chord, i) => (
           <ChordCard
-            key={i}
+            key={progression.slots[i].id}
             index={i}
+            count={chords.length}
+            onMove={(dir) => actions.onSwap(i, i + dir)}
             chord={chord}
             slot={progression.slots[i]}
-            scale={p.scale}
-            view={p.view}
-            pianoNotes={p.pianoVoicings[i]}
-            pianoLabel={p.pianoLabels[i]}
-            onPiano={(dir) => p.onPiano(i, dir)}
-            range={p.ranges[i]}
-            shape={p.guitarShapes[i]}
-            shapeCount={p.shapeCounts[i]}
-            onShape={(dir) => p.onShape(i, dir)}
-            playing={p.playing === i}
-            dragOver={dragOver === i || (touch.dragging !== null && touch.over === i && touch.over !== touch.dragging)}
-            lifted={touch.dragging === i}
+            scale={scale}
+            view={view}
+            pianoNotes={piano.voicings[i]}
+            pianoLabel={piano.labels[i]}
+            onPiano={(dir) => piano.onChange(i, dir)}
+            range={piano.ranges[i]}
+            shape={guitar.shapes[i]}
+            shapeCount={guitar.shapeCounts[i]}
+            onShape={(dir) => guitar.onShape(i, dir)}
+            playing={playing === i}
+            {...reorder.item(i)}
             rerollHint={isRandom ? 'Reroll with any chord of the scale' : 'Reroll with a chord of the same function'}
-            onPlay={() => p.onPlayChord(i)}
-            onToggleLock={() => p.onToggleLock(i)}
-            onReroll={() => p.onReroll(i)}
-            onSetType={(t) => p.onSetType(i, t)}
-            onSetDegree={(d) => p.onSetDegree(i, d)}
+            onPlay={() => actions.onPlay(i)}
+            onToggleLock={() => actions.onToggleLock(i)}
+            onReroll={() => actions.onReroll(i)}
+            onSetType={(t) => actions.onSetType(i, t)}
+            onSetDegree={(d) => actions.onSetDegree(i, d)}
             rhythm={p.rhythmOverrides[i] ?? null}
             onRhythm={(r) => p.onChordRhythm(i, r)}
-            drag={{
-              onDragStart: (e) => {
-                dragFrom.current = i
-                e.dataTransfer.effectAllowed = 'move'
-              },
-              onDragOver: (e) => {
-                if (dragFrom.current === null) return
-                e.preventDefault()
-                setDragOver(i)
-              },
-              onDragLeave: () => setDragOver((d) => (d === i ? null : d)),
-              onDrop: (e) => {
-                e.preventDefault()
-                if (dragFrom.current !== null) p.onSwap(dragFrom.current, i)
-                dragFrom.current = null
-                setDragOver(null)
-              },
-              onDragEnd: () => {
-                dragFrom.current = null
-                setDragOver(null)
-              },
-            }}
           />
         ))}
       </SimpleGrid>
-    </Section>
+    </ModuleShell>
   )
 }

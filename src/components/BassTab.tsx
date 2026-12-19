@@ -1,15 +1,19 @@
 import { ActionIcon, Text, Tooltip } from '@mantine/core'
 import { IconArrowsShuffle, IconLock, IconLockOpen } from '@tabler/icons-react'
 import { useState } from 'react'
+import { useToneContext } from '../hooks/usePrefs'
 import type { BassNote } from '../theory/bass'
 import type { Chord } from '../theory/chords'
-import { fitToLength } from '../theory/comping'
-import type { Position } from '../hooks/usePlayhead'
+import type { ChordSpan } from '../theory/comping'
+import type { SpelledNote } from '../theory/notes'
+import type { Position } from '../types'
 import { Tab } from './Tab'
+import { bassTabBars, nominalSpans } from './tabModel'
 
 interface Props {
   strings: string[]
   labels: string[]
+  scale: SpelledNote[]
   chords: Chord[]
   line: BassNote[][]
   playing: number | null
@@ -17,6 +21,7 @@ interface Props {
   onToggleLock: (bar: number) => void
   onRegenerateBar: (bar: number) => void
   lengths: number[]
+  spans?: ChordSpan[]
   rhythm?: boolean
   position?: Position
 }
@@ -24,6 +29,7 @@ interface Props {
 export function BassTab({
   strings,
   labels,
+  scale,
   chords,
   line,
   playing,
@@ -31,21 +37,13 @@ export function BassTab({
   onToggleLock,
   onRegenerateBar,
   lengths,
+  spans,
   rhythm,
   position,
 }: Props) {
   const [hovered, setHovered] = useState<number | null>(null)
-  const bars = chords.map((_, b) => ({
-    state: locks[b] ? ('locked' as const) : undefined,
-    beats: lengths[b] ?? 4,
-    notes: fitToLength(line[b] ?? [], lengths[b] ?? 4).map((n) => ({
-      beat: n.beat,
-      beats: n.beats,
-      string: n.string,
-      role: n.role,
-      text: n.role === 'ghost' ? 'x' : n.tied ? `(${n.fret})` : String(n.fret),
-    })),
-  }))
+  const tones = useToneContext(scale)
+  const bars = bassTabBars(line, lengths, spans ?? nominalSpans(lengths), locks, chords, tones)
 
   return (
     <Tab

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { chordsOf, scaleOf } from '../test/helpers'
-import { CHORD_TYPES, buildChord, type ChordType } from '../theory/chords'
+import { diatonicChords, scaleOf } from '../test/helpers'
+import { CHORD_TYPES, buildChord, type Chord, type ChordType } from '../theory/chords'
+import { mod, KEY_ROOTS } from '../theory/notes'
 import { ALL_MODES } from '../theory/scales'
-import { TUNINGS, findShapes, stringName, voiceGuitar } from './guitar'
+import { TUNINGS, evaluate, findShapes, stringNames, voiceGuitar, type GuitarShape } from './guitar'
 
 describe('guitar', () => {
   const best = (key: string, mode: string, degree: number, type: ChordType = 'triad') =>
-    findShapes(chordsOf(key, mode, type)[degree])[0]
+    findShapes(diatonicChords(key, mode, type)[degree])[0]
       ?.frets.map((f) => (f === null ? 'x' : f))
       .join('')
 
@@ -20,14 +21,61 @@ describe('guitar', () => {
     expect(best('C', 'major-0', 3, 'sus2')).toBe('xx3011')
   })
 
-  it('finds a shape for every chord of every mode in every key', () => {
-    for (const key of ['C', 'F#', 'Bb', 'E']) {
-      for (const mode of ALL_MODES) {
-        for (const type of CHORD_TYPES) {
-          for (const c of chordsOf(key, mode.id, type)) expect(findShapes(c).length, c.symbol).toBeGreaterThan(0)
-        }
+  describe.each(KEY_ROOTS)('key %s', (key) => {
+    it.each(ALL_MODES.map((m) => m.id))('finds a shape for every chord of %s', (mode) => {
+      for (const type of CHORD_TYPES) {
+        for (const c of diatonicChords(key, mode, type)) expect(findShapes(c).length, c.symbol).toBeGreaterThan(0)
       }
+    })
+  })
+})
+
+describe('shape search', () => {
+  const referenceSearch = (chord: Chord, relaxed: boolean, tuning: number[]): GuitarShape[] => {
+    const pcs = new Set(chord.tones.map((t) => t.pc))
+    const seen = new Map<string, GuitarShape>()
+    for (let pos = 1; pos <= 12; pos++) {
+      const allowed = pos <= 4 ? [0, pos, pos + 1, pos + 2, pos + 3] : [pos, pos + 1, pos + 2, pos + 3]
+      const options = tuning.map((open) => [null, ...allowed.filter((f) => pcs.has(mod(open + f, 12)))])
+      const walk = (s: number, acc: (number | null)[]) => {
+        if (s === tuning.length) {
+          const score = evaluate(chord, acc, relaxed, tuning)
+          const key = acc.join(',')
+          if (score !== null && !seen.has(key)) seen.set(key, { frets: [...acc], score, tuning })
+          return
+        }
+        for (const f of options[s]) walk(s + 1, [...acc, f])
+      }
+      walk(0, [])
     }
+    return [...seen.values()].sort((a, b) => a.score - b.score).slice(0, 12)
+  }
+  const referenceShapes = (chord: Chord, tuning: number[]) => {
+    const strict = referenceSearch(chord, false, tuning)
+    return strict.length > 0 ? strict : referenceSearch(chord, true, tuning)
+  }
+
+  const samples: [string, string, ChordType, string][] = [
+    ['C', 'major-0', 'triad', 'standard'],
+    ['G', 'major-0', '7', 'standard'],
+    ['F#', 'major-5', '9', 'standard'],
+    ['Bb', 'harmonic-0', 'sus4', 'dropD'],
+    ['E', 'major-0', 'sus2', 'openG'],
+    ['D', 'major-0', 'triad', 'dadgad'],
+  ]
+
+  it.each(samples)('matches the unpruned search for %s %s %s in %s tuning', (key, mode, type, tuning) => {
+    for (const chord of diatonicChords(key, mode, type)) {
+      expect(findShapes(chord, TUNINGS[tuning].notes), chord.symbol).toEqual(
+        referenceShapes(chord, TUNINGS[tuning].notes),
+      )
+    }
+  })
+
+  it('returns the same shapes on repeated calls', () => {
+    const chord = diatonicChords('C', 'major-0')[0]
+    expect(findShapes(chord)).toBe(findShapes(chord))
+    expect(findShapes(chord, TUNINGS.dropD.notes)).not.toBe(findShapes(chord))
   })
 })
 
@@ -51,8 +99,8 @@ describe('tunings', () => {
     for (const t of Object.values(TUNINGS)) expect(findShapes(d, t.notes).length, t.name).toBeGreaterThan(0)
     const dropD = findShapes(d, TUNINGS.dropD.notes)[0]
     expect(dropD.frets[0]).toBe(0)
-    expect(stringName(TUNINGS.dropD.notes[0])).toBe('D')
-    expect(stringName(TUNINGS.halfDown.notes[0])).toBe('E♭')
+    expect(stringNames(TUNINGS.dropD.notes)[0]).toBe('D')
+    expect(stringNames(TUNINGS.halfDown.notes)[0]).toBe('E♭')
     const c = [buildChord(scaleOf('C', 'major-0'), 0)]
     const standard = voiceGuitar(c)[0]!
     const openG = voiceGuitar(c, [], TUNINGS.openG.notes)[0]!

@@ -1,20 +1,15 @@
-import { note, startTime, type Bus } from './engine'
+import type { Stroke } from '../theory/comping'
+import type { Bus } from './fx'
+import { startTime } from './graph'
 import { BASS_SOUNDS, CHORD_SOUNDS, MELODY_SOUNDS } from './instruments'
+import { note } from './voice'
 
-export function playChord(
-  midis: number[],
-  strum = false,
-  duration = 1.6,
-  delay = 0,
-  sound = 'keys',
-  velocity = 1,
-  up = false,
-) {
+export function playChord(midis: number[], duration = 1.6, delay = 0, sound = 'keys', velocity = 1, stroke?: Stroke) {
   const start = startTime(delay)
   const level = (0.5 * velocity) / Math.max(midis.length, 1)
   const inst = CHORD_SOUNDS[sound] ?? CHORD_SOUNDS.keys
-  const ordered = up ? [...midis].sort((a, b) => b - a) : [...midis].sort((a, b) => a - b)
-  ordered.forEach((m, i) => note(m, start + (strum ? i * 0.02 : 0), duration, level, inst))
+  const ordered = stroke === 'up' ? [...midis].sort((a, b) => b - a) : [...midis].sort((a, b) => a - b)
+  ordered.forEach((m, i) => note(m, start + (stroke ? i * 0.02 : 0), duration, level, inst))
 }
 
 export function playBass(midi: number, duration: number, delay = 0, sound = 'finger', velocity = 1) {

@@ -1,6 +1,8 @@
 // Rhythm notation for one chord: quantised onsets, written lengths, rests, and values split on the
 // beat structure of 4/4 (no value hides the middle of the bar, short values stay inside their beat).
 
+import { BEATS_PER_BAR, EPS } from './time'
+
 export interface NoteValue {
   beats: number
   flags: number
@@ -20,7 +22,7 @@ const v = (beats: number, flags: number, extra: Partial<NoteValue> = {}): NoteVa
   ...extra,
 })
 
-export const NOTE_VALUES: NoteValue[] = [
+const NOTE_VALUES: NoteValue[] = [
   v(4, 0, { hollow: true, stem: false }),
   v(3, 0, { hollow: true, dotted: true }),
   v(2, 0, { hollow: true }),
@@ -45,7 +47,6 @@ export interface RhythmInput {
   beats: number
 }
 
-const EPS = 1e-4
 const near = (a: number, b: number) => Math.abs(a - b) < EPS
 const frac = (x: number) => x - Math.floor(x + EPS)
 const onGrid = (x: number, step: number) => near(x / step, Math.round(x / step))
@@ -53,7 +54,7 @@ const onGrid = (x: number, step: number) => near(x / step, Math.round(x / step))
 // A value may start at `at` (position inside its 4-beat measure) when it respects the beat structure.
 function fits(value: NoteValue, at: number, rest: boolean): boolean {
   const end = at + value.beats
-  if (end > 4 + EPS) return false
+  if (end > BEATS_PER_BAR + EPS) return false
   if (value.triplet) return Math.floor(at + EPS) === Math.floor(end - EPS)
   if (rest) {
     if (value.dotted) return false
@@ -77,7 +78,7 @@ function split(start: number, length: number, rest: boolean, triplets: boolean, 
   let left = length
   while (left > EPS) {
     const abs = at + offset
-    const pos = abs - Math.floor(abs / 4 + EPS) * 4
+    const pos = abs - Math.floor(abs / BEATS_PER_BAR + EPS) * BEATS_PER_BAR
     const candidates = triplets
       ? NOTE_VALUES.filter((n) => n.triplet || n.beats >= 1)
       : NOTE_VALUES.filter((n) => !n.triplet)

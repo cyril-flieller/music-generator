@@ -1,7 +1,7 @@
 import type { Chord, Role } from './chords'
 import { mod, type SpelledNote } from './notes'
 import { BASS_TUNING } from './neck'
-import { RHYTHMS } from './bassRhythms'
+import { RHYTHMS, STYLE_RHYTHMS } from './bassRhythms'
 import { endingFill } from './bassFills'
 import { chordPitches, note, scalePitches, scaleStep } from './bassCore'
 import type { BarContext, BassRange, Draft, Pitch } from './bassCore'
@@ -12,7 +12,7 @@ export { BASS_STYLES } from './bassTypes'
 export type { BassNote, BassOptions, BassRole, BassStyle, Rhythm } from './bassTypes'
 export { RHYTHMS, STYLE_RHYTHMS, defaultStyleRhythm } from './bassRhythms'
 
-const OWN_RHYTHM: BassStyle[] = ['walking', 'two-feel', 'anticipation', 'boogie', 'funk']
+const OWN_RHYTHM = Object.keys(STYLE_RHYTHMS) as BassStyle[]
 export const hasOwnRhythm = (style: BassStyle) => OWN_RHYTHM.includes(style)
 
 export const BASS_TUNINGS: Record<string, { name: string; notes: number[] }> = {

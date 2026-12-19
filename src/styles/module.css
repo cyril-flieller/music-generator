@@ -1,0 +1,155 @@
+.section {
+  padding: 10px var(--mantine-spacing-md) var(--mantine-spacing-md);
+  background: rgb(255 255 255 / 70%);
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+}
+
+.section-right {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+  margin-left: auto;
+  min-width: 0;
+}
+
+.section-aside {
+  min-width: 0;
+}
+
+.section-more {
+  flex: none;
+}
+
+.section-more:empty {
+  display: none;
+}
+
+.more-target {
+  display: inline-flex;
+}
+
+@media (max-width: 48em) {
+  .section-lead {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .section-right {
+    display: contents;
+  }
+
+  .section-more {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .section-aside {
+    order: 2;
+    flex: 1 0 100%;
+  }
+}
+
+.section-body {
+  padding-top: var(--mantine-spacing-md);
+}
+
+/* Module shell: compact strips in the overview, one focused module with the others as a live side column. */
+.module-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
+  scroll-margin-top: 5rem;
+}
+
+.module-compact {
+  cursor: pointer;
+  padding: 10px var(--mantine-spacing-md);
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--mantine-spacing-md);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.module-compact:hover {
+  border-color: var(--mantine-color-violet-3);
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+/* Chevron, full screen icon, title, mute, remove: one row that never wraps. */
+.module-lead {
+  min-width: 0;
+}
+
+.module-lead h3 {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.section-lead {
+  min-width: 0;
+}
+
+.module-summary {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.module-switcher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: sticky;
+  z-index: 90;
+  padding: 4px 0;
+  background: linear-gradient(180deg, rgb(246 245 255 / 95%), rgb(246 245 255 / 80%));
+  backdrop-filter: blur(6px);
+}
+
+.module-switcher-list {
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 1;
+}
+
+.module-switcher .mantine-Button-root {
+  flex: none;
+}
+
+@media (max-width: 48em) {
+  .section {
+    padding: 10px;
+  }
+
+  .module-layout {
+    gap: var(--mantine-spacing-sm);
+  }
+
+  .module-compact {
+    padding: 10px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+
+  .module-compact .module-summary {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+.module-compact-head {
+  min-width: 0;
+}
+
+.module-compact-remove {
+  display: flex;
+  justify-content: flex-end;
+}

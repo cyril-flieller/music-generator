@@ -6,8 +6,8 @@ import {
   chordLengths,
   chordSpans,
   compHits,
+  compNotes,
   fitToLength,
-  totalBeats,
 } from './comping'
 
 describe('rhythms', () => {
@@ -33,7 +33,6 @@ describe('chord changes', () => {
     ])
     expect(chordSpans(4, CHANGE_PATTERNS.longShort).map((s) => s.length)).toEqual([6, 2, 6, 2])
     expect(chordSpans(3, CHANGE_PATTERNS.tresillo).map((s) => s.start)).toEqual([0, 3, 6])
-    expect(totalBeats(4, CHANGE_PATTERNS.half)).toBe(8)
   })
 
   it('anticipates every change after the first one when pushed', () => {
@@ -87,5 +86,34 @@ describe('chords in the bar', () => {
 
   it('plays the second bar of two-bar rhythms on the second chord', () => {
     expect(compHits(CHORD_RHYTHMS.clave32, 4, 4).map((h) => h.beat)).toEqual([1, 2])
+  })
+})
+
+describe('compNotes', () => {
+  const block = { beat: 0, beats: 1, velocity: 1, kind: 'block' as const }
+
+  it('keeps the whole voicing on block, down and up hits', () => {
+    const hits = [block, { ...block, kind: 'down' as const }, { ...block, kind: 'up' as const }]
+    expect(compNotes(hits, [67, 60, 64])).toEqual([
+      [67, 60, 64],
+      [67, 60, 64],
+      [67, 60, 64],
+    ])
+  })
+
+  it('plays the lowest note on low hits', () => {
+    expect(compNotes([{ ...block, kind: 'low' }, block], [67, 60, 64])).toEqual([[60], [67, 60, 64]])
+  })
+
+  it('walks the sorted notes in arpeggio order, indexed by hit position', () => {
+    const arp = { ...block, kind: 'arp' as const }
+    expect(compNotes([arp, arp, arp, arp], [67, 60, 64], 'up')).toEqual([[60], [64], [67], [60]])
+    expect(compNotes([arp, arp, arp, arp, arp], [60, 64, 67], 'upDown')).toEqual([[60], [64], [67], [64], [60]])
+    expect(compNotes([block, arp], [60, 64, 67], 'up')).toEqual([[60, 64, 67], [64]])
+  })
+
+  it('repeats the only note of a single-note voicing', () => {
+    const arp = { ...block, kind: 'arp' as const }
+    expect(compNotes([arp, arp], [60], 'up')).toEqual([[60], [60]])
   })
 })

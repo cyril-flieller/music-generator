@@ -1,4 +1,5 @@
 import { beamGroups, isTripletStart, type RhythmSymbol } from '../theory/rhythm'
+import { clsx } from '../util/clsx'
 
 const STEM = 12
 const HEAD_RX = 3.4
@@ -14,7 +15,7 @@ function Note({ x, y, symbol, flags }: { x: number; y: number; symbol: RhythmSym
         rx={value.hollow ? 4 : HEAD_RX}
         ry={value.hollow ? 2.8 : 2.4}
         transform={`rotate(-20 ${x} ${y})`}
-        className={value.hollow ? 'rhythm-head hollow' : 'rhythm-head'}
+        className={clsx('rhythm-head', value.hollow && 'hollow')}
       />
       {value.stem && <line x1={sx} x2={sx} y1={y - 0.5} y2={y - STEM} className="rhythm-stem" />}
       {flags &&

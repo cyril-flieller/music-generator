@@ -1,0 +1,123 @@
+svg.neck {
+  display: block;
+  width: 100%;
+  min-width: 560px;
+}
+
+.bass-card svg.neck {
+  min-width: 0;
+}
+
+.neck-wood {
+  fill: #f6efe4;
+  stroke: #e2d6c2;
+}
+
+.inlay {
+  fill: #e2d6c2;
+}
+
+.neck-fret {
+  stroke: #c9bba4;
+  stroke-width: 1.5;
+}
+
+.neck-nut {
+  stroke: #3d3a35;
+  stroke-width: 5;
+}
+
+.neck-string {
+  stroke: #8d8475;
+}
+
+.neck-fret-number {
+  font-size: 9px;
+  text-anchor: middle;
+  fill: var(--mantine-color-dimmed);
+}
+
+.neck-dot {
+  fill: var(--tone-fill);
+  stroke: var(--tone-edge);
+  stroke-width: 1.5;
+}
+
+g[data-tone='out'] .neck-dot,
+g[data-art='ghost'] .neck-dot {
+  fill: transparent;
+}
+
+.neck-label {
+  font-size: 9px;
+  font-weight: 600;
+  text-anchor: middle;
+  fill: var(--tone-on);
+  pointer-events: none;
+}
+
+.neck-root {
+  fill: none;
+  stroke: var(--tone-edge);
+  stroke-width: 1.5;
+}
+
+.neck-playing {
+  fill: none;
+  stroke: var(--state-playing);
+  stroke-width: 2.5;
+}
+
+.faded .neck-dot {
+  fill: var(--tone-tint);
+}
+
+.faded .neck-label {
+  fill: var(--tone-ink);
+}
+
+.neck-box {
+  fill: var(--mantine-color-violet-5);
+  fill-opacity: 0.08;
+  stroke: var(--mantine-color-violet-5);
+  stroke-opacity: 0.45;
+  stroke-width: 1.25;
+}
+
+.neck-shape {
+  fill: none;
+  stroke: var(--state-lock);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.neck-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.neck-label.small {
+  font-size: 7px;
+}
+
+.sounding {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(1.25);
+}
+
+.neck-target {
+  fill: none;
+  stroke: var(--mantine-color-gray-6);
+  stroke-width: 1.25;
+}
+
+.faded .neck-target {
+  opacity: 0.4;
+}
+
+.neck-shape.strong {
+  stroke-width: 4.5;
+}

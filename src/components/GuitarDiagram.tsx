@@ -1,5 +1,5 @@
-import { roleOfPc, toneOfPc, type Chord } from '../theory/chords'
-import { noteName } from '../theory/notes'
+import { toneOfPc, type Chord } from '../theory/chords'
+import { markOf, markTitle, type ToneContext } from '../theory/marks'
 import { frettedOf, type GuitarShape } from '../voicing/guitar'
 
 const FRETS = 5
@@ -11,9 +11,10 @@ const TOP = 26
 interface Props {
   chord: Chord
   shape: GuitarShape | null
+  tones: ToneContext
 }
 
-export function GuitarDiagram({ chord, shape }: Props) {
+export function GuitarDiagram({ chord, shape, tones }: Props) {
   if (!shape) return <p className="no-shape">No playable shape found</p>
   const fretted = frettedOf(shape.frets)
   const maxFret = fretted.length ? Math.max(...fretted) : 0
@@ -58,20 +59,24 @@ export function GuitarDiagram({ chord, shape }: Props) {
             </text>
           )
         const midi = shape.tuning[s] + f
-        const role = roleOfPc(chord, midi)
-        const tone = toneOfPc(chord, midi)
+        const mark = markOf(midi, tones, chord, toneOfPc(chord, midi))
+        const { tone, label } = mark
         if (f === 0)
           return (
-            <circle key={s} cx={sx(s)} cy={TOP - 13} r={5} className={`open role-${role}`}>
-              <title>{tone && noteName(tone)}</title>
-            </circle>
+            <g key={s} data-tone={mark.tone}>
+              <circle cx={sx(s)} cy={TOP - 13} r={5} className="open-string">
+                <title>{`${markTitle(mark)}, open`}</title>
+              </circle>
+            </g>
           )
         const cy = TOP + (f - base + 0.5) * FRET_GAP
         return (
-          <g key={s}>
-            <circle cx={sx(s)} cy={cy} r={8} className={`dot role-${role}`} />
+          <g key={s} data-tone={tone}>
+            <title>{markTitle(mark)}</title>
+            {tone === 's1' && <circle cx={sx(s)} cy={cy} r={10.5} className="dot-root" />}
+            <circle cx={sx(s)} cy={cy} r={8} className="dot" />
             <text x={sx(s)} y={cy} dominantBaseline="central" className="dot-label">
-              {tone && noteName(tone)}
+              {label}
             </text>
           </g>
         )

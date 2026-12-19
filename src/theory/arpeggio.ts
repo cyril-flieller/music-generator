@@ -89,14 +89,14 @@ export const ARP_PATTERNS: Record<string, ArpPattern> = {
   dropOctave: p('Wide', 'Octave drop', (n) => [n, 0, 1, 2]),
 }
 
-export const chordStack = (chord: Chord) => [...new Set(chord.intervals.map((i) => mod(i, 12)))].sort((a, b) => a - b)
+const chordStack = (chord: Chord) => [...new Set(chord.intervals.map((i) => mod(i, 12)))].sort((a, b) => a - b)
 
 export const stackInterval = (chord: Chord, step: number) => {
   const stack = chordStack(chord)
   return stack[mod(step, stack.length)] + 12 * Math.floor(step / stack.length)
 }
 
-export const patternSteps = (chord: Chord, pattern: ArpPattern) => pattern.steps?.(chordStack(chord).length) ?? []
+const patternSteps = (chord: Chord, pattern: ArpPattern) => pattern.steps?.(chordStack(chord).length) ?? []
 
 const rootNear = (pc: number, target: number, low: number, high: number) => {
   let best = low + mod(pc - low, 12)

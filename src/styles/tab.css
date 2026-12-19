@@ -1,0 +1,155 @@
+.tab-row {
+  width: 100%;
+}
+
+.tab-row svg {
+  display: block;
+}
+
+.tab-header {
+  position: relative;
+  height: 30px;
+}
+
+.tab-bar-head {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 4px 0 10px;
+  min-width: 0;
+}
+
+.tab-bar-tools {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.tab-idle {
+  fill: transparent;
+}
+
+.tab-locked {
+  fill: var(--mantine-color-gray-0);
+  stroke: var(--state-lock);
+  stroke-dasharray: 4 3;
+}
+
+.tab-beat {
+  stroke: #e4e4ec;
+  stroke-dasharray: 2 3;
+}
+
+.tab-duration {
+  fill: var(--tone-edge);
+}
+
+[data-art='ghost'] .tab-duration,
+[data-art='approach'] .tab-duration {
+  fill: none;
+  stroke: var(--tone-edge);
+  stroke-width: 1;
+}
+
+[data-art='approach'] .tab-duration {
+  stroke-dasharray: 2 2;
+}
+
+.tab-line {
+  stroke: #b8b8c4;
+}
+
+.tab-bar {
+  stroke: #6b6b78;
+  stroke-width: 1.5;
+}
+
+.tab-string-name {
+  font-size: 10px;
+  fill: var(--mantine-color-dimmed);
+  font-weight: 600;
+}
+
+.tab-note-bg {
+  fill: #fff;
+}
+
+.tab-note {
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: var(--tone-ink);
+}
+
+[data-tone='s1'] .tab-note {
+  text-decoration: underline;
+}
+
+.tab-playing {
+  fill: var(--state-playing-tint);
+}
+
+.tab-bar-tools > * {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.tab-bar-head.hovered .tab-bar-tools > *,
+.tab-bar-head:focus-within .tab-bar-tools > *,
+.tab-bar-tools > :focus-visible,
+.tab-bar-tools > [aria-pressed='true'] {
+  opacity: 1;
+}
+
+.tab-row svg line,
+.tab-row svg text,
+.tab-row svg g rect {
+  pointer-events: none;
+}
+
+.comp-arrow {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--mantine-color-dark-4);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.tab-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tab-string-name.outside {
+  text-anchor: end;
+}
+
+.tab-bar.open {
+  stroke-dasharray: 2 3;
+  opacity: 0.6;
+}
+
+.tab-note-on .tab-note-bg {
+  fill: var(--tone-fill);
+  stroke: var(--state-playing);
+  stroke-width: 1.5;
+}
+
+.tab-note-on .tab-note {
+  fill: var(--tone-on);
+  font-weight: 800;
+}
+
+.tab-note-on .tab-duration {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tab-bar-tools > * {
+    opacity: 1;
+  }
+}

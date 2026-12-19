@@ -1,3 +1,5 @@
+import { BEATS_PER_BAR } from './time'
+
 export const DRUM_VOICES = ['crash', 'ride', 'openHat', 'closedHat', 'tom', 'clap', 'rim', 'snare', 'kick'] as const
 export type DrumVoice = (typeof DRUM_VOICES)[number]
 
@@ -131,7 +133,7 @@ function level(voice: DrumVoice, ch: string | undefined, step: number, perBeat: 
 }
 
 export function patternRows(pattern: DrumPattern): Record<DrumVoice, Hit[]> {
-  const perBeat = pattern.steps / 4
+  const perBeat = pattern.steps / BEATS_PER_BAR
   return Object.fromEntries(
     DRUM_VOICES.map((v) => {
       const row = pattern.rows[v] ?? ''

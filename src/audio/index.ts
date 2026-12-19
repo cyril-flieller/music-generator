@@ -1,20 +1,44 @@
+export { disposeTrack, setMix } from './engine'
 export {
   BUSES,
-  LATENCY,
-  audioTime,
+  DEFAULT_MIX,
+  FX_PRESETS,
+  FX_SPEC,
+  FX_TYPES,
+  MAX_FX,
+  newSlot,
+  trackBus,
+  type Bus,
+  type Channel,
+  type EnumParam,
+  type FixedBus,
+  type FxSlot,
+  type FxType,
+  type Mix,
+  type NumberParam,
+} from './fx'
+export { LATENCY, audioTime, createMeter, resumeAudio, setTempo, type Meter } from './graph'
+export {
+  addEffect,
+  applyEffectPreset,
+  batchMix,
+  changeEffectType,
+  channelOf,
+  clearSolo,
   getMix,
+  getSolo,
+  moveEffect,
+  removeEffect,
   resetMix,
   setChannel,
+  setEffectOn,
+  setEffectParams,
   setMaster,
-  setTempo,
-  trackBus,
-  channelOf,
-  stopAll,
-  type Bus,
-  type FixedBus,
-  type Channel,
-  type Mix,
-} from './engine'
-export { BASS_SOUNDS, CHORD_SOUNDS, MELODY_SOUNDS, type Instrument } from './instruments'
+  setSolo,
+  subscribeMix,
+  subscribeSolo,
+} from './mixStore'
+export { BASS_SOUNDS, CHORD_SOUNDS, MELODY_SOUNDS } from './instruments'
 export { playBass, playChord, playMelody } from './play'
-export { DRUM_KITS, playDrum, type DrumKit } from './drums'
+export { DRUM_KITS, playDrum } from './drums'
+export { stopAll } from './voice'

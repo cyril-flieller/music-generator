@@ -1,15 +1,16 @@
 import { useMatches } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useRef } from 'react'
 import { useLiveHighlight } from '../hooks/useLiveHighlight'
-import type { Position } from '../hooks/usePlayhead'
+import type { Tone } from '../display/tones'
+import type { Position } from '../types'
 import { notate } from '../theory/rhythm'
+import { BEATS_PER_BAR } from '../theory/time'
+import { isOnBeat, startsOf } from '../theory/timeline'
 import { Rhythm } from './RhythmGlyph'
 import { GRID_COLS, TAB_PAD, layoutGridRows } from './tabLayout'
-
-const roleColor = (role: string) =>
-  role === 'R' ? 'var(--R)' : /^\d$/.test(role) ? `var(--T${role})` : 'var(--mantine-color-gray-6)'
+import { clsx } from '../util/clsx'
 
 const TOP = 12
 const GAP = 16
@@ -21,8 +22,11 @@ export interface TabNote {
   beats: number
   string: number
   text: string
-  role: string
-  opacity?: number
+  midi: number
+  tone: Tone
+  art?: 'ghost' | 'approach'
+  // How hard the note is played, 0 to 1: it sets the thickness of the duration bar.
+  velocity?: number
 }
 
 export interface TabBar {
@@ -53,8 +57,8 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
   const top = strings.length - 1
   const hasMarks = bars.some((b) => b.marks?.length)
   const bottom = TOP + GAP * top
-  const offsets = bars.map((_, b) => bars.slice(0, b).reduce((sum, bar) => sum + (bar.beats ?? 4), 0))
-  const onBarline = (beat: number) => Math.abs(beat / 4 - Math.round(beat / 4)) < 1e-6
+  const offsets = startsOf(bars.map((b) => b.beats ?? BEATS_PER_BAR))
+  const onBarline = (beat: number) => isOnBeat(beat / BEATS_PER_BAR)
   const rhythmY = bottom + 24
   const marksY = rhythm ? bottom + 42 : bottom + 18
   const height = bottom + (rhythm ? 34 : 0) + (hasMarks ? 24 : 12)
@@ -71,8 +75,8 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
       {rows.map((row) => {
         const { width } = row
         const barX = (b: number) => row.start.get(b)!
-        const beatsOf = (b: number) => bars[b].beats ?? 4
-        const beatW = (b: number) => (row.beat.get(b)! * 4) / beatsOf(b)
+        const beatsOf = (b: number) => bars[b].beats ?? BEATS_PER_BAR
+        const beatW = (b: number) => (row.beat.get(b)! * BEATS_PER_BAR) / beatsOf(b)
         const barW = (b: number) => beatW(b) * beatsOf(b) + PAD
         const noteX = (b: number, beat: number) => barX(b) + PAD / 2 + 9 + beat * beatW(b)
         const pct = (v: number) => `${(v / width) * 100}%`
@@ -83,7 +87,7 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
               {row.bars.map((b) => (
                 <div
                   key={b}
-                  className={`tab-bar-head ${headerClass?.(b) ?? ''}`}
+                  className={clsx('tab-bar-head', headerClass?.(b))}
                   onMouseEnter={hover(b)}
                   onMouseLeave={hover(null)}
                   style={{ left: pct(barX(b) + CARD_PADDING - 10), width: pct(barW(b) - CARD_PADDING + 10) }}
@@ -131,7 +135,7 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
                       x2={barX(b) + dx}
                       y1={TOP}
                       y2={bottom}
-                      className={onBarline(offsets[b] + (dx === 0 ? 0 : beatsOf(b))) ? 'tab-bar' : 'tab-bar open'}
+                      className={clsx('tab-bar', !onBarline(offsets[b] + (dx === 0 ? 0 : beatsOf(b))) && 'open')}
                     />
                   ))}
                   {Array.from({ length: beatsOf(b) - 1 }, (_, k) => k + 1).map((beat) => (
@@ -149,21 +153,21 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
                     return (
                       <g
                         key={k}
-                        opacity={n.opacity ?? 1}
+                        data-tone={n.tone}
+                        data-art={n.art}
                         data-start={offsets[b] + n.beat}
                         data-end={offsets[b] + n.beat + Math.max(n.beats, 0.25)}
-                        style={{ '--on-color': roleColor(n.role) } as CSSProperties}
                       >
                         <rect
                           x={x}
-                          y={y(n.string) - 2}
+                          y={y(n.string) - 1 - (n.velocity ?? 1)}
                           width={Math.max(n.beats * beatW(b) - 12, 2)}
-                          height={4}
+                          height={2 + 2 * (n.velocity ?? 1)}
                           rx={2}
-                          className={`tab-duration role-${n.role}`}
+                          className="tab-duration"
                         />
                         <rect x={x - 8} y={y(n.string) - 7} width={16} height={14} rx={4} className="tab-note-bg" />
-                        <text x={x} y={y(n.string) + 4} className={`tab-note role-${n.role}`}>
+                        <text x={x} y={y(n.string) + 4} className="tab-note">
                           {n.text}
                         </text>
                       </g>

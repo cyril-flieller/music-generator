@@ -1,0 +1,118 @@
+import { useEffect, useRef, useState } from 'react'
+import { setTempo, stopAll } from '../audio'
+import { createSongCompiler, sameSegments } from '../song/compile'
+import type { ResolvedScene } from '../song/resolve'
+import type { PartId, Song } from '../song/types'
+import { createSignal } from '../util/signal'
+import { useAudioGate } from './useAudioGate'
+import { useLatest } from './useLatest'
+import { usePlayback, type HeardNote, type ImprovLayer, type ImprovNote, type Segment } from './usePlayback'
+
+interface Options {
+  resolved: ResolvedScene
+  song: Song
+  page: 'scene' | 'song'
+}
+
+// The three ways to play: the scene on a loop, the improv line alone, and the parts of the song one after the other.
+export function useScenePlayback({ resolved, song, page }: Options) {
+  const audio = useAudioGate()
+  const [loop, setLoop] = useState(true)
+  const [mainOn, setMainOn] = useState(false)
+  const [improvOn, setImprovOn] = useState(false)
+  const [songOn, setSongOn] = useState(false)
+  const [improvNote] = useState(() => createSignal<ImprovNote | null>(null))
+  const [bassNote] = useState(() => createSignal<HeardNote | null>(null))
+  const improvLayer = useRef<ImprovLayer | null>(null)
+  const [compile] = useState(createSongCompiler)
+  const latestSong = useLatest(song)
+  const [liveSegments, setLiveSegments] = useState<Segment[]>([])
+  useEffect(() => setTempo(song.bpm), [song.bpm])
+
+  const transport = usePlayback({
+    ...resolved,
+    loop,
+    mainOn,
+    improvOn,
+    improvLayer,
+    onImprovNote: improvNote.set,
+    onBassNote: bassNote.set,
+    onMainEnd: () => setMainOn(false),
+    onEnd: () => {
+      setMainOn(false)
+      setImprovOn(false)
+      setSongOn(false)
+    },
+  })
+
+  // One stop for everything: the main layers, the improv layer and the piano roll tracks.
+  const stop = () => {
+    setSongOn(false)
+    setMainOn(false)
+    setImprovOn(false)
+    transport.stop()
+  }
+
+  // The getter is read at every part boundary, so an edit saved while the song plays lands on the next part.
+  const playSong = async (fromId?: PartId, only = false) => {
+    if (!(await audio.ensure())) return
+    setMainOn(false)
+    setImprovOn(false)
+    setSongOn(true)
+    transport.playSong(() => {
+      const all = compile(latestSong.current)
+      const at = fromId ? all.findIndex((g) => g.partId === fromId) : 0
+      const picked = at < 0 ? all : only ? all.slice(at, at + 1) : all.slice(at)
+      setLiveSegments((shown) => (sameSegments(shown, picked) ? shown : picked))
+      return picked
+    }, loop)
+  }
+
+  const play = async () => {
+    if (page === 'song') return playSong()
+    if (!(await audio.ensure())) return
+    setSongOn(false)
+    setMainOn(true)
+    transport.resumeMain()
+    if (songOn || !transport.running()) transport.play({ mainOn: true, improvOn })
+  }
+
+  const toggleImprov = async (on: boolean) => {
+    if (on && !(await audio.ensure())) return
+    setImprovOn(on)
+    if (on && songOn) setSongOn(false)
+    if (on && (songOn || !transport.running())) transport.play({ mainOn: false, improvOn: true })
+    if (!on) {
+      if (!mainOn) return stop()
+      stopAll(['melody'])
+      improvNote.set(null)
+    }
+  }
+
+  // The melody module is gone: its line stops and its layer is dropped.
+  const releaseImprov = () => {
+    if (improvOn) void toggleImprov(false)
+    improvLayer.current = null
+  }
+
+  return {
+    audio,
+    transport,
+    loop,
+    toggleLoop: () => setLoop((l) => !l),
+    mainOn,
+    improvOn,
+    songOn,
+    liveSegments,
+    improvNote,
+    bassNote,
+    improvLayer,
+    play,
+    stop,
+    playSong,
+    toggleImprov,
+    releaseImprov,
+  }
+}
+
+export type ScenePlayback = ReturnType<typeof useScenePlayback>

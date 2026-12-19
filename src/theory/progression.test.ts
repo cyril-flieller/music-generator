@@ -11,16 +11,31 @@ import {
   anotherPreset,
   applyPreset,
   padBars,
+  swapSlots,
+  type KeyedSlot,
   randomKeyAndMode,
   randomProgression,
+  randomStart,
   rerolled,
   reseed,
   type BassBar,
 } from './progression'
 
 const scale = scaleOf('C', 'major-0')
-const free = (degree: number, type: Slot['type'] = 'triad'): Slot => ({ degree, type, locked: false })
-const locked = (degree: number, type: Slot['type'] = 'triad'): Slot => ({ degree, type, locked: true })
+let nextId = 1000
+const free = (degree: number, type: Slot['type'] = 'triad'): KeyedSlot => ({
+  id: nextId++,
+  degree,
+  type,
+  locked: false,
+})
+const locked = (degree: number, type: Slot['type'] = 'triad'): KeyedSlot => ({
+  id: nextId++,
+  degree,
+  type,
+  locked: true,
+})
+const bare = ({ id: _id, ...slot }: KeyedSlot): Slot => slot
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -34,19 +49,19 @@ describe('applyPreset', () => {
     const result = applyPreset(preset, [free(2, '7'), free(2, '7')])
     expect(result.source).toBe('Pop axis add9')
     expect(result.modified).toBe(false)
-    expect(result.slots).toEqual(target.map((c) => ({ ...c, locked: false })))
+    expect(result.slots.map(bare)).toEqual(target.map((c) => ({ ...c, locked: false })))
   })
 
   it('keeps a locked slot and flags the progression as modified when it differs', () => {
     const lockedSlot = locked(3, '9')
     const result = applyPreset(preset, [free(0), lockedSlot])
     expect(result.slots[1]).toBe(lockedSlot)
-    expect(result.slots[0]).toEqual({ ...target[0], locked: false })
+    expect(bare(result.slots[0])).toEqual({ ...target[0], locked: false })
     expect(result.modified).toBe(true)
   })
 
   it('is not modified when a locked slot matches the preset', () => {
-    const result = applyPreset(preset, [{ ...target[0], locked: true }])
+    const result = applyPreset(preset, [{ ...target[0], id: 1, locked: true }])
     expect(result.slots[0].locked).toBe(true)
     expect(result.modified).toBe(false)
   })
@@ -57,6 +72,51 @@ describe('applyPreset', () => {
       Array.from({ length: 8 }, () => free(1)),
     )
     expect(result.slots).toHaveLength(target.length)
+  })
+})
+
+describe('slot ids', () => {
+  const preset = presetByName('Pop axis add9')
+  const ids = (slots: KeyedSlot[]) => slots.map((s) => s.id)
+
+  it('gives every slot a distinct id', () => {
+    const result = applyPreset(preset, [])
+    expect(new Set(ids(result.slots)).size).toBe(result.slots.length)
+  })
+
+  it('keeps the id of the slot at the same index when a preset is applied', () => {
+    const previous = [free(0), free(1), free(2), free(3)]
+    expect(ids(applyPreset(preset, previous).slots)).toEqual(ids(previous))
+  })
+
+  it('keeps ids through a random progression and gives new slots fresh ones', () => {
+    const previous = [free(0), free(1)]
+    const result = randomProgression(previous, 4, scale)
+    expect(ids(result.slots).slice(0, 2)).toEqual(ids(previous))
+    expect(new Set(ids(result.slots)).size).toBe(4)
+  })
+
+  it('keeps the id through a reroll', () => {
+    const slot = free(0, '7')
+    expect(rerolled(slot, true, scale).id).toBe(slot.id)
+    expect(rerolled(slot, false, scale).id).toBe(slot.id)
+  })
+
+  it('moves ids with the slots on a swap', () => {
+    const slots = [free(0), free(1), free(2)]
+    const swapped = swapSlots(slots, 0, 2)
+    expect(ids(swapped)).toEqual([slots[2].id, slots[1].id, slots[0].id])
+    expect(swapped[0]).toBe(slots[2])
+  })
+
+  it('does not change the chords or consume extra randomness', () => {
+    const run = () => {
+      vi.spyOn(Math, 'random').mockImplementation(seededRng(7))
+      const result = randomProgression([], 6, scale)
+      vi.restoreAllMocks()
+      return result.slots.map(bare)
+    }
+    expect(run()).toEqual(run())
   })
 })
 
@@ -205,5 +265,22 @@ describe('randomKeyAndMode', () => {
       seen.add(mode)
     }
     expect(seen.size).toBeGreaterThan(10)
+  })
+})
+
+describe('randomStart', () => {
+  it('is reproducible with a seeded generator', () => {
+    const shape = (seed: number) => {
+      const { key, mode, progression, feel } = randomStart(4, seededRng(seed))
+      return { key, mode, feel, source: progression.source, chords: progression.slots.map((s) => [s.degree, s.type]) }
+    }
+    expect(shape(7)).toEqual(shape(7))
+  })
+
+  it('draws everything from the generator it is given', () => {
+    const random = vi.spyOn(Math, 'random')
+    randomStart(4, seededRng(3))
+    expect(random).not.toHaveBeenCalled()
+    random.mockRestore()
   })
 })

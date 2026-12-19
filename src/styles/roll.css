@@ -1,0 +1,181 @@
+.roll {
+  --roll-col: 12px;
+  --roll-row: 13px;
+  display: grid;
+  min-width: max-content;
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.roll-chord {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-left: 2px solid var(--tone-edge);
+  color: var(--mantine-color-dark-5);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.roll-chord.playing {
+  background: var(--tone-tint);
+  color: var(--tone-ink);
+}
+
+.roll-key {
+  font-size: 9px;
+  line-height: var(--roll-row);
+  padding-right: 6px;
+  text-align: right;
+  color: var(--mantine-color-dimmed);
+  border-bottom: 1px solid var(--mantine-color-gray-2);
+  background: #fff;
+  position: sticky;
+  left: 0;
+  z-index: 4;
+}
+
+.roll-key.black {
+  background: var(--mantine-color-gray-1);
+}
+
+.roll-key.c {
+  color: var(--mantine-color-dark-5);
+  font-weight: 700;
+}
+
+.roll-key.tonic {
+  color: var(--scale-ink);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--scale-edge);
+}
+
+.roll-cell {
+  border-bottom: 1px solid var(--mantine-color-gray-1);
+  border-left: 1px solid var(--mantine-color-gray-0);
+  cursor: pointer;
+  scroll-margin-left: 52px;
+}
+
+.roll-cell:focus-visible,
+.drum-cell:focus-visible {
+  outline: 2px solid var(--state-focus);
+  outline-offset: -2px;
+  z-index: 3;
+}
+
+/* Rows tell the scale apart neutrally: a tint for its notes, a stronger one for the tonic. */
+.roll-cell.in-scale {
+  background: var(--scale-tint);
+}
+
+.roll-cell.tonic {
+  background: var(--scale-fill);
+}
+
+.roll-cell.beat {
+  border-left-color: var(--mantine-color-gray-3);
+}
+
+.roll-cell.bar {
+  border-left-color: var(--mantine-color-gray-5);
+}
+
+.roll-cell.chord-start {
+  border-left: 2px solid var(--scale-edge);
+}
+
+.roll-cell:hover {
+  background: var(--scale-fill);
+}
+
+/* A note is its tone: the fill, an edge of the same hue, and the ring of the playing note outside it. A note out of the
+   scale is hollow with a dashed edge. Hovering it thickens the edge. */
+.roll-note {
+  --edge: inset 0 0 0 1px var(--tone-edge);
+  --ring: 0 0 0 0 transparent;
+  margin: 1px 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--tone-fill);
+  box-shadow: var(--ring), var(--edge);
+  cursor: pointer;
+  z-index: 1;
+  padding: 0;
+}
+
+.roll-note[data-tone='out'],
+.roll-note[data-tone='out']:hover {
+  --edge: 0 0 0 0 transparent;
+  outline: 1px dashed var(--tone-edge);
+  outline-offset: -1px;
+}
+
+.roll-note:hover {
+  --edge: inset 0 0 0 2px var(--tone-edge);
+}
+
+.roll-note.playing {
+  --ring: var(--ring-playing-out);
+  z-index: 2;
+}
+
+.track-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 6px 10px;
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-gray-0);
+  border: 1px solid var(--mantine-color-gray-2);
+}
+
+.track-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.track-control-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.track-transpose-value {
+  min-width: 78px;
+  font-variant-numeric: tabular-nums;
+}
+
+.section-aside .track-toolbar {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+@media (pointer: coarse) {
+  .roll {
+    --roll-col: 32px;
+    --roll-row: 32px;
+  }
+
+  .roll-scroll {
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+
+  .roll-chord {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--mantine-color-body);
+  }
+
+  .roll-key {
+    font-size: 11px;
+  }
+}

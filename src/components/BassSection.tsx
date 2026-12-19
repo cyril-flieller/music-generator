@@ -1,7 +1,8 @@
-import { Button, Card, Group, Select, SimpleGrid, Stack, Switch, Text, Tooltip } from '@mantine/core'
+import { Button, Card, Group, SimpleGrid, Stack, Switch, Text, Tooltip } from '@mantine/core'
 import { IconInfoCircle, IconRefresh } from '@tabler/icons-react'
 import { BASS_SOUNDS } from '../audio'
-import type { Position } from '../hooks/usePlayhead'
+import type { HeardNote } from '../hooks/usePlayback'
+import type { Signal } from '../util/signal'
 import {
   BASS_TUNINGS,
   RHYTHMS,
@@ -12,62 +13,31 @@ import {
   type BassOptions,
   type BassStyle,
 } from '../theory/bass'
-import { toneOfPc, type Chord } from '../theory/chords'
-import { mod, noteName, spell, type SpelledNote } from '../theory/notes'
-import { stringName } from '../voicing/guitar'
+import { STYLE_GROUPS, STYLE_HINTS, STYLE_LABELS } from '../theory/bassTypes'
+import { type Chord } from '../theory/chords'
+import { type SpelledNote } from '../theory/notes'
+import { nameOfNote } from '../theory/noteNames'
+import { toneOfDegree } from '../display/tones'
+import { clsx } from '../util/clsx'
+import { useToneContext } from '../hooks/usePrefs'
+import { markOf } from '../theory/marks'
+import { stringNames } from '../voicing/guitar'
 import { keyboardRange } from '../voicing/piano'
 import { BassTab } from './BassTab'
-import type { View } from './ChordCard'
+import { useScene, type View } from './sceneContext'
 import { Fretboard, type NeckMark } from './Fretboard'
 import { genreOptions, namedOptions } from './selectData'
+import { MoreMenu } from './MoreMenu'
 import { Piano, type KeyMark } from './Piano'
-import { Section } from './Section'
+import { ModuleShell } from './ModuleShell'
+import { HeardStrip } from './compact/HeardStrip'
 import { GRID_COLS, GRID_GAP } from './tabLayout'
-
-const STYLE_GROUPS: [string, BassStyle[]][] = [
-  ['Basics', ['pedal', 'root-fifth', 'octave', 'arpeggio', 'smooth']],
-  ['Jazz', ['walking', 'two-feel']],
-  ['Groove', ['anticipation', 'boogie', 'funk']],
-]
-
-const STYLE_HINTS: Record<BassStyle, string> = {
-  pedal: 'Root only.',
-  'root-fifth': 'Root, then the 5th or the octave.',
-  octave: 'Root and octave, alternating.',
-  arpeggio: 'Chord tones as an arpeggio.',
-  smooth: 'Closest chord tone to the last bass note (inversions).',
-  walking: 'Quarter notes walking to the next root.',
-  'two-feel': 'Root and 5th on half notes, lead-in on beat 4.',
-  anticipation: 'Next root played early, tied over the bar.',
-  boogie: 'R 3 5 6 ♭7 and back, blues style.',
-  funk: 'Root, octave and 7th in 16ths with ghost notes.',
-}
-
-const STYLE_LABELS: Record<BassStyle, string> = {
-  pedal: 'Pedal',
-  'root-fifth': 'Root-fifth',
-  octave: 'Octaves',
-  arpeggio: 'Arpeggio',
-  smooth: 'Smooth line',
-  walking: 'Walking',
-  'two-feel': 'Two-feel',
-  anticipation: 'Anticipation',
-  boogie: 'Boogie',
-  funk: 'Funk',
-}
+import { OptionSelect } from './OptionSelect'
 
 interface Props {
-  position?: Position
-  showTab: boolean
-  showRhythm: boolean
-  chordLengths: number[]
-  chords: Chord[]
-  scale: SpelledNote[]
   line: BassNote[][]
   style: BassStyle
   onStyle: (style: BassStyle) => void
-  withBass: boolean
-  onWithBass: (on: boolean) => void
   onRegenerate: () => void
   rhythm: string
   tuning: string
@@ -80,15 +50,7 @@ interface Props {
   locks: boolean[]
   sound: string
   onSound: (sound: string) => void
-  view: View
-  playing: number | null
-}
-
-function nameOf(midi: number, chord: Chord, scale: SpelledNote[]) {
-  const tone = toneOfPc(chord, midi) ?? scale.find((t) => t.pc === mod(midi, 12))
-  if (tone) return noteName(tone)
-  const below = scale.find((t) => t.pc === mod(midi - 1, 12))
-  return noteName(below ? spell(below.letter, midi) : spell(chord.root.letter, midi))
+  sounding: Signal<HeardNote | null>
 }
 
 interface CardProps {
@@ -101,6 +63,7 @@ interface CardProps {
 }
 
 function BassCard({ chord, scale, notes, strings, view, playing }: CardProps) {
+  const tones = useToneContext(scale)
   const frets = notes.map((n) => n.fret)
   const lowest = Math.min(...frets)
   const lo = Math.max(0, lowest - 1)
@@ -111,20 +74,30 @@ function BassCard({ chord, scale, notes, strings, view, playing }: CardProps) {
   const neck = new Map<string, NeckMark>()
   const keys = new Map<number, KeyMark>()
   for (const n of notes) {
-    const label = n.role === 'ghost' ? 'x' : nameOf(n.midi, chord, scale)
+    const mark: KeyMark = {
+      ...markOf(n.midi, tones, chord),
+      label: n.role === 'ghost' ? 'x' : nameOfNote(n.midi, chord, scale),
+      name: nameOfNote(n.midi, chord, scale),
+      art: n.role === 'ghost' || n.role === 'approach' ? n.role : undefined,
+    }
     const cell = `${n.string}:${n.fret}`
-    if (!neck.has(cell)) neck.set(cell, { string: n.string, fret: n.fret, role: n.role, label })
-    if (!keys.has(n.midi)) keys.set(n.midi, { role: n.role, label })
+    if (!neck.has(cell)) neck.set(cell, { string: n.string, fret: n.fret, ...mark })
+    if (!keys.has(n.midi)) keys.set(n.midi, mark)
   }
 
   return (
-    <Card withBorder radius="lg" padding="md" className={`bass-card ${playing ? 'playing' : ''}`}>
+    <Card
+      radius="lg"
+      padding="md"
+      data-tone={toneOfDegree(chord.degree)}
+      className={clsx('bass-card tone-box accent', playing && 'playing')}
+    >
       <Stack gap="xs">
         <Group gap="xs" align="baseline">
           <Text fw={700} fz={20}>
             {chord.symbol}
           </Text>
-          <Text c="dimmed" ff="Georgia, serif" fz="sm">
+          <Text c="dimmed" className="roman" fz="sm">
             {chord.roman}
           </Text>
         </Group>
@@ -152,40 +125,62 @@ function BassCard({ chord, scale, notes, strings, view, playing }: CardProps) {
 }
 
 export function BassSection(props: Props) {
-  const { chords, scale, line } = props
+  const { line } = props
+  const { chords, scale, chordLengths, chordSpans, view, showTab, showRhythm, playing, position } = useScene()
   const tuning = BASS_TUNINGS[props.tuning].notes
   const ownRhythm = hasOwnRhythm(props.style)
+  const styleRhythm = props.options.styleRhythm ?? defaultStyleRhythm(props.style)
+  const rhythmName = ownRhythm
+    ? (STYLE_RHYTHMS[props.style]?.find((r) => r.id === styleRhythm)?.name ?? styleRhythm)
+    : (RHYTHMS[props.rhythm]?.name ?? props.rhythm)
   const jazzRelevant = props.style === 'walking' || props.style === 'two-feel'
   const labels = chords.map((chord, i) => {
     const first = line[i]?.find((n) => n.role !== 'ghost')
     return first && first.midi % 12 !== chord.root.pc
-      ? `${chord.symbol}/${nameOf(first.midi, chord, scale)}`
+      ? `${chord.symbol}/${nameOfNote(first.midi, chord, scale)}`
       : chord.symbol
   })
 
   return (
-    <Section
-      title="Bass"
+    <ModuleShell
+      id="bass"
+      summary={
+        <HeardStrip
+          chords={chords}
+          scaleNotes={scale}
+          sounding={props.sounding}
+          lengths={chordLengths}
+          audible={chordSpans}
+          active={playing !== null}
+          options={[
+            { label: 'Sound', value: BASS_SOUNDS[props.sound]?.name ?? props.sound },
+            { label: 'Rhythm', value: rhythmName },
+            { label: 'Style', value: STYLE_LABELS[props.style] },
+          ]}
+        />
+      }
+      channel={{ bus: 'bass', label: 'Bass' }}
       aside={
-        <Stack gap="xs" align="flex-end">
-          <Group gap="md">
-            <Select
-              w={160}
+        <Group gap="sm" justify="flex-end">
+          <OptionSelect
+            w={160}
+            size="xs"
+            aria-label="Bass style"
+            data={STYLE_GROUPS.map(([group, styles]) => ({
+              group,
+              items: styles.map((s) => ({ value: s, label: STYLE_LABELS[s] })),
+            }))}
+            value={props.style}
+            onChange={(v) => props.onStyle(v as BassStyle)}
+          />
+          <Button variant="light" size="xs" leftSection={<IconRefresh size={14} />} onClick={props.onRegenerate}>
+            Regenerate unlocked
+          </Button>
+          <MoreMenu width={260}>
+            <OptionSelect
+              label="Rhythm"
               size="xs"
-              allowDeselect={false}
-              aria-label="Bass style"
-              data={STYLE_GROUPS.map(([group, styles]) => ({
-                group,
-                items: styles.map((s) => ({ value: s, label: STYLE_LABELS[s] })),
-              }))}
-              value={props.style}
-              onChange={(v) => v && props.onStyle(v as BassStyle)}
-            />
-            <Select
-              w={160}
-              size="xs"
-              allowDeselect={false}
-              aria-label="Bass rhythm"
+              inMenu
               data={
                 ownRhythm
                   ? [
@@ -196,42 +191,28 @@ export function BassSection(props: Props) {
                     ]
                   : genreOptions(RHYTHMS)
               }
-              value={ownRhythm ? (props.options.styleRhythm ?? defaultStyleRhythm(props.style)) : props.rhythm}
+              value={ownRhythm ? styleRhythm : props.rhythm}
               onChange={(v) => {
-                if (!v) return
                 if (ownRhythm) props.onOptions({ ...props.options, styleRhythm: v })
                 else props.onRhythm(v)
               }}
             />
-            <Select
-              w={150}
+            <OptionSelect
+              label="Bass sound"
               size="xs"
-              allowDeselect={false}
-              aria-label="Bass sound"
+              inMenu
               data={namedOptions(BASS_SOUNDS)}
               value={props.sound}
-              onChange={(v) => v && props.onSound(v)}
+              onChange={props.onSound}
             />
-            <Select
-              w={170}
+            <OptionSelect
+              label="Tuning"
               size="xs"
-              allowDeselect={false}
-              aria-label="Bass tuning"
+              inMenu
               data={namedOptions(BASS_TUNINGS)}
               value={props.tuning}
-              onChange={(v) => v && props.onTuning(v)}
+              onChange={props.onTuning}
             />
-            <Button variant="light" size="xs" leftSection={<IconRefresh size={16} />} onClick={props.onRegenerate}>
-              Regenerate unlocked
-            </Button>
-            <Switch
-              label="Play with chords"
-              color="violet"
-              checked={props.withBass}
-              onChange={(e) => props.onWithBass(e.currentTarget.checked)}
-            />
-          </Group>
-          <Group gap="lg" wrap="wrap" justify="flex-end">
             <Switch
               size="sm"
               color="violet"
@@ -247,8 +228,8 @@ export function BassSection(props: Props) {
               checked={props.options.fill}
               onChange={(e) => props.onOptions({ ...props.options, fill: e.currentTarget.checked })}
             />
-          </Group>
-        </Stack>
+          </MoreMenu>
+        </Group>
       }
     >
       <Stack gap="md">
@@ -264,19 +245,21 @@ export function BassSection(props: Props) {
             </Text>
           </div>
         </div>
-        {props.showTab && (
+        {showTab && (
           <BassTab
-            strings={tuning.map(stringName)}
+            strings={stringNames(tuning)}
             labels={labels}
+            scale={scale}
             chords={chords}
             line={line}
-            playing={props.playing}
+            playing={playing}
             locks={props.locks}
             onToggleLock={props.onToggleLock}
             onRegenerateBar={props.onRegenerateBar}
-            lengths={props.chordLengths}
-            rhythm={props.showRhythm}
-            position={props.position}
+            lengths={chordLengths}
+            spans={chordSpans}
+            rhythm={showRhythm}
+            position={position}
           />
         )}
         <SimpleGrid cols={GRID_COLS} spacing={GRID_GAP}>
@@ -287,12 +270,12 @@ export function BassSection(props: Props) {
               scale={scale}
               notes={line[i] ?? []}
               strings={tuning.length}
-              view={props.view}
-              playing={props.playing === i}
+              view={view}
+              playing={playing === i}
             />
           ))}
         </SimpleGrid>
       </Stack>
-    </Section>
+    </ModuleShell>
   )
 }

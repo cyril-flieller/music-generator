@@ -1,5 +1,6 @@
 import type { DrumVoice } from '../theory/drums'
-import { context, startTime, track } from './engine'
+import { context, startTime } from './graph'
+import { track } from './voice'
 
 export interface DrumKit {
   name: string
@@ -143,36 +144,30 @@ export function playDrum(voice: DrumVoice, kitId: string, delay = 0, velocity = 
   }
 
   const { kick, snare, hat, tom } = kit
-  switch (voice) {
-    case 'kick':
-      return track(
-        [tone('sine', kick.from, kick.to, kick.decay, 1), tone('triangle', 900, 200, 0.02, kick.click * 0.5)],
-        'drums',
-      )
-    case 'snare':
-      return track(
-        [
+  const sources = (): AudioScheduledSourceNode[] => {
+    switch (voice) {
+      case 'kick':
+        return [tone('sine', kick.from, kick.to, kick.decay, 1), tone('triangle', 900, 200, 0.02, kick.click * 0.5)]
+      case 'snare':
+        return [
           hiss('bandpass', snare.filter, snare.decay, 0.9),
           tone('triangle', snare.tone, snare.tone * 0.8, 0.12, snare.body),
-        ],
-        'drums',
-      )
-    case 'clap':
-      return track(
-        [0, 0.012, 0.024, 0.036].map((dt, i) => hiss('bandpass', 1500, i === 3 ? 0.18 : 0.03, 0.7, t + dt)),
-        'drums',
-      )
-    case 'rim':
-      return track([tone('square', 1700, 1600, 0.03, 0.3), hiss('highpass', 3000, 0.02, 0.3)], 'drums')
-    case 'closedHat':
-      return track([hiss('highpass', hat.filter, hat.closed, hat.level)], 'drums')
-    case 'openHat':
-      return track([hiss('highpass', hat.filter, hat.open, hat.level)], 'drums')
-    case 'ride':
-      return track([hiss('bandpass', 5500, 0.7, 0.25), tone('sine', 3200, 3100, 0.5, 0.05)], 'drums')
-    case 'crash':
-      return track([hiss('highpass', 4000, 1.4, 0.45)], 'drums')
-    case 'tom':
-      return track([tone('sine', tom.from, tom.to, tom.decay, 0.9)], 'drums')
+        ]
+      case 'clap':
+        return [0, 0.012, 0.024, 0.036].map((dt, i) => hiss('bandpass', 1500, i === 3 ? 0.18 : 0.03, 0.7, t + dt))
+      case 'rim':
+        return [tone('square', 1700, 1600, 0.03, 0.3), hiss('highpass', 3000, 0.02, 0.3)]
+      case 'closedHat':
+        return [hiss('highpass', hat.filter, hat.closed, hat.level)]
+      case 'openHat':
+        return [hiss('highpass', hat.filter, hat.open, hat.level)]
+      case 'ride':
+        return [hiss('bandpass', 5500, 0.7, 0.25), tone('sine', 3200, 3100, 0.5, 0.05)]
+      case 'crash':
+        return [hiss('highpass', 4000, 1.4, 0.45)]
+      case 'tom':
+        return [tone('sine', tom.from, tom.to, tom.decay, 0.9)]
+    }
   }
+  track(sources(), 'drums')
 }

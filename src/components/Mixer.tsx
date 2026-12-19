@@ -5,10 +5,12 @@ import { BUSES, getMix, resetMix, setChannel, setMaster, type Bus, type Channel 
 
 const LABELS: Record<Bus, string> = { chords: 'Chords', bass: 'Bass', drums: 'Drums', melody: 'Improv' }
 
-const EFFECTS: { key: 'reverb' | 'compression' | 'drive'; label: string }[] = [
-  { key: 'reverb', label: 'Reverb' },
+const EFFECTS: { key: 'compression' | 'drive' | 'chorus' | 'delay' | 'reverb'; label: string }[] = [
   { key: 'compression', label: 'Comp' },
   { key: 'drive', label: 'Drive' },
+  { key: 'chorus', label: 'Chorus' },
+  { key: 'delay', label: 'Delay' },
+  { key: 'reverb', label: 'Reverb' },
 ]
 
 const percent = (v: number) => `${Math.round(v * 100)}%`
@@ -113,7 +115,7 @@ export function Mixer() {
                 muted={c.muted}
                 onChange={(v) => channel(bus, { volume: v })}
               />
-              <SimpleGrid cols={3} spacing={8}>
+              <SimpleGrid cols={5} spacing={6}>
                 {EFFECTS.map((e) => (
                   <Stack key={e.key} gap={2}>
                     <Text fz={10} c="dimmed" fw={600}>

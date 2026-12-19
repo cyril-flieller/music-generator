@@ -6,6 +6,7 @@ export {
   resetMix,
   setChannel,
   setMaster,
+  setTempo,
   stopAll,
   type Bus,
   type Channel,

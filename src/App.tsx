@@ -1,7 +1,7 @@
 import { Box, Container, Stack, Text, Title } from '@mantine/core'
 import { CHANGE_PATTERNS, RHYTHM_PHRASES, chordLengths as chordLengthsFor } from './theory/comping'
-import { useCallback, useMemo, useRef, useState } from 'react'
-import { playChord, stopAll } from './audio'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { playChord, setTempo, stopAll } from './audio'
 import { BassSection } from './components/BassSection'
 import type { View } from './components/ChordCard'
 import { ChordsSection } from './components/ChordsSection'
@@ -52,6 +52,7 @@ export default function App() {
   const [showTabs, setShowTabs] = useState(true)
   const [showRhythm, setShowRhythm] = useState(true)
   const [bpm, setBpm] = useState(90)
+  useEffect(() => setTempo(bpm), [bpm])
   const [loop, setLoop] = useState(false)
   const [linkGroove, setLinkGroove] = useState(true)
   const [progression, setProgression] = useState<Progression>(start.progression)

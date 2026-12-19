@@ -338,6 +338,7 @@ export default function App() {
           changes={changes}
           onChanges={setChanges}
           phrase={phrase}
+          tracks={melodies}
           onPhrase={setPhrase}
         />
 

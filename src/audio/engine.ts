@@ -1,8 +1,13 @@
 import type { Instrument } from './instruments'
 
-export type Bus = 'chords' | 'bass' | 'drums' | 'melody' | 'lead'
+export type FixedBus = 'chords' | 'bass' | 'drums' | 'melody'
+export type TrackBus = `track-${number}`
+export type Bus = FixedBus | TrackBus
 
-export const BUSES: Bus[] = ['chords', 'bass', 'drums', 'melody', 'lead']
+export const BUSES: FixedBus[] = ['chords', 'bass', 'drums', 'melody']
+
+export const trackBus = (id: number): TrackBus => `track-${id}`
+const isTrack = (bus: Bus): bus is TrackBus => bus.startsWith('track-')
 
 export interface Channel {
   volume: number
@@ -17,7 +22,7 @@ export interface Channel {
 export interface Mix {
   master: number
   masterMuted: boolean
-  channels: Record<Bus, Channel>
+  channels: Record<FixedBus, Channel> & Partial<Record<TrackBus, Channel>>
 }
 
 export const DEFAULT_MIX: Mix = {
@@ -28,15 +33,30 @@ export const DEFAULT_MIX: Mix = {
     bass: { volume: 1, muted: false, compression: 0.15, drive: 0, chorus: 0, delay: 0, reverb: 0.03 },
     drums: { volume: 1, muted: false, compression: 0.3, drive: 0, chorus: 0, delay: 0, reverb: 0.12 },
     melody: { volume: 1, muted: false, compression: 0.2, drive: 0, chorus: 0, delay: 0.15, reverb: 0.3 },
-    lead: { volume: 1, muted: false, compression: 0.2, drive: 0, chorus: 0.1, delay: 0.1, reverb: 0.25 },
   },
 }
 
-const TRIM: Record<Bus, number> = { chords: 0.75, bass: 1.15, drums: 0.9, melody: 0.9, lead: 0.9 }
+// Every piano roll track starts from these settings.
+const TRACK_CHANNEL: Channel = {
+  volume: 1,
+  muted: false,
+  compression: 0.2,
+  drive: 0,
+  chorus: 0.1,
+  delay: 0.1,
+  reverb: 0.25,
+}
+
+const TRIM: Record<FixedBus, number> = { chords: 0.75, bass: 1.15, drums: 0.9, melody: 0.9 }
 
 // A gentle low-pass at the head of each track. The bass one takes the edge off the upper
 // harmonics, which is what sounds harsh on headphones.
-const TONE: Record<Bus, number> = { chords: 12000, bass: 1600, drums: 16000, melody: 14000, lead: 14000 }
+const TONE: Record<FixedBus, number> = { chords: 12000, bass: 1600, drums: 16000, melody: 14000 }
+
+const trimOf = (bus: Bus) => (isTrack(bus) ? 0.9 : TRIM[bus])
+const toneOf = (bus: Bus) => (isTrack(bus) ? 14000 : TONE[bus])
+
+export const channelOf = (bus: Bus): Channel => mix.channels[bus] ?? TRACK_CHANNEL
 
 interface Strip {
   input: GainNode
@@ -52,7 +72,8 @@ interface Strip {
 
 interface Graph {
   ctx: AudioContext
-  strips: Record<Bus, Strip>
+  strips: Partial<Record<Bus, Strip>>
+  strip: (bus: Bus) => Strip
   out: GainNode
 }
 
@@ -89,7 +110,7 @@ function build(): Graph {
     const input = ctx.createGain()
     const tone = ctx.createBiquadFilter()
     tone.type = 'lowpass'
-    tone.frequency.value = TONE[bus]
+    tone.frequency.value = toneOf(bus)
     tone.Q.value = 0.5
     const compressor = ctx.createDynamicsCompressor()
     compressor.attack.value = 0.008
@@ -130,23 +151,17 @@ function build(): Graph {
     output.connect(send).connect(reverb)
     return { input, compressor, shaper, driveOut, chorusWet, delay, delayWet, output, send }
   }
-  const strips = {
-    chords: strip('chords'),
-    bass: strip('bass'),
-    drums: strip('drums'),
-    melody: strip('melody'),
-    lead: strip('lead'),
-  }
-  return { ctx, strips, out }
+  const strips: Partial<Record<Bus, Strip>> = {}
+  for (const bus of BUSES) strips[bus] = strip(bus)
+  return { ctx, strips, strip, out }
 }
 
 function applyMix(g: Graph) {
   const t = g.ctx.currentTime
   const set = (param: AudioParam, value: number) => param.setTargetAtTime(value, t, 0.02)
-  for (const bus of BUSES) {
-    const c = mix.channels[bus]
-    const s = g.strips[bus]
-    set(s.input.gain, c.muted ? 0 : c.volume * TRIM[bus])
+  for (const [bus, s] of Object.entries(g.strips) as [Bus, Strip][]) {
+    const c = channelOf(bus)
+    set(s.input.gain, c.muted ? 0 : c.volume * trimOf(bus))
     set(s.compressor.threshold, -c.compression * 36)
     set(s.compressor.ratio, 1 + c.compression * 7)
     s.shaper.curve = c.drive > 0 ? driveCurve(1 + Math.round(c.drive * 20) / 2) : null
@@ -175,7 +190,7 @@ export function setMaster(next: Partial<Pick<Mix, 'master' | 'masterMuted'>>) {
 }
 
 export function setChannel(bus: Bus, next: Partial<Channel>) {
-  mix = { ...mix, channels: { ...mix.channels, [bus]: { ...mix.channels[bus], ...next } } }
+  mix = { ...mix, channels: { ...mix.channels, [bus]: { ...channelOf(bus), ...next } } }
   if (graph) applyMix(graph)
 }
 
@@ -190,7 +205,13 @@ export function context(bus: Bus = 'chords'): { ctx: AudioContext; master: Audio
     applyMix(graph)
   }
   if (graph.ctx.state === 'suspended') void graph.ctx.resume()
-  return { ctx: graph.ctx, master: graph.strips[bus].input }
+  let strip = graph.strips[bus]
+  if (!strip) {
+    strip = graph.strip(bus)
+    graph.strips[bus] = strip
+    applyMix(graph)
+  }
+  return { ctx: graph.ctx, master: strip.input }
 }
 
 export const LATENCY = 0.02

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
-import { LATENCY, audioTime, playBass, playChord, playDrum, playMelody, stopAll } from '../audio'
+import { LATENCY, audioTime, trackBus, playBass, playChord, playDrum, playMelody, stopAll } from '../audio'
 import type { BassNote } from '../theory/bass'
 import type { Chord } from '../theory/chords'
 import { STEPS_PER_BEAT, type MelodyNote } from '../theory/melody'
@@ -95,7 +95,7 @@ export function scheduleMelodies(inputs: PlaybackInputs, delay: number, beat: nu
       const at = n.step / STEPS_PER_BEAT - offset
       if (at < -1e-6 || at >= length - 1e-6) continue
       const beats = Math.min(n.length / STEPS_PER_BEAT, length - at)
-      playMelody(n.midi + track.transpose, beats * beat * 0.95, delay + at * beat, track.sound, 1, 'lead')
+      playMelody(n.midi + track.transpose, beats * beat * 0.95, delay + at * beat, track.sound, 1, trackBus(track.id))
     }
   }
 }

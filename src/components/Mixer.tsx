@@ -2,15 +2,20 @@ import { ActionIcon, Button, Group, Paper, SimpleGrid, Slider, Stack, Text, Tool
 import { IconVolume, IconVolumeOff } from '@tabler/icons-react'
 import { useMediaQuery } from '@mantine/hooks'
 import { useState } from 'react'
-import { BUSES, getMix, resetMix, setChannel, setMaster, type Bus, type Channel } from '../audio'
+import {
+  BUSES,
+  channelOf,
+  getMix,
+  resetMix,
+  setChannel,
+  setMaster,
+  trackBus,
+  type Bus,
+  type Channel,
+  type FixedBus,
+} from '../audio'
 
-const LABELS: Record<Bus, string> = {
-  chords: 'Chords',
-  bass: 'Bass',
-  drums: 'Drums',
-  melody: 'Improv',
-  lead: 'Tracks',
-}
+const LABELS: Record<FixedBus, string> = { chords: 'Chords', bass: 'Bass', drums: 'Drums', melody: 'Improv' }
 
 const EFFECTS: { key: 'compression' | 'drive' | 'chorus' | 'delay' | 'reverb'; label: string }[] = [
   { key: 'compression', label: 'Comp' },
@@ -68,7 +73,12 @@ function Volume({
   )
 }
 
-export function Mixer() {
+export interface MixerTrack {
+  id: number
+  name: string
+}
+
+export function Mixer({ tracks }: { tracks: MixerTrack[] }) {
   const touch = useMediaQuery('(max-width: 48em), (pointer: coarse)') ?? false
   const [mix, setLocal] = useState(getMix)
   const refresh = () => setLocal(getMix())
@@ -116,20 +126,23 @@ export function Mixer() {
           </Button>
         </Stack>
       </Paper>
-      {BUSES.map((bus) => {
-        const c = mix.channels[bus]
+      {[
+        ...BUSES.map((bus): [Bus, string] => [bus, LABELS[bus]]),
+        ...tracks.map((t): [Bus, string] => [trackBus(t.id), t.name || 'Track']),
+      ].map(([bus, label]) => {
+        const c = mix.channels[bus] ?? channelOf(bus)
         return (
           <Paper key={bus} withBorder radius="md" p="xs" className={c.muted ? 'mixer-muted' : ''}>
             <Stack gap={6}>
               <Group justify="space-between" wrap="nowrap">
                 <Text fz="sm" fw={600}>
-                  {LABELS[bus]}
+                  {label}
                 </Text>
-                <MuteButton label={LABELS[bus]} muted={c.muted} onToggle={() => channel(bus, { muted: !c.muted })} />
+                <MuteButton label={label} muted={c.muted} onToggle={() => channel(bus, { muted: !c.muted })} />
               </Group>
               <Volume
                 touch={touch}
-                label={LABELS[bus]}
+                label={label}
                 value={c.volume}
                 muted={c.muted}
                 onChange={(v) => channel(bus, { volume: v })}
@@ -150,7 +163,7 @@ export function Mixer() {
                       step={0.01}
                       value={c[e.key]}
                       label={percent}
-                      aria-label={`${LABELS[bus]} ${e.label.toLowerCase()}`}
+                      aria-label={`${label} ${e.label.toLowerCase()}`}
                       onChange={(v) => channel(bus, { [e.key]: v })}
                     />
                   </Stack>

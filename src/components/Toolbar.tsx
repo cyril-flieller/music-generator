@@ -36,7 +36,7 @@ import {
 import { useMediaQuery } from '@mantine/hooks'
 import { useState, type ReactNode } from 'react'
 import { CHORD_SOUNDS } from '../audio'
-import { Mixer } from './Mixer'
+import { Mixer, type MixerTrack } from './Mixer'
 import { CHANGE_PATTERNS, CHORD_RHYTHMS, RHYTHM_PHRASES } from '../theory/comping'
 import { KEY_ROOTS, displayKey } from '../theory/notes'
 import { FEELS, feelOf, type Preset } from '../theory/presets'
@@ -81,6 +81,7 @@ interface Props {
   changes: string
   onChanges: (changes: string) => void
   phrase: string
+  tracks: MixerTrack[]
   onPhrase: (phrase: string) => void
 }
 
@@ -337,7 +338,7 @@ export function Toolbar(p: Props) {
         </Stack>
       </Collapse>
       <Collapse expanded={mixerOpen}>
-        <Mixer />
+        <Mixer tracks={p.tracks} />
       </Collapse>
     </Paper>
   )

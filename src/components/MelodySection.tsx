@@ -15,7 +15,7 @@ import { IconInfoCircle, IconTrash } from '@tabler/icons-react'
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useLiveHighlight } from '../hooks/useLiveHighlight'
 import type { Position } from '../hooks/usePlayhead'
-import { MELODY_SOUNDS, playMelody } from '../audio'
+import { MELODY_SOUNDS, playMelody, trackBus } from '../audio'
 import type { MelodyTrack } from '../hooks/usePlayback'
 import type { Chord } from '../theory/chords'
 import { rollRange, STEPS_PER_BEAT, toggleNote } from '../theory/melody'
@@ -131,7 +131,7 @@ function PianoRoll({ position, noteLength, track, chords, lengths, scale, playin
   const startsKey = starts.join(',')
   const toggle = (step: number, midi: number) => {
     const notes = toggleNote(track.notes, step, midi - track.transpose, noteLength)
-    if (notes.length > track.notes.length) playMelody(midi, 0.4, 0, track.sound, 1, 'lead')
+    if (notes.length > track.notes.length) playMelody(midi, 0.4, 0, track.sound, 1, trackBus(track.id))
     onChange({ ...track, notes })
   }
   useEffect(() => {

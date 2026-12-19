@@ -7,8 +7,11 @@ export {
   setChannel,
   setMaster,
   setTempo,
+  trackBus,
+  channelOf,
   stopAll,
   type Bus,
+  type FixedBus,
   type Channel,
   type Mix,
 } from './engine'

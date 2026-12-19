@@ -1,8 +1,8 @@
 import type { Instrument } from './instruments'
 
-export type Bus = 'chords' | 'bass' | 'drums' | 'melody'
+export type Bus = 'chords' | 'bass' | 'drums' | 'melody' | 'lead'
 
-export const BUSES: Bus[] = ['chords', 'bass', 'drums', 'melody']
+export const BUSES: Bus[] = ['chords', 'bass', 'drums', 'melody', 'lead']
 
 export interface Channel {
   volume: number
@@ -25,13 +25,18 @@ export const DEFAULT_MIX: Mix = {
   masterMuted: false,
   channels: {
     chords: { volume: 1, muted: false, compression: 0.2, drive: 0, chorus: 0, delay: 0, reverb: 0.2 },
-    bass: { volume: 1, muted: false, compression: 0.35, drive: 0, chorus: 0, delay: 0, reverb: 0.03 },
+    bass: { volume: 1, muted: false, compression: 0.15, drive: 0, chorus: 0, delay: 0, reverb: 0.03 },
     drums: { volume: 1, muted: false, compression: 0.3, drive: 0, chorus: 0, delay: 0, reverb: 0.12 },
     melody: { volume: 1, muted: false, compression: 0.2, drive: 0, chorus: 0, delay: 0.15, reverb: 0.3 },
+    lead: { volume: 1, muted: false, compression: 0.2, drive: 0, chorus: 0.1, delay: 0.1, reverb: 0.25 },
   },
 }
 
-const TRIM: Record<Bus, number> = { chords: 0.75, bass: 1.5, drums: 0.9, melody: 0.9 }
+const TRIM: Record<Bus, number> = { chords: 0.75, bass: 1.15, drums: 0.9, melody: 0.9, lead: 0.9 }
+
+// A gentle low-pass at the head of each track. The bass one takes the edge off the upper
+// harmonics, which is what sounds harsh on headphones.
+const TONE: Record<Bus, number> = { chords: 12000, bass: 1600, drums: 16000, melody: 14000, lead: 14000 }
 
 interface Strip {
   input: GainNode
@@ -70,7 +75,8 @@ function build(): Graph {
   const ctx = new AudioContext()
   const out = ctx.createGain()
   const limiter = ctx.createDynamicsCompressor()
-  limiter.threshold.value = -3
+  limiter.threshold.value = -2
+  limiter.knee.value = 6
   limiter.ratio.value = 20
   limiter.attack.value = 0.003
   limiter.release.value = 0.1
@@ -79,8 +85,12 @@ function build(): Graph {
   reverb.buffer = impulse(ctx)
   reverb.connect(out)
   // Pedalboard order: compressor, drive, chorus, delay, then a reverb send at the very end.
-  const strip = (): Strip => {
+  const strip = (bus: Bus): Strip => {
     const input = ctx.createGain()
+    const tone = ctx.createBiquadFilter()
+    tone.type = 'lowpass'
+    tone.frequency.value = TONE[bus]
+    tone.Q.value = 0.5
     const compressor = ctx.createDynamicsCompressor()
     compressor.attack.value = 0.008
     compressor.release.value = 0.2
@@ -88,7 +98,7 @@ function build(): Graph {
     const shaper = ctx.createWaveShaper()
     shaper.oversample = '2x'
     const driveOut = ctx.createGain()
-    input.connect(compressor).connect(shaper).connect(driveOut)
+    input.connect(tone).connect(compressor).connect(shaper).connect(driveOut)
 
     const chorusOut = ctx.createGain()
     const chorusDelay = ctx.createDelay(0.05)
@@ -107,20 +117,26 @@ function build(): Graph {
     const delay = ctx.createDelay(2)
     const feedback = ctx.createGain()
     feedback.gain.value = 0.35
-    const tone = ctx.createBiquadFilter()
-    tone.type = 'lowpass'
-    tone.frequency.value = 3500
+    const darken = ctx.createBiquadFilter()
+    darken.type = 'lowpass'
+    darken.frequency.value = 3500
     const delayWet = ctx.createGain()
     chorusOut.connect(output)
-    chorusOut.connect(delay).connect(tone).connect(feedback).connect(delay)
-    tone.connect(delayWet).connect(output)
+    chorusOut.connect(delay).connect(darken).connect(feedback).connect(delay)
+    darken.connect(delayWet).connect(output)
 
     const send = ctx.createGain()
     output.connect(out)
     output.connect(send).connect(reverb)
     return { input, compressor, shaper, driveOut, chorusWet, delay, delayWet, output, send }
   }
-  const strips = { chords: strip(), bass: strip(), drums: strip(), melody: strip() }
+  const strips = {
+    chords: strip('chords'),
+    bass: strip('bass'),
+    drums: strip('drums'),
+    melody: strip('melody'),
+    lead: strip('lead'),
+  }
   return { ctx, strips, out }
 }
 
@@ -132,16 +148,17 @@ function applyMix(g: Graph) {
     const s = g.strips[bus]
     set(s.input.gain, c.muted ? 0 : c.volume * TRIM[bus])
     set(s.compressor.threshold, -c.compression * 36)
-    set(s.compressor.ratio, 1 + c.compression * 11)
+    set(s.compressor.ratio, 1 + c.compression * 7)
     s.shaper.curve = c.drive > 0 ? driveCurve(1 + Math.round(c.drive * 20) / 2) : null
-    set(s.driveOut.gain, (1 + c.compression * 0.9) * (1 - c.drive * 0.35))
+    // Web Audio compressors already add their own make-up gain, so none is added here.
+    set(s.driveOut.gain, 1 - c.drive * 0.35)
     set(s.chorusWet.gain, c.chorus * 0.8)
     set(s.delay.delayTime, (60 / tempo) * 0.75)
     set(s.delayWet.gain, c.delay * 0.6)
     set(s.output.gain, 1 / (1 + c.chorus * 0.5))
     set(s.send.gain, c.reverb * 0.7)
   }
-  set(g.out.gain, mix.masterMuted ? 0 : mix.master * 0.6)
+  set(g.out.gain, mix.masterMuted ? 0 : mix.master * 0.22)
 }
 
 export const getMix = () => mix
@@ -209,7 +226,7 @@ export function note(
 ) {
   const { ctx, master } = context(bus)
   const end = start + duration
-  const attack = Math.min(inst.attack, duration * 0.3)
+  const attack = Math.min(Math.max(inst.attack, bus === 'bass' ? 0.012 : 0), duration * 0.3)
   const release = Math.max(Math.min(inst.release, duration * 0.3), 0.01)
   const releaseStart = end - release
 

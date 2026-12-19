@@ -1,6 +1,7 @@
 import { Button, Card, Group, Select, SimpleGrid, Stack, Switch, Text, Tooltip } from '@mantine/core'
 import { IconInfoCircle, IconRefresh } from '@tabler/icons-react'
 import { BASS_SOUNDS } from '../audio'
+import type { Position } from '../hooks/usePlayhead'
 import {
   BASS_TUNINGS,
   RHYTHMS,
@@ -56,6 +57,7 @@ const STYLE_LABELS: Record<BassStyle, string> = {
 }
 
 interface Props {
+  position?: Position
   showTab: boolean
   showRhythm: boolean
   chordLengths: number[]
@@ -246,22 +248,22 @@ export function BassSection(props: Props) {
               onChange={(e) => props.onOptions({ ...props.options, fill: e.currentTarget.checked })}
             />
           </Group>
-          <div className="info-box">
-            <div className="info-item">
-              <Tooltip label="Bass style" openDelay={200} withArrow>
-                <span className="info-icon">
-                  <IconInfoCircle size={14} />
-                </span>
-              </Tooltip>
-              <Text fz="xs" c="dimmed" span className="style-hint">
-                <b>{STYLE_LABELS[props.style]}:</b> {STYLE_HINTS[props.style]}
-              </Text>
-            </div>
-          </div>
         </Stack>
       }
     >
       <Stack gap="md">
+        <div className="info-box">
+          <div className="info-item">
+            <Tooltip label="Bass style" openDelay={200} withArrow>
+              <span className="info-icon">
+                <IconInfoCircle size={14} />
+              </span>
+            </Tooltip>
+            <Text fz="xs" c="dimmed" span className="style-hint">
+              <b>{STYLE_LABELS[props.style]}:</b> {STYLE_HINTS[props.style]}
+            </Text>
+          </div>
+        </div>
         {props.showTab && (
           <BassTab
             strings={tuning.map(stringName)}
@@ -274,6 +276,7 @@ export function BassSection(props: Props) {
             onRegenerateBar={props.onRegenerateBar}
             lengths={props.chordLengths}
             rhythm={props.showRhythm}
+            position={props.position}
           />
         )}
         <SimpleGrid cols={GRID_COLS} spacing={GRID_GAP}>

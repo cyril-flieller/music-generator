@@ -1,9 +1,16 @@
 import { ActionIcon, Button, Group, Paper, SimpleGrid, Slider, Stack, Text, Tooltip } from '@mantine/core'
 import { IconVolume, IconVolumeOff } from '@tabler/icons-react'
+import { useMediaQuery } from '@mantine/hooks'
 import { useState } from 'react'
 import { BUSES, getMix, resetMix, setChannel, setMaster, type Bus, type Channel } from '../audio'
 
-const LABELS: Record<Bus, string> = { chords: 'Chords', bass: 'Bass', drums: 'Drums', melody: 'Improv' }
+const LABELS: Record<Bus, string> = {
+  chords: 'Chords',
+  bass: 'Bass',
+  drums: 'Drums',
+  melody: 'Improv',
+  lead: 'Tracks',
+}
 
 const EFFECTS: { key: 'compression' | 'drive' | 'chorus' | 'delay' | 'reverb'; label: string }[] = [
   { key: 'compression', label: 'Comp' },
@@ -37,15 +44,19 @@ function Volume({
   value,
   muted,
   onChange,
+  touch,
 }: {
   label: string
   value: number
   muted: boolean
   onChange: (v: number) => void
+  touch: boolean
 }) {
   return (
     <Slider
       color={muted ? 'gray' : 'violet'}
+      size={touch ? 'lg' : 'md'}
+      thumbSize={touch ? 26 : undefined}
       min={0}
       max={1.5}
       step={0.01}
@@ -58,6 +69,7 @@ function Volume({
 }
 
 export function Mixer() {
+  const touch = useMediaQuery('(max-width: 48em), (pointer: coarse)') ?? false
   const [mix, setLocal] = useState(getMix)
   const refresh = () => setLocal(getMix())
   const channel = (bus: Bus, next: Partial<Channel>) => {
@@ -70,7 +82,7 @@ export function Mixer() {
   }
 
   return (
-    <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="sm" pt="md" className="mixer">
+    <SimpleGrid cols={{ base: 1, xs: 2, sm: 3, lg: 6 }} spacing="sm" pt="md" className="mixer">
       <Paper withBorder radius="md" p="xs">
         <Stack gap={6}>
           <Group justify="space-between" wrap="nowrap">
@@ -83,7 +95,13 @@ export function Mixer() {
               onToggle={() => master({ masterMuted: !mix.masterMuted })}
             />
           </Group>
-          <Volume label="Master" value={mix.master} muted={mix.masterMuted} onChange={(v) => master({ master: v })} />
+          <Volume
+            touch={touch}
+            label="Master"
+            value={mix.master}
+            muted={mix.masterMuted}
+            onChange={(v) => master({ master: v })}
+          />
           <Button
             size="compact-xs"
             variant="subtle"
@@ -110,19 +128,22 @@ export function Mixer() {
                 <MuteButton label={LABELS[bus]} muted={c.muted} onToggle={() => channel(bus, { muted: !c.muted })} />
               </Group>
               <Volume
+                touch={touch}
                 label={LABELS[bus]}
                 value={c.volume}
                 muted={c.muted}
                 onChange={(v) => channel(bus, { volume: v })}
               />
-              <SimpleGrid cols={5} spacing={6}>
+              <SimpleGrid cols={touch ? 1 : 5} spacing={6} verticalSpacing={touch ? 14 : 6}>
                 {EFFECTS.map((e) => (
-                  <Stack key={e.key} gap={2}>
-                    <Text fz={10} c="dimmed" fw={600}>
+                  <Stack key={e.key} gap={2} className={touch ? 'mixer-effect-row' : undefined}>
+                    <Text fz={touch ? 'xs' : 10} c="dimmed" fw={600} w={touch ? 64 : undefined}>
                       {e.label}
                     </Text>
                     <Slider
-                      size="xs"
+                      flex={touch ? 1 : undefined}
+                      size={touch ? 'md' : 'xs'}
+                      thumbSize={touch ? 22 : undefined}
                       color="gray"
                       min={0}
                       max={1}

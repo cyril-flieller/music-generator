@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { LATENCY, audioTime, playBass, playChord, playDrum, playMelody, stopAll } from '../audio'
 import type { BassNote } from '../theory/bass'
 import type { Chord } from '../theory/chords'
+import { STEPS_PER_BEAT, type MelodyNote } from '../theory/melody'
 import { rhythmLength, type Direction, type ImprovRhythm, type LineNote, type LineStep } from '../theory/improvLine'
 import {
   CHANGE_PATTERNS,
@@ -15,7 +16,7 @@ import {
 import { DRUM_VOICES, velocity, type DrumVoice, type Hit } from '../theory/drums'
 
 const TICK_MS = 25
-const SCHEDULE_AHEAD = 0.15
+const SCHEDULE_AHEAD = 0.3
 const START_DELAY = 0.08
 
 export type ImprovNote = LineNote
@@ -24,6 +25,17 @@ export interface ImprovLayer {
   sound: string
   rhythm: ImprovRhythm
   next: (chordIndex: number, step: number, prev: ImprovNote | null, dir: Direction, strong: boolean) => LineStep | null
+}
+
+// Tracks added on top of the progression. Only piano rolls exist for now.
+export interface MelodyTrack {
+  kind: 'pianoRoll'
+  id: number
+  name: string
+  notes: MelodyNote[]
+  sound: string
+  on: boolean
+  transpose: number
 }
 
 export interface PlaybackInputs {
@@ -44,6 +56,8 @@ export interface PlaybackInputs {
   mainOn?: boolean
   improvOn?: boolean
   onEnd?: () => void
+  onMainEnd?: () => void
+  melodies?: MelodyTrack[]
   improvLayer?: RefObject<ImprovLayer | null>
   onImprovNote?: (note: ImprovNote | null) => void
 }
@@ -74,6 +88,18 @@ export function scheduleChord(
   }
 }
 
+export function scheduleMelodies(inputs: PlaybackInputs, delay: number, beat: number, offset: number, length: number) {
+  for (const track of inputs.melodies ?? []) {
+    if (!track.on) continue
+    for (const n of track.notes) {
+      const at = n.step / STEPS_PER_BEAT - offset
+      if (at < -1e-6 || at >= length - 1e-6) continue
+      const beats = Math.min(n.length / STEPS_PER_BEAT, length - at)
+      playMelody(n.midi + track.transpose, beats * beat * 0.95, delay + at * beat, track.sound, 1, 'lead')
+    }
+  }
+}
+
 export function scheduleDrums(inputs: PlaybackInputs, delay: number, bar: number, until = Infinity) {
   if (!inputs.withDrums) return
   const steps = inputs.drumRows.kick.length
@@ -94,6 +120,8 @@ export function usePlayback(inputs: PlaybackInputs) {
   const [playing, setPlaying] = useState<number | null>(null)
   const [barStart, setBarStart] = useState(0)
   const scheduler = useRef<number | null>(null)
+  const mainDone = useRef(false)
+  const heads = useRef<{ time: number; offset: number; beat: number; end: number }[]>([])
   const timers = useRef<number[]>([])
 
   const live = useRef(inputs)
@@ -123,6 +151,8 @@ export function usePlayback(inputs: PlaybackInputs) {
 
   const play = (overrides: Partial<PlaybackInputs> = {}) => {
     stop()
+    mainDone.current = false
+    heads.current = []
     live.current = { ...live.current, ...overrides }
     const t0 = audioTime() + START_DELAY
     let chordIndex = 0
@@ -151,6 +181,10 @@ export function usePlayback(inputs: PlaybackInputs) {
             later(Math.max(0, chordTime - now), () => setPlaying(null))
             break
           }
+          if (!current.loop && !mainDone.current) {
+            mainDone.current = true
+            later(Math.max(0, chordTime - now), () => live.current.onMainEnd?.())
+          }
           chordIndex = 0
         }
         const span = spans[chordIndex]
@@ -158,8 +192,13 @@ export function usePlayback(inputs: PlaybackInputs) {
         const push = span.length - nominal
         const start = chordTime - push * beat
         if (start >= now + SCHEDULE_AHEAD) break
-        if (current.mainOn !== false)
+        if (current.mainOn !== false && !mainDone.current)
           scheduleChord(current, chordIndex, Math.max(0, start - now), beat, span.length, span.start)
+        const offset = lengths.slice(0, chordIndex).reduce((a, b) => a + b, 0)
+        if (current.mainOn !== false && !mainDone.current)
+          scheduleMelodies(current, Math.max(0, chordTime - now), beat, offset, nominal)
+        heads.current.push({ time: chordTime, offset, beat, end: offset + nominal })
+        if (heads.current.length > 32) heads.current = heads.current.slice(-16)
         const i = chordIndex
         timeline.push({ time: chordTime, index: i })
         later(Math.max(0, start - now), () => setPlaying(i))
@@ -168,7 +207,8 @@ export function usePlayback(inputs: PlaybackInputs) {
       }
       while (drumTime < now + SCHEDULE_AHEAD && drumTime < endTime) {
         const bar = beat * 4
-        if (current.mainOn !== false) scheduleDrums(current, Math.max(0, drumTime - now), bar, endTime - drumTime)
+        if (current.mainOn !== false && !mainDone.current)
+          scheduleDrums(current, Math.max(0, drumTime - now), bar, endTime - drumTime)
         const begin = drumTime + LATENCY
         later(Math.max(0, drumTime - now), () => setBarStart(begin))
         drumTime += bar
@@ -220,5 +260,18 @@ export function usePlayback(inputs: PlaybackInputs) {
 
   const running = () => scheduler.current !== null
 
-  return { playing, barStart, play, stop, running }
+  // Where playback is in the progression, in beats from the first chord, as heard right now.
+  const position = useCallback((): number | null => {
+    if (scheduler.current === null) return null
+    const now = audioTime() - LATENCY
+    const head = heads.current.findLast((h) => h.time <= now)
+    if (!head) return null
+    return Math.min(head.offset + (now - head.time) / head.beat, head.end - 1e-6)
+  }, [])
+
+  const resumeMain = () => {
+    mainDone.current = false
+  }
+
+  return { playing, barStart, play, stop, running, resumeMain, position }
 }

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { BassNote } from '../theory/bass'
 import type { Chord } from '../theory/chords'
 import { fitToLength } from '../theory/comping'
+import type { Position } from '../hooks/usePlayhead'
 import { Tab } from './Tab'
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
   onRegenerateBar: (bar: number) => void
   lengths: number[]
   rhythm?: boolean
+  position?: Position
 }
 
 export function BassTab({
@@ -30,6 +32,7 @@ export function BassTab({
   onRegenerateBar,
   lengths,
   rhythm,
+  position,
 }: Props) {
   const [hovered, setHovered] = useState<number | null>(null)
   const bars = chords.map((_, b) => ({
@@ -47,6 +50,7 @@ export function BassTab({
   return (
     <Tab
       rhythm={rhythm}
+      position={position}
       strings={strings}
       bars={bars}
       playing={playing}

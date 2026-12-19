@@ -8,6 +8,7 @@ import { RANDOM, type Progression } from '../theory/progression'
 import { getMode } from '../theory/scales'
 import { TUNINGS, type GuitarShape } from '../voicing/guitar'
 import { ChordCard, type View } from './ChordCard'
+import type { Position } from '../hooks/usePlayhead'
 import { useTouchReorder } from '../hooks/useTouchReorder'
 import { ChordTab } from './ChordTab'
 import { namedOptions } from './selectData'
@@ -27,6 +28,7 @@ const ROLE_LABELS: Record<Role, string> = {
 }
 
 interface Props {
+  position?: Position
   showTab: boolean
   showRhythm: boolean
   chordLengths: number[]
@@ -123,6 +125,7 @@ export function ChordsSection(p: Props) {
             playing={p.playing}
             lengths={p.chordLengths}
             rhythm={p.showRhythm}
+            position={p.position}
           />
         </Box>
       )}

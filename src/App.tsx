@@ -9,7 +9,10 @@ import { DrumsSection } from './components/DrumsSection'
 import { ImprovSection } from './components/ImprovSection'
 import type { PickerItem } from './components/ProgressionPicker'
 import { Toolbar } from './components/Toolbar'
-import { usePlayback, type ImprovLayer, type ImprovNote } from './hooks/usePlayback'
+import { createSignal } from './hooks/useSignal'
+import { usePlayback, type ImprovLayer, type ImprovNote, type MelodyTrack } from './hooks/usePlayback'
+import type { MelodyNote } from './theory/melody'
+import { MelodySection } from './components/MelodySection'
 import { useVoicings } from './hooks/useVoicings'
 import { BASS_TUNINGS, RHYTHMS, bassLine, defaultStyleRhythm, type BassOptions, type BassStyle } from './theory/bass'
 import { buildChord, type ChordType } from './theory/chords'
@@ -53,7 +56,7 @@ export default function App() {
   const [showRhythm, setShowRhythm] = useState(true)
   const [bpm, setBpm] = useState(90)
   useEffect(() => setTempo(bpm), [bpm])
-  const [loop, setLoop] = useState(false)
+  const [loop, setLoop] = useState(true)
   const [linkGroove, setLinkGroove] = useState(true)
   const [progression, setProgression] = useState<Progression>(start.progression)
 
@@ -120,8 +123,18 @@ export default function App() {
   }
 
   const [mainOn, setMainOn] = useState(false)
+  const [melodies, setMelodies] = useState<MelodyTrack[]>([])
+  const nextMelodyId = useRef(1)
+  const addMelody = (notes: MelodyNote[], sound: string) => {
+    const id = nextMelodyId.current++
+    setMelodies((m) => [
+      ...m,
+      { kind: 'pianoRoll', id, name: `Piano roll ${id}`, notes, sound, on: true, transpose: 0 },
+    ])
+  }
+  const updateMelody = (track: MelodyTrack) => setMelodies((m) => m.map((t) => (t.id === track.id ? track : t)))
   const [improvOn, setImprovOn] = useState(false)
-  const [improvNote, setImprovNote] = useState<ImprovNote | null>(null)
+  const [improvNote] = useState(() => createSignal<ImprovNote | null>(null))
   const improvLayer = useRef<ImprovLayer | null>(null)
 
   const changePattern = CHANGE_PATTERNS[changes] ?? CHANGE_PATTERNS.bar
@@ -155,7 +168,9 @@ export default function App() {
     mainOn,
     improvOn,
     improvLayer,
-    onImprovNote: setImprovNote,
+    onImprovNote: improvNote.set,
+    melodies,
+    onMainEnd: () => setMainOn(false),
     onEnd: () => {
       setMainOn(false)
       setImprovOn(false)
@@ -165,6 +180,7 @@ export default function App() {
 
   const play = () => {
     setMainOn(true)
+    transport.resumeMain()
     if (!transport.running()) transport.play({ mainOn: true, improvOn })
   }
 
@@ -186,7 +202,7 @@ export default function App() {
     if (!on) {
       if (!mainOn) return stop()
       stopAll(['melody'])
-      setImprovNote(null)
+      improvNote.set(null)
     }
   }
 
@@ -206,7 +222,6 @@ export default function App() {
   }
 
   const regenerate = (nextLength = length, rekey = true) => {
-    stop()
     if (isRandom) {
       setProgression((p) => randomProgression(p.slots, nextLength, scale))
       return
@@ -221,7 +236,6 @@ export default function App() {
   }
 
   const choose = (source: string) => {
-    stop()
     if (source === RANDOM) {
       setProgression((p) => randomProgression(p.slots, length, scale))
       return
@@ -329,6 +343,7 @@ export default function App() {
 
         <ChordsSection
           showTab={showTabs}
+          position={transport.position}
           showRhythm={showRhythm}
           chordLengths={chordLengths}
           root={key}
@@ -389,6 +404,7 @@ export default function App() {
 
         <BassSection
           showTab={showTabs}
+          position={transport.position}
           showRhythm={showRhythm}
           chordLengths={chordLengths}
           chords={chords}
@@ -419,6 +435,8 @@ export default function App() {
         />
 
         <ImprovSection
+          lengths={chordLengths}
+          onMelody={addMelody}
           mode={mode}
           chords={chords}
           scale={scale}
@@ -429,6 +447,17 @@ export default function App() {
           sounding={improvNote}
           layerRef={improvLayer}
           onToggle={toggleImprov}
+        />
+
+        <MelodySection
+          position={transport.position}
+          tracks={melodies}
+          chords={chords}
+          lengths={chordLengths}
+          scale={scale}
+          playing={mainOn ? playing : null}
+          onChange={updateMelody}
+          onRemove={(id) => setMelodies((m) => m.filter((t) => t.id !== id))}
         />
       </Stack>
     </Container>

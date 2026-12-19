@@ -1,9 +1,15 @@
 import { useMatches } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import { useRef } from 'react'
+import { useLiveHighlight } from '../hooks/useLiveHighlight'
+import type { Position } from '../hooks/usePlayhead'
 import { notate } from '../theory/rhythm'
 import { Rhythm } from './RhythmGlyph'
 import { GRID_COLS, TAB_PAD, layoutGridRows } from './tabLayout'
+
+const roleColor = (role: string) =>
+  role === 'R' ? 'var(--R)' : /^\d$/.test(role) ? `var(--T${role})` : 'var(--mantine-color-gray-6)'
 
 const TOP = 12
 const GAP = 16
@@ -35,10 +41,13 @@ interface Props {
   headerClass?: (bar: number) => string
   onHover?: (bar: number | null) => void
   rhythm?: boolean
+  position?: Position
 }
 
-export function Tab({ strings, bars, playing, label, header, headerClass, onHover, rhythm }: Props) {
+export function Tab({ strings, bars, playing, label, header, headerClass, onHover, rhythm, position }: Props) {
   const { ref, width: available } = useElementSize()
+  const live = useRef<HTMLDivElement | null>(null)
+  useLiveHighlight(live, position, 'tab-note-on')
   const cols = useMatches(GRID_COLS)
   const rows = layoutGridRows(bars.length, cols, available)
   const top = strings.length - 1
@@ -52,7 +61,13 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
   const y = (s: number) => TOP + (top - s) * GAP
 
   return (
-    <div className="tab-rows" ref={ref}>
+    <div
+      className="tab-rows"
+      ref={(el) => {
+        ref(el)
+        live.current = el
+      }}
+    >
       {rows.map((row) => {
         const { width } = row
         const barX = (b: number) => row.start.get(b)!
@@ -132,7 +147,13 @@ export function Tab({ strings, bars, playing, label, header, headerClass, onHove
                   {bars[b].notes.map((n, k) => {
                     const x = noteX(b, n.beat)
                     return (
-                      <g key={k} opacity={n.opacity ?? 1}>
+                      <g
+                        key={k}
+                        opacity={n.opacity ?? 1}
+                        data-start={offsets[b] + n.beat}
+                        data-end={offsets[b] + n.beat + Math.max(n.beats, 0.25)}
+                        style={{ '--on-color': roleColor(n.role) } as CSSProperties}
+                      >
                         <rect
                           x={x}
                           y={y(n.string) - 2}

@@ -2,6 +2,7 @@ import { Text } from '@mantine/core'
 import { roleOfPc, type Chord } from '../theory/chords'
 import { arpeggioOrder, compHits, type ChordRhythm } from '../theory/comping'
 import { stringName, type GuitarShape } from '../voicing/guitar'
+import type { Position } from '../hooks/usePlayhead'
 import { Tab, type TabBar } from './Tab'
 
 interface Props {
@@ -12,9 +13,10 @@ interface Props {
   playing: number | null
   lengths: number[]
   rhythm?: boolean
+  position?: Position
 }
 
-export function ChordTab({ tuning, chords, shapes, comps, playing, lengths, rhythm }: Props) {
+export function ChordTab({ tuning, chords, shapes, comps, playing, lengths, rhythm, position }: Props) {
   const guitarBars: TabBar[] = chords.map((chord, b) => {
     const shape = shapes[b]
     const beats = lengths[b] ?? 4
@@ -48,6 +50,7 @@ export function ChordTab({ tuning, chords, shapes, comps, playing, lengths, rhyt
   return (
     <Tab
       rhythm={rhythm}
+      position={position}
       strings={tuning.map(stringName)}
       bars={guitarBars}
       playing={playing}

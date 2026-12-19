@@ -1,4 +1,4 @@
-import { note, startTime } from './engine'
+import { note, startTime, type Bus } from './engine'
 import { BASS_SOUNDS, CHORD_SOUNDS, MELODY_SOUNDS } from './instruments'
 
 export function playChord(
@@ -21,6 +21,13 @@ export function playBass(midi: number, duration: number, delay = 0, sound = 'fin
   note(midi, startTime(delay), duration, 0.5 * velocity, BASS_SOUNDS[sound] ?? BASS_SOUNDS.finger, 'bass')
 }
 
-export function playMelody(midi: number, duration: number, delay = 0, sound = 'lead', velocity = 1) {
-  note(midi, startTime(delay), duration, 0.35 * velocity, MELODY_SOUNDS[sound] ?? MELODY_SOUNDS.lead, 'melody')
+export function playMelody(
+  midi: number,
+  duration: number,
+  delay = 0,
+  sound = 'lead',
+  velocity = 1,
+  bus: Bus = 'melody',
+) {
+  note(midi, startTime(delay), duration, 0.35 * velocity, MELODY_SOUNDS[sound] ?? MELODY_SOUNDS.lead, bus)
 }

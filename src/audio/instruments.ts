@@ -224,8 +224,7 @@ export const BASS_SOUNDS: Record<string, Instrument> = {
     decay: 0.6,
     sustain: 0.55,
     release: 0.09,
-    filter: 1000,
-    filterEnv: 400,
+    filter: 900,
   },
   synth: {
     name: 'Synth bass',

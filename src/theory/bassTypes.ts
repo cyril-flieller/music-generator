@@ -71,4 +71,6 @@ export interface Rhythm {
   name: string
   genre: string
   onsets: [number, number][]
+  // A phrase: one bar rhythm per chord, repeating over the progression. Its onsets are those of the first bar.
+  steps?: Rhythm[]
 }

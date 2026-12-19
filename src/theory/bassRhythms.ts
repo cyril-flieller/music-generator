@@ -38,7 +38,7 @@ const each = (pattern: [number, number][]) =>
   [0, 1, 2, 3].flatMap((b) => pattern.map(([start, dur]) => [b + start, dur] as [number, number]))
 const rhythm = (name: string, genre: string, onsets: [number, number][]): Rhythm => ({ name, genre, onsets })
 
-export const RHYTHMS: Record<string, Rhythm> = {
+const BAR_RHYTHMS: Record<string, Rhythm> = {
   whole: rhythm('Whole notes', 'Basics', [[0, 4]]),
   halves: rhythm('Half notes', 'Basics', [
     [0, 2],
@@ -251,3 +251,23 @@ export const RHYTHMS: Record<string, Rhythm> = {
     [3.5, 0.5],
   ]),
 }
+
+const PHRASE_GENRE = 'Phrases'
+
+// A phrase gives each chord of the progression a bar rhythm of its own, in turn: chord i plays step i % length.
+const phrase = (name: string, ids: string[]): Rhythm => {
+  const steps = ids.map((id) => BAR_RHYTHMS[id])
+  return { name, genre: PHRASE_GENRE, onsets: steps[0].onsets, steps }
+}
+
+export const RHYTHMS: Record<string, Rhythm> = {
+  ...BAR_RHYTHMS,
+  phraseSteadyPush: phrase('Phrase: steady then push', ['quarters', 'rock']),
+  phraseCallResponse: phrase('Phrase: call and response', ['pump', 'halves']),
+  phraseBuild: phrase('Phrase: 4-bar build', ['whole', 'halves', 'quarters', 'eighths']),
+  phrasePickup: phrase('Phrase: steady, syncopated, sparse, pickup', ['quarters', 'pop', 'ballad', 'anticipation']),
+}
+
+// The bar rhythm of a chord: the rhythm itself, or the step of its phrase that falls on the chord.
+export const rhythmFor = (rhythm: Rhythm, chordIndex: number): Rhythm =>
+  rhythm.steps ? rhythm.steps[chordIndex % rhythm.steps.length] : rhythm

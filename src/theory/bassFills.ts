@@ -89,7 +89,7 @@ function contourPath(contour: Contour, n: number, pool: number[], target: number
 }
 
 export function endingFill(notes: Draft[], ctx: BarContext, target: number, style: BassStyle): Draft[] {
-  const { scale, chord, root, rng, opts, range } = ctx
+  const { scale, chord, root, rng, opts, range, lean } = ctx
   const { start, onsets } = fillOnsets(rng)
   const n = onsets.length
   const lo = Math.max(range.playableLow, target - 12)
@@ -101,7 +101,10 @@ export function endingFill(notes: Draft[], ctx: BarContext, target: number, styl
   if (style === 'funk') {
     const kinds = onsets.map((_, k) => (k === n - 1 ? pick(['R', '8'], rng) : pick(['R', '8', 'G', 'G', '7'], rng)))
     const seventh = mod(scale[(chord.degree + 6) % 7].pc - chord.root.pc, 12)
-    midis = kinds.map((k) => (k === '8' ? root + 12 : k === '7' ? root + seventh : root))
+    const down = lean < 0
+    const octave = down && root - 12 >= range.low ? root - 12 : root + 12
+    const sev = down && root + seventh - 12 >= range.low ? root + seventh - 12 : root + seventh
+    midis = kinds.map((k) => (k === '8' ? octave : k === '7' ? sev : root))
     ghosts = new Set(kinds.flatMap((k, i) => (k === 'G' ? [i] : [])))
   } else if ((style === 'walking' || style === 'two-feel') && n >= 2 && rng() < 0.6) {
     const above = scaleStep(target, 1, scale)
@@ -113,7 +116,12 @@ export function endingFill(notes: Draft[], ctx: BarContext, target: number, styl
       .reverse()
     midis = [...Array.from({ length: n - 2 - lead.length }, () => root), ...lead, above, below]
   } else if (['pedal', 'octave', 'root-fifth'].includes(style) && rng() < 0.4) {
-    const climb = chordPitches(chord, root, root + 12).map((p) => p.midi)
+    const climb =
+      lean > 0
+        ? chordPitches(chord, root, root + 12).map((p) => p.midi)
+        : chordPitches(chord, Math.max(range.low, root - 12), root)
+            .map((p) => p.midi)
+            .reverse()
     midis = onsets.map((_, k) => (k < n - climb.length ? root : climb[k - (n - climb.length)]))
   } else {
     const pool =

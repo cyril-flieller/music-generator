@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTransport, START_DELAY, type PlaybackInputs } from '../audio/transport'
 import { advance, clock, inputs, played, resetPlayback, scale, sink, timers } from '../test/playback'
-import type { BassNote } from '../theory/bass'
+import { RHYTHMS as BASS_RHYTHMS, bassLine, type BassNote } from '../theory/bass'
 import { buildChord } from '../theory/chords'
+import { seededRng } from '../theory/random'
 import { CHANGE_PATTERNS, CHORD_RHYTHMS } from '../theory/comping'
 import { BASS_TUNING, GUITAR_TUNING } from '../theory/neck'
 import { chordTimeline } from '../theory/timeline'
@@ -163,6 +164,19 @@ describe('bass tab timing', () => {
       expect(tab.length).toBeGreaterThan(0)
       expect(tab).toEqual(audio)
     })
+  })
+})
+
+describe('bass tab phrase rhythm', () => {
+  it('shows the rhythm of the phrase step of each chord', () => {
+    const phrase = BASS_RHYTHMS.phraseCallResponse
+    const line = bassLine(chords, 'root-fifth', scale, () => seededRng(5), phrase)
+    const { lengths, spans } = chordTimeline(chords.length, CHANGE_PATTERNS.bar)
+    const bars = bassTabBars(line, lengths, spans, [], chords, tones)
+    bars.forEach((bar, i) => {
+      expect(bar.notes.map((n) => [n.beat, n.beats])).toEqual(phrase.steps![i % phrase.steps!.length].onsets)
+    })
+    expect(new Set(bars.map((b) => b.notes.length)).size).toBeGreaterThan(1)
   })
 })
 

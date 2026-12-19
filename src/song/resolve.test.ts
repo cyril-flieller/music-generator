@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DrumVoice, Hit } from '../theory/drums'
+import { RHYTHMS } from '../theory/bass'
 import { pianoRoll } from './fixtures'
 import { resolveScene } from './resolve'
 import { defaultBass, defaultDrums, defaultScene } from './scene'
@@ -49,11 +50,12 @@ const rows = (scene: Scene) =>
       .filter(([, hits]) => /[^.]/.test(hits)),
   )
 
+// Each bar leans toward the next root: the 5th above when it is higher, the 5th or the octave below when it is lower.
 const ROOT_FIFTH = [
   [36, 36, 31, 31],
   [31, 31, 43, 43],
-  [33, 33, 28, 28],
-  [29, 29, 41, 41],
+  [33, 33, 45, 45],
+  [41, 41, 29, 29],
 ]
 
 describe('resolveScene chords', () => {
@@ -126,8 +128,8 @@ describe('resolveScene key and mode changes', () => {
       [54, 59, 63],
     ])
     expect(bassMidi(scene)).toEqual([
-      [30, 30, 37, 37],
-      [37, 37, 32, 32],
+      [42, 42, 37, 37],
+      [37, 37, 49, 49],
       [39, 39, 34, 34],
       [35, 35, 47, 47],
     ])
@@ -143,15 +145,33 @@ describe('resolveScene key and mode changes', () => {
       [57, 62, 65],
     ])
     expect(bassMidi(scene)).toEqual([
-      [33, 33, 28, 28],
-      [28, 28, 40, 40],
-      [29, 29, 41, 41],
-      [38, 38, 50, 50],
+      [33, 33, 40, 40],
+      [40, 40, 52, 52],
+      [41, 41, 29, 29],
+      [38, 38, 33, 33],
     ])
   })
 })
 
 describe('resolveScene bass', () => {
+  it('plays a phrase rhythm one step per chord, starting again in every scene', () => {
+    const phrase = RHYTHMS.phraseSteadyPush
+    const withPhrase = (slots: number) => {
+      const scene = baseScene()
+      return {
+        ...scene,
+        chords: { ...scene.chords, slots: Array.from({ length: slots }, (_, i) => slot(i % 7, 'triad')) },
+        bass: { ...scene.bass!, rhythm: 'phraseSteadyPush' },
+      }
+    }
+    for (const count of [4, 5]) {
+      const out = resolveScene(withPhrase(count), song)
+      expect(out.bass.map((bar) => bar.map((n) => [n.beat, n.beats]))).toEqual(
+        Array.from({ length: count }, (_, i) => phrase.steps![i % 2].onsets),
+      )
+    }
+  })
+
   it('writes a root and fifth line, one bar per chord', () => {
     expect(bassMidi(baseScene())).toEqual(ROOT_FIFTH)
     const out = resolveScene(baseScene(), song)
@@ -198,11 +218,11 @@ describe('resolveScene bass', () => {
       [36, 0.75, 0.25, 'R'],
       [36, 1.25, 0.25, 'ghost'],
       [48, 1.5, 0.25, 'R'],
-      [43, 2, 0.5, '5'],
+      [31, 2, 0.5, '5'],
       [36, 2.75, 0.25, 'ghost'],
-      [47, 3, 0.25, '7'],
+      [35, 3, 0.25, '7'],
       [48, 3.25, 0.25, 'R'],
-      [43, 3.5, 0.5, '5'],
+      [31, 3.5, 0.5, '5'],
     ])
     expect(seededOut[0]).not.toEqual(unseededOut[0])
     expect(seededOut[1]).not.toEqual(unseededOut[1])

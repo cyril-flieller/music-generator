@@ -12,6 +12,8 @@ export interface BassRange {
   readonly low: number
   readonly high: number
   readonly playableLow: number
+  // The band the roots move in: room above for the octave and room below for the 5th.
+  readonly rootFloor: number
   readonly rootCeiling: number
 }
 
@@ -19,6 +21,8 @@ export interface BarContext {
   chord: Chord
   root: number
   target: number
+  // Which way the bar goes: up when the next root is higher, down when it is lower, either way when it is the same.
+  lean: 1 | -1
   scale: SpelledNote[]
   rng: Rng
   opts: BassOptions

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/cyril-flieller/music-generator/compare/v0.2.0...v0.3.0) (2026-12-19)
+
+
+### Features
+
+* bass lines move both ways toward the next root, phrase rhythms across chords ([53281e0](https://github.com/cyril-flieller/music-generator/commit/53281e002ed241d6418607f43a28998366d92bf0))
+
 ## [0.2.0](https://github.com/cyril-flieller/music-generator/compare/v0.1.0...v0.2.0) (2026-12-19)
 
 

@@ -593,11 +593,15 @@ const VOICES: Record<string, Voice> = {
   hornG: { name: 'Horn in G', sound: 'horn', volume: 0.55, pan: 0.45, space: 0.32 },
 }
 
-const orchestra = (notes: Record<string, ReturnType<typeof line>>, sounds: Record<string, string> = {}): TrackSpec[] =>
+const orchestra = (
+  notes: Record<string, ReturnType<typeof line>>,
+  sounds: Record<string, string> = {},
+  gain = 1,
+): TrackSpec[] =>
   Object.entries(notes).map(([key, lines]) => {
     const { name, sound, volume, pan, space } = VOICES[key]
     const fx: FxEntry[] = [{ type: 'reverb', space: 'hall', level: space }]
-    return { name, sound: sounds[key] ?? sound, notes: lines, channel: { volume, pan, fx } }
+    return { name, sound: sounds[key] ?? sound, notes: lines, channel: { volume: volume * gain, pan, fx } }
   })
 
 const key = { key: 'G', mode: 'major-5' }
@@ -609,7 +613,7 @@ const theme: SceneSpec = {
   changes: 'half',
   rhythm: 'quarters',
   sound: 'tuttiStrings',
-  tracks: orchestra(THEME),
+  tracks: orchestra(THEME, {}, 1.35),
 }
 
 const rise: SceneSpec = {
@@ -617,7 +621,7 @@ const rise: SceneSpec = {
   chords: 'p 1 4:dim 3 4:dim 3 #6:dim 6:maj:7',
   rhythm: 'sustain',
   sound: 'tuttiStrings',
-  tracks: orchestra(RISE),
+  tracks: orchestra(RISE, {}, 1.2),
 }
 
 const tutti: SceneSpec = {
@@ -625,7 +629,7 @@ const tutti: SceneSpec = {
   chords: 'f 5:maj 5:maj 5:maj 5:maj p 5:maj:7 1 1 1 4 4 7:7 7:7',
   rhythm: 'sustain',
   sound: 'brass',
-  tracks: orchestra(TUTTI),
+  tracks: orchestra(TUTTI, {}, 0.8),
 }
 
 const storm: SceneSpec = {
@@ -633,7 +637,7 @@ const storm: SceneSpec = {
   chords: 'f 3 7 6 3 4 3 ff 4:maj:7 4:maj:7 4:maj:7 4:maj:7 f 7:7 3:min 7:7 3:min',
   rhythm: 'sustain',
   sound: 'brass',
-  tracks: orchestra(STORM, { cello: 'spiccato' }),
+  tracks: orchestra(STORM, { cello: 'spiccato' }, 0.55),
 }
 
 const second: SceneSpec = {
@@ -641,7 +645,7 @@ const second: SceneSpec = {
   chords: 'p 5:7 7:7 1 7 6 1:7 7:7 3',
   rhythm: 'sustain',
   sound: 'tuttiStrings',
-  tracks: orchestra(SECOND),
+  tracks: orchestra(SECOND, {}, 1.3),
 }
 
 export const symphony40 = () =>

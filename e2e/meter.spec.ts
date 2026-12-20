@@ -25,16 +25,20 @@ async function chordRhythms(page: Page) {
   const chords = page.locator('.section', { has: page.getByRole('heading', { name: 'Chords', level: 3 }) })
   await chords.getByRole('button', { name: 'More' }).click()
   await page.getByRole('combobox', { name: 'Chord rhythm', exact: true }).click()
+  await expect(page.getByRole('option').first()).toBeVisible()
   const names = await page.getByRole('option').allTextContents()
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('option')).toHaveCount(0)
   await page.keyboard.press('Escape')
   return names
 }
 
 async function drumPatterns(page: Page) {
   await page.getByRole('combobox', { name: 'Drum pattern', exact: true }).click()
+  await expect(page.getByRole('option').first()).toBeVisible()
   const names = await page.getByRole('option').allTextContents()
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('option')).toHaveCount(0)
   return names
 }
 

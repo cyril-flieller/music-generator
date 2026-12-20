@@ -28,7 +28,6 @@ test('a demo opens with the dynamics of its score on the chords', async ({ page 
   await openSettings(page)
   await page.getByRole('button', { name: 'Load demo' }).click()
   await page.getByRole('menuitem', { name: 'Gnossienne No. 1' }).click()
-  await page.getByRole('button', { name: 'Replace song' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
   await page
     .getByRole('list', { name: /^Parts, / })

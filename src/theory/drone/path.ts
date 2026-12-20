@@ -8,24 +8,27 @@ const DRAW_SCALE = 50
 
 const length = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1])
 
-// The point at a share of the way along a closed path, measured by distance, not by point count.
-function along(points: Point[], share: number): Point {
+// The point at a share of the way along a closed path, measured by distance, not by point count. Writes into out.
+function along(points: Point[], share: number, out: Point = [0, 0]): Point {
   const n = points.length
   let total = 0
   for (let i = 0; i < n; i++) total += length(points[i], points[(i + 1) % n])
-  if (total === 0) return points[0]
   let left = share * total
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n && total > 0; i++) {
     const a = points[i]
     const b = points[(i + 1) % n]
     const d = length(a, b)
     if (left <= d || i === n - 1) {
       const t = d === 0 ? 0 : Math.min(1, left / d)
-      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+      out[0] = a[0] + (b[0] - a[0]) * t
+      out[1] = a[1] + (b[1] - a[1]) * t
+      return out
     }
     left -= d
   }
-  return points[0]
+  out[0] = points[0][0]
+  out[1] = points[0][1]
+  return out
 }
 
 // Evenly spaced points along a stroke, closed back to its start, at most MAX_DRAW_POINTS.
@@ -61,11 +64,19 @@ export function puckAt(path: DronePathState, puck: Point, bars: number, out: Poi
     px = x + noise(at, 21, cells) * r * 1.3
     py = y + noise(at, 22, cells) * r * 1.5
   } else if (path.mode === 'draw' && path.drawn && path.drawn.length >= 2) {
-    const [cx, cy] = centroid(path.drawn)
-    const [ax, ay] = along(path.drawn, p - Math.floor(p))
+    const points = path.drawn
+    let cx = 0
+    let cy = 0
+    for (let i = 0; i < points.length; i++) {
+      cx += points[i][0]
+      cy += points[i][1]
+    }
+    cx /= points.length
+    cy /= points.length
+    along(points, p - Math.floor(p), out)
     const k = path.size / DRAW_SCALE
-    px = x + (ax - cx) * k
-    py = y + (ay - cy) * k
+    px = x + (out[0] - cx) * k
+    py = y + (out[1] - cy) * k
   }
   out[0] = clamp01(px)
   out[1] = clamp01(py)

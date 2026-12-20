@@ -24,10 +24,11 @@ class DroneProcessor extends AudioWorkletProcessor {
     }
   }
 
-  process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
+  process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
     const [left, right] = outputs[0]
     if (!left) return this.alive
-    this.engine.process(left, right ?? left, left.length, currentFrame)
+    const input = inputs[0]
+    this.engine.process(left, right ?? left, left.length, currentFrame, input?.[0], input?.[1] ?? input?.[0])
     return this.alive
   }
 }

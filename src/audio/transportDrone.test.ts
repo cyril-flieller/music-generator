@@ -164,3 +164,23 @@ describe('drone clock as heard', () => {
     expect(transport.droneBars()).toBeNull()
   })
 })
+
+describe('follow hits', () => {
+  it('reports the notes of the other modules while the drone sounds', () => {
+    const { transport } = start({ withDrums: true, withBass: true, bass: [[], []] })
+    transport.play()
+    advance(1)
+    const hits = ofType('hit')
+    expect(hits.some((h) => h.kind === 'chord')).toBe(true)
+    expect(hits.some((h) => h.kind === 'drum' && h.kick)).toBe(true)
+    expect(hits.some((h) => h.kind === 'drum' && !h.kick)).toBe(true)
+    expect(hits[0].at).toBeCloseTo(T0)
+  })
+
+  it('reports nothing without a drone', () => {
+    const { transport } = start({ withDrums: true, drone: null })
+    transport.play()
+    advance(1)
+    expect(ofType('hit')).toEqual([])
+  })
+})

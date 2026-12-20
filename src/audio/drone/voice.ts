@@ -1,5 +1,7 @@
+import type { SceneDrone } from '../../theory/droneTypes'
+import { trackBus, type Bus } from '../fx'
 import type { DroneEvent } from '../transport'
-import { context, startTime } from '../graph'
+import { channelInput, context, startTime } from '../graph'
 import { STOP_FADE } from './engine'
 import type { DroneCommand } from './processor'
 import { createDroneNode, loadDrone } from './load'
@@ -11,6 +13,34 @@ let node: AudioWorkletNode | null = null
 let loading: Promise<boolean> | null = null
 let waiting: DroneCommand[] = []
 let disposal: ReturnType<typeof setTimeout> | null = null
+// The channel the grain records, wired into the worklet input. One at a time, never the drone itself.
+let tapped: { from: AudioNode; to: AudioWorkletNode } | null = null
+let wanted: Bus | null = null
+
+const sourceBus = (patch: SceneDrone): Bus | null =>
+  patch.grain.source === 'chords'
+    ? 'chords'
+    : patch.grain.source === 'track' && patch.grain.track !== null
+      ? trackBus(patch.grain.track)
+      : null
+
+// Brings the tap in line with the wanted channel and the current node. A dropped track strip comes back as a new
+// input node, which is wired again here.
+function retap() {
+  const from = node && wanted ? channelInput(wanted) : null
+  if (tapped && (tapped.from !== from || tapped.to !== node)) {
+    try {
+      tapped.from.disconnect(tapped.to)
+    } catch {
+      // the strip is gone already
+    }
+    tapped = null
+  }
+  if (node && from && !tapped) {
+    from.connect(node)
+    tapped = { from, to: node }
+  }
+}
 
 const post = (cmd: DroneCommand) => {
   if (node) node.port.postMessage(cmd)
@@ -30,6 +60,7 @@ function ensure() {
     node.connect(master)
     waiting.forEach((cmd) => node!.port.postMessage(cmd))
     waiting = []
+    retap()
     return true
   })
 }
@@ -40,6 +71,10 @@ export function sendDrone(event: DroneEvent, delay: number) {
     disposal = null
   }
   ensure()
+  if (event.type === 'patch') {
+    wanted = sourceBus(event.patch)
+    retap()
+  }
   post({ ...event, at: startTime(delay) })
 }
 
@@ -56,6 +91,7 @@ export function stopDrone() {
       node.port.postMessage({ type: 'dispose' } satisfies DroneCommand)
       node.disconnect()
       node = null
+      retap()
     },
     (STOP_FADE + 0.1) * 1000,
   )

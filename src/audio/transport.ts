@@ -66,6 +66,8 @@ export type DroneEvent =
   | { type: 'notes'; voices: number[]; glide: number }
   | { type: 'clock'; bars: number; bpm: number }
   | { type: 'release'; fade: number }
+  // A note the other modules play, for the Follow modulator. Only sent while a drone sounds.
+  | { type: 'hit'; kind: 'drum' | 'bass' | 'chord'; kick: boolean; velocity: number }
 
 export interface PlaybackInputs {
   chordRhythm: string
@@ -391,6 +393,27 @@ export function createTransport({
     pending.add(id)
   }
 
+  // The player, with every note it lets through also reported to the drone while one sounds.
+  const followed = (r: Run): Player =>
+    !r.drone
+      ? player
+      : {
+          ...player,
+          playChord: (midis, duration, delay, sound, velocity, stroke) => {
+            player.playChord(midis, duration, delay, sound, velocity, stroke)
+            if (!late(delay)) sink.drone({ type: 'hit', kind: 'chord', kick: false, velocity }, Math.max(0, delay))
+          },
+          playBass: (midi, duration, delay, sound, velocity) => {
+            player.playBass(midi, duration, delay, sound, velocity)
+            if (!late(delay)) sink.drone({ type: 'hit', kind: 'bass', kick: false, velocity }, Math.max(0, delay))
+          },
+          playDrum: (voice, kit, delay, velocity) => {
+            player.playDrum(voice, kit, delay, velocity)
+            if (!late(delay))
+              sink.drone({ type: 'hit', kind: 'drum', kick: voice === 'kick', velocity }, Math.max(0, delay))
+          },
+        }
+
   const barSeconds = (inputs: PlaybackInputs) => (60 / inputs.bpm) * BEATS_PER_BAR
 
   const droneRelease = (r: Run, delay: number) => {
@@ -523,13 +546,14 @@ export function createTransport({
       const nominal = lengths[i]
       const start = r.chordTime - (span.length - nominal) * beat
       if (start >= now + SCHEDULE_AHEAD) break
+      droneChord(r, i, r.chordTime - now)
       if (current.mainOn !== false && !r.mainDone) {
         const link: BassLink = {
           tiedIn: i > 0 && i !== r.firstIndex && tiesIntoNext(current, i - 1, spans[i - 1].length),
           tieOut: tiesIntoNext(current, i, span.length),
         }
         const loop = pass
-        scheduleChord(player, current, i, start - now, beat, span.length, span.start, link, (n) => {
+        scheduleChord(followed(r), current, i, start - now, beat, span.length, span.start, link, (n) => {
           if (late(n.delay)) return
           later(n.delay, () =>
             live.current.onBassNote?.({
@@ -544,7 +568,6 @@ export function createTransport({
         })
         scheduleMelodies(player, current, r.chordTime - now, beat, starts[i], nominal, total)
       }
-      droneChord(r, i, r.chordTime - now)
       r.droneBars += nominal / BEATS_PER_BAR
       r.heads.push({
         time: r.chordTime,
@@ -576,7 +599,7 @@ export function createTransport({
       }
       const bar = (60 / source.bpm) * BEATS_PER_BAR
       const until = Math.min(r.endTime, cap, r.mainDone ? r.mainEnd : Infinity) - r.drumTime
-      if (source.mainOn !== false && until > EPS) scheduleDrums(player, source, r.drumTime - now, bar, until)
+      if (source.mainOn !== false && until > EPS) scheduleDrums(followed(r), source, r.drumTime - now, bar, until)
       const begin = r.drumTime + sink.latency
       if (r.drumTime + bar > now) later(r.drumTime - now, () => onBarStart(begin))
       r.drumTime = Math.min(r.drumTime + bar, cap)

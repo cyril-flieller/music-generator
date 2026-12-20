@@ -20,6 +20,7 @@ function plain(patch: Partial<Record<DroneParam, number>> = {}, base: SceneDrone
     width: 0,
     hLevel: 0,
     aLevel: 0,
+    gLevel: 0,
     ...patch,
   }
   for (const [k, v] of Object.entries(values)) corners[k as DroneParam] = flat(v)
@@ -265,5 +266,121 @@ describe('DroneEngine', () => {
       const f = 40 * Math.pow(14000 / 40, 0.5)
       expect(power(tail, f)).toBeGreaterThan(power(tail, f * 1.5) * 4)
     })
+  })
+
+  describe('modulation', () => {
+    const tone = () => plain({ swShape: 0 })
+
+    it('ducks the level after each followed hit when Follow goes to Level negatively', () => {
+      const p = tone()
+      const e = started(
+        {
+          ...p,
+          mods: { ...p.mods, follow: { source: 'kick', rise: 1, fall: 200 } },
+          routes: [{}, {}, {}, { level: -100 }],
+        },
+        [69, 0, 0, 0],
+      )
+      e.post({ type: 'hit', at: 0.5, kind: 'drum', kick: true, velocity: 1 })
+      e.post({ type: 'hit', at: 1.5, kind: 'drum', kick: false, velocity: 1 })
+      const { left } = render(e, 2)
+      const before = rms(left.subarray(RATE * 0.4, RATE * 0.5))
+      const ducked = rms(left.subarray(RATE * 0.52, RATE * 0.56))
+      const after = rms(left.subarray(RATE * 1.52, RATE * 1.56))
+      expect(ducked).toBeLessThan(before / 4)
+      // A snare is not a kick: nothing moves at 1.5 s.
+      expect(after).toBeGreaterThan(before * 0.8)
+    })
+
+    it('moves the pitch with a route to Pitch', () => {
+      const p = tone()
+      const e = started(
+        {
+          ...p,
+          mods: {
+            ...p.mods,
+            waves: [{ shape: 'square', sync: false, bars: 1, seconds: 2, skew: 50 }, p.mods.waves[1]],
+          },
+          routes: [{ pitch: 100 }, {}, {}, {}],
+        },
+        [69, 0, 0, 0],
+      )
+      const { left } = render(e, 2)
+      // A square wave holds +1 for the first second: one semitone up.
+      const up = left.subarray(RATE * 0.3, RATE * 0.9)
+      const down = left.subarray(RATE * 1.3, RATE * 1.9)
+      expect(power(up, 466.16)).toBeGreaterThan(power(up, 440) * 50)
+      expect(power(down, 415.3)).toBeGreaterThan(power(down, 440) * 50)
+    })
+
+    it('sweeps the cutoff with a wave', () => {
+      const p = plain({ cutoff: 50, res: 0 })
+      const e = started(
+        {
+          ...p,
+          layers: { ...p.layers, filter: true },
+          mods: {
+            ...p.mods,
+            waves: [{ shape: 'square', sync: false, bars: 1, seconds: 2, skew: 50 }, p.mods.waves[1]],
+          },
+          routes: [{ cutoff: 100 }, {}, {}, {}],
+        },
+        [45, 0, 0, 0],
+      )
+      const { left } = render(e, 2)
+      const open = left.subarray(RATE * 0.3, RATE * 0.9)
+      const closed = left.subarray(RATE * 1.3, RATE * 1.9)
+      expect(power(open, 110 * 20)).toBeGreaterThan(power(closed, 110 * 20) * 10)
+    })
+  })
+
+  describe('grain', () => {
+    // The swarm plays a sine into the recording but is not heard itself, so only the grains sound.
+    const grains = (patch: Partial<Record<DroneParam, number>>) => {
+      const p = plain({ swShape: 0, gLevel: 100, gSize: 60, gDensity: 60, gScatter: 0, ...patch })
+      return { ...p, layers: { ...p.layers, swarm: false }, grain: { source: 'swarm' as const, track: null } }
+    }
+
+    it('plays grains of its source with the source switched off', () => {
+      const { left } = render(started(grains({}), [69, 0, 0, 0]), 1.5)
+      const tail = left.subarray(RATE * 0.8)
+      expect(rms(tail)).toBeGreaterThan(0.005)
+      expect(power(tail, 440)).toBeGreaterThan(power(tail, 554.37) * 20)
+    })
+
+    it('scatters the grains in pitch', () => {
+      const still = render(started(grains({}), [69, 0, 0, 0]), 1.5).left.subarray(RATE * 0.8)
+      const spread = render(started(grains({ gScatter: 100 }), [69, 0, 0, 0]), 1.5).left.subarray(RATE * 0.8)
+      const share = (x: Float32Array) => power(x, 440) / x.reduce((t, v) => t + v * v, 0)
+      expect(share(spread)).toBeLessThan(share(still) / 2)
+    })
+
+    it('stays finite and bounded at the densest, longest grains', () => {
+      const { left } = render(started(grains({ gSize: 100, gDensity: 100, gScatter: 100 }), [69, 64, 57, 45]), 2)
+      expect(left.every(Number.isFinite)).toBe(true)
+      expect(peak(left)).toBeLessThan(1.5)
+    })
+
+    it('is silent with the grain layer off', () => {
+      const p = grains({})
+      const { left } = render(started({ ...p, layers: { ...p.layers, grain: false } }, [69, 0, 0, 0]), 0.5)
+      expect(peak(left)).toBe(0)
+    })
+  })
+
+  it('records another channel from its input when the grain source is the chords', () => {
+    const p = plain({ swLevel: 0, gLevel: 100, gSize: 60, gDensity: 60, gScatter: 0 })
+    const e = started({ ...p, grain: { source: 'chords', track: null } }, [69, 0, 0, 0])
+    const out = new Float32Array(RATE * 1.5)
+    const l = new Float32Array(BLOCK)
+    const r = new Float32Array(BLOCK)
+    const inL = new Float32Array(BLOCK)
+    for (let i = 0; i < out.length; i += BLOCK) {
+      for (let k = 0; k < BLOCK; k++) inL[k] = Math.sin((2 * Math.PI * 300 * (i + k)) / RATE)
+      e.process(l, r, BLOCK, i, inL, inL)
+      out.set(l.subarray(0, Math.min(BLOCK, out.length - i)), i)
+    }
+    const tail = out.subarray(RATE * 0.8)
+    expect(power(tail, 300)).toBeGreaterThan(power(tail, 440) * 50)
   })
 })

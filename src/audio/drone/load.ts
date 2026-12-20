@@ -11,7 +11,7 @@ const report = (status: DroneStatus) => {
 }
 
 export const createDroneNode = (ctx: BaseAudioContext) =>
-  new AudioWorkletNode(ctx, 'drone', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] })
+  new AudioWorkletNode(ctx, 'drone', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] })
 
 // Registers the processor once per context. A failure only disables the drone: the caller keeps playing the rest.
 export function loadDrone(ctx: BaseAudioContext): Promise<boolean> {

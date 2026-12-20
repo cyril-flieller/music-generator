@@ -65,6 +65,7 @@ export type DroneAction =
   | { type: 'drone/patch'; patch: Partial<Omit<SceneDrone, 'offsets'>> }
   | { type: 'drone/offset'; param: DroneParam; offset: number }
   | { type: 'drone/preset'; name: string }
+  | { type: 'drone/vary'; seed: number }
 
 export type ModuleAction = { type: 'module/add'; module: ModuleId } | { type: 'module/remove'; module: ModuleId }
 

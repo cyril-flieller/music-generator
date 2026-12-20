@@ -238,6 +238,12 @@ export function setTempo(bpm: number) {
   refresh()
 }
 
+// The signal of a channel before its tone, effects, fader and mute, for the drone grain to record. Taken at the strip
+// input, which effect rewiring never disconnects. Builds the strip if needed; a dropped track strip gives a new one.
+export function channelInput(bus: Bus): AudioNode {
+  return stripOf(ensureGraph(), bus).input
+}
+
 export const stripBuses = (): string[] => Object.keys(graph?.strips ?? {})
 
 export function dropStrip(bus: TrackBus) {

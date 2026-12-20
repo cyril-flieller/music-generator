@@ -264,6 +264,8 @@ export interface Transport {
   // Where playback is in the progression, in beats from the first chord, as heard right now.
   position: () => number | null
   songPosition: () => SongPosition | null
+  // How many bars the drone clock has counted, as heard right now. Null when no drone plays.
+  droneBars: () => number | null
   pendingTimers: () => number
 }
 
@@ -350,6 +352,7 @@ interface Run {
   // The drone patch sounding, and the bars played since the start of the run, which clock the drone paths.
   drone: SceneDrone | null
   droneBars: number
+  droneClock: { time: number; bars: number; bpm: number }[]
   improv: ImprovCursor
   seg: SongCursor
 }
@@ -410,6 +413,7 @@ export function createTransport({
     if (d.patch !== r.drone) dronePatch(r, d.patch, delay)
     const at = Math.max(0, delay)
     sink.drone({ type: 'clock', bars: r.droneBars, bpm: r.current.bpm }, at)
+    r.droneClock.push({ time: audioNow() + at, bars: r.droneBars, bpm: r.current.bpm })
     sink.drone({ type: 'notes', voices: d.voicings[i] ?? [], glide: d.patch.notes.glide * barSeconds(r.current) }, at)
   }
 
@@ -630,6 +634,8 @@ export function createTransport({
   const trimHeads = (r: Run, now: number) => {
     const sounding = r.heads.findLastIndex((h) => h.time <= now - sink.latency)
     if (sounding > 0) r.heads.splice(0, sounding)
+    const clock = r.droneClock.findLastIndex((c) => c.time <= now - sink.latency)
+    if (clock > 0) r.droneClock.splice(0, clock)
   }
 
   const settle = (r: Run, now: number) => {
@@ -697,6 +703,7 @@ export function createTransport({
       heads: [],
       drone: null,
       droneBars: lay.starts[from] / BEATS_PER_BAR,
+      droneClock: [],
       improv: { bar: bars, index: 0, step: 0, entry: -1, prev: null, dir: 1 },
       seg: { active: null, rep: 0, index: 0, starts: [] },
     }
@@ -735,6 +742,12 @@ export function createTransport({
     },
     position,
     songPosition,
+    droneBars: () => {
+      if (scheduler === null || !run?.drone) return null
+      const now = audioNow() - sink.latency
+      const c = run.droneClock.findLast((a) => a.time <= now)
+      return c ? c.bars + ((now - c.time) * c.bpm) / 240 : null
+    },
     pendingTimers: () => pending.size,
   }
 }

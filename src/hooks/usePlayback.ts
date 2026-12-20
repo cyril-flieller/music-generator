@@ -65,7 +65,7 @@ export function usePlayback(inputs: PlaybackInputs) {
 
   useEffect(() => transport.stop, [transport])
 
-  const { play, stop, running, resumeMain, position, songPosition } = transport
+  const { play, stop, running, resumeMain, position, songPosition, droneBars } = transport
   const playSong = (segments: () => Segment[], loop: boolean) => play({ segments, loop })
-  return { playing, barStart, segment, play, playSong, stop, running, resumeMain, position, songPosition }
+  return { playing, barStart, segment, play, playSong, stop, running, resumeMain, position, songPosition, droneBars }
 }

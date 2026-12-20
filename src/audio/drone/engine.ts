@@ -269,6 +269,7 @@ export class DroneEngine {
       const q = 0.5 + this.ctl[base + RES] * 7.5
       const damp = 1 / q
       const resMakeup = 1 / Math.sqrt(Math.max(1, q))
+      const band = patch.filter === 'bandpass' ? damp : 0
       const cutoffTo = this.ctl[base + CUTOFF]
       const oscs = Math.ceil(count)
       const norm = HEADROOM / Math.sqrt(count * VOICES)
@@ -322,8 +323,8 @@ export class DroneEngine {
         const cutoff = Math.min(rate * 0.45, cutoffFrom + (cutoffTo - cutoffFrom) * t)
         const f = Math.tan((Math.PI * cutoff) / rate)
         const a1 = 1 / (1 + f * (f + damp))
-        l = this.voice(s * 2, l * g, drive, makeup, f, a1, resMakeup, filterOn)
-        r = this.voice(s * 2 + 1, r * g, drive, makeup, f, a1, resMakeup, filterOn)
+        l = this.voice(s * 2, l * g, drive, makeup, f, a1, resMakeup, band, filterOn)
+        r = this.voice(s * 2 + 1, r * g, drive, makeup, f, a1, resMakeup, band, filterOn)
         left[i] += l
         right[i] += r
         if (!this.patch[s]) break
@@ -331,8 +332,19 @@ export class DroneEngine {
     }
   }
 
-  // Drive through an antiderivative tanh, then a state variable low pass, mixed with the dry signal by filterOn.
-  private voice(c: number, x: number, drive: number, makeup: number, f: number, a1: number, res: number, on: number) {
+  // Drive through an antiderivative tanh, then a state variable filter, mixed with the dry signal by filterOn.
+  // Band pass is scaled to unity at its peak. Formant and comb play as a low pass for now.
+  private voice(
+    c: number,
+    x: number,
+    drive: number,
+    makeup: number,
+    f: number,
+    a1: number,
+    res: number,
+    band: number,
+    on: number,
+  ) {
     const u = x * drive
     const prev = this.prevIn[c]
     const d = u - prev
@@ -347,6 +359,7 @@ export class DroneEngine {
     // A NaN would silence the filter for good, a denormal would slow it down.
     if (!(Math.abs(this.ic1[c]) > 1e-20) || !Number.isFinite(this.ic1[c])) this.ic1[c] = 0
     if (!(Math.abs(this.ic2[c]) > 1e-20) || !Number.isFinite(this.ic2[c])) this.ic2[c] = 0
-    return v2 * res * on + y * (1 - on)
+    const filtered = band > 0 ? v1 * band : v2 * res
+    return filtered * on + y * (1 - on)
   }
 }

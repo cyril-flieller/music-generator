@@ -64,6 +64,7 @@ export type MelodyAction = { type: 'melody/options'; patch: Partial<SceneMelody>
 export type DroneAction =
   | { type: 'drone/patch'; patch: Partial<Omit<SceneDrone, 'offsets'>> }
   | { type: 'drone/offset'; param: DroneParam; offset: number }
+  | { type: 'drone/preset'; name: string }
 
 export type ModuleAction = { type: 'module/add'; module: ModuleId } | { type: 'module/remove'; module: ModuleId }
 

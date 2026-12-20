@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_MIX } from '../audio/fx'
 import { channelInventory } from '../components/mixer/channels'
 import { describeAction } from './describe'
+import { DRONE_PRESETS } from './dronePresets'
 import { counter, pianoRoll, songWith } from './fixtures'
 import { initEditor, reducer, type EditorState } from './reducer'
 import { cloneScene, defaultDrone } from './scene'
@@ -139,5 +140,28 @@ describe('drone wiring', () => {
       channelInventory({ page: 'song', modules: [], tracks: [pianoRoll(9)], song }).groups[0].entries.map((e) => e.bus)
     expect(buses(songWith([[]]))).not.toContain('drone')
     expect(buses(withDrone(songWith([[]])))).toContain('drone')
+  })
+})
+
+describe('drone presets', () => {
+  it('loads a whole preset patch and keeps the locks', () => {
+    let s = reducer(initEditor(undefined, counter()), { type: 'module/add', module: 'drone' })
+    s = reducer(s, { type: 'drone/patch', patch: { locks: { ...defaultDrone().locks, filter: true } } })
+    s = reducer(s, { type: 'drone/offset', param: 'cutoff', offset: 20 })
+    s = reducer(s, { type: 'drone/preset', name: 'Engine room' })
+    const d = s.editor.draft.drone!
+    expect(d.preset).toBe('Engine room')
+    expect(d.offsets).toEqual({})
+    expect(d.notes.follow).toBe('root')
+    expect(d.locks.filter).toBe(true)
+  })
+
+  it('gives every preset four named corners and values the validator keeps', () => {
+    for (const p of DRONE_PRESETS) {
+      expect(p.corners).toHaveLength(4)
+      const song = withDrone(songWith([[]]), p.patch())
+      expect(droneOf(parsed(serializeSong(song)))).toEqual(p.patch())
+    }
+    expect(DRONE_PRESETS[0].patch()).toEqual(defaultDrone())
   })
 })

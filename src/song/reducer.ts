@@ -24,6 +24,7 @@ import { chordsOf, sceneBassLine, sceneChords, sceneScale } from './derive'
 import type { Action, PartIds } from './actions'
 import { defaultTrackName } from './names'
 import { deepEqual } from '../util/deepEqual'
+import { applyPreset as applyDronePreset } from './dronePresets'
 import { defaultBass, defaultDrone, defaultDrums, defaultMelody, defaultScene, maxTrackId, uuid } from './scene'
 import {
   clampBpm,
@@ -423,6 +424,8 @@ export function reducer(s: EditorState, a: Action): EditorState {
         const next = { ...d, ...a.patch }
         return deepEqual(next, d) ? d : next
       })
+    case 'drone/preset':
+      return mapSection(s, 'drone', (d) => applyDronePreset(d, a.name))
     case 'drone/offset':
       return mapSection(s, 'drone', (d) => {
         const value = Math.round(Math.min(100, Math.max(-100, a.offset)))

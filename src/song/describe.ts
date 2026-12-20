@@ -246,6 +246,8 @@ export function describeAction(a: Action, s: EditorState): Treatment {
       const { label, key } = describeDrone(a.patch)
       return record(label, { key })
     }
+    case 'drone/preset':
+      return record(`Load drone preset ${a.name}`)
     case 'drone/offset':
       return record('Change drone sound', { key: `drone:offset:${a.param}` })
 

@@ -150,3 +150,17 @@ describe('drone events', () => {
     expect(sink.stopAll).toHaveBeenCalled()
   })
 })
+
+describe('drone clock as heard', () => {
+  it('counts bars from the run start, latency included, and is null without a drone', () => {
+    const { transport } = start({ loop: true })
+    expect(transport.droneBars()).toBeNull()
+    transport.play()
+    advance(T0 + sink.latency + BAR / 2)
+    expect(transport.droneBars()).toBeCloseTo(0.5, 1)
+    advance(BAR)
+    expect(transport.droneBars()).toBeCloseTo(1.5, 1)
+    transport.stop()
+    expect(transport.droneBars()).toBeNull()
+  })
+})

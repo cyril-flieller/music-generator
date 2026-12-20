@@ -361,7 +361,7 @@ export class DroneEngine {
         this.beats = msg.beats
         return
       case 'release':
-        for (let s = 0; s < SLOTS; s++) if (this.patch[s]) this.fadeTo(s, 0, msg.fade, true)
+        for (let s = 0; s < SLOTS; s++) if (this.patch[s] && !this.releasing[s]) this.fadeTo(s, 0, msg.fade, true)
         return
       case 'hit': {
         const live = this.sounding()

@@ -253,6 +253,8 @@ function regenerate(s: EditorState, length: number, dice: boolean, seed: number,
 }
 
 function choose(s: EditorState, source: string, seed: number, groove: boolean): EditorState {
+  const { source: current, modified } = s.editor.draft.chords
+  if (source !== RANDOM && source === current && !modified) return s
   const previous = keyedProgression(s)
   const next =
     source === RANDOM

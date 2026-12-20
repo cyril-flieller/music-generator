@@ -18,6 +18,7 @@ import {
   randomStart,
   rerolled,
   reseed,
+  sourceLabel,
   type BassBar,
 } from './progression'
 
@@ -39,6 +40,13 @@ const bare = ({ id: _id, ...slot }: KeyedSlot): Slot => slot
 
 afterEach(() => {
   vi.restoreAllMocks()
+})
+
+describe('sourceLabel', () => {
+  it('calls hand-made chords Custom and keeps a preset name', () => {
+    expect(sourceLabel(RANDOM)).toBe('Custom')
+    expect(sourceLabel('Pop axis')).toBe('Pop axis')
+  })
 })
 
 describe('applyPreset', () => {

@@ -18,6 +18,8 @@ import { pick, type Rng } from './random'
 import { ALL_MODES, getMode, scaleNotes } from './scales'
 
 export const RANDOM = 'random'
+
+export const sourceLabel = (source: string) => (source === RANDOM ? 'Custom' : source)
 export const INITIAL_PRESET = 'Pop axis add9'
 
 // The id follows a slot through reorders so per-card UI state stays with its chord.

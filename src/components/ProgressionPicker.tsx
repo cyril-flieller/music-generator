@@ -12,6 +12,8 @@ export interface PickerItem {
   // The chords as roman numerals, one chip each. Absent for entries that are not a fixed progression.
   romans?: string[]
   feel?: string
+  // Runs something when chosen instead of selecting a progression, so it never shows as the current one.
+  action?: boolean
 }
 
 export interface PickerGroup {
@@ -23,6 +25,7 @@ interface Props {
   value: string
   label: string
   groups: PickerGroup[]
+  hint?: string
   onChoose: (value: string) => void
 }
 
@@ -82,7 +85,7 @@ function Card({ item, active, onChoose }: { item: PickerItem; active: boolean; o
   )
 }
 
-export function ProgressionPicker({ value, label, groups, onChoose }: Props) {
+export function ProgressionPicker({ value, label, groups, hint, onChoose }: Props) {
   const [open, setOpen] = useOverlayState()
   const [query, setQuery] = useState('')
   const phone = usePhone()
@@ -171,6 +174,11 @@ export function ProgressionPicker({ value, label, groups, onChoose }: Props) {
                   Close
                 </Button>
               </div>
+              {hint && !query && (
+                <Text c="dimmed" fz="sm" px="md" pt="sm">
+                  {hint}
+                </Text>
+              )}
               <div className="pp-body" role="listbox" aria-label="Progression">
                 {total === 0 && (
                   <Text c="dimmed" ta="center" py="xl">
@@ -190,7 +198,7 @@ export function ProgressionPicker({ value, label, groups, onChoose }: Props) {
                         <Card
                           key={item.value}
                           item={item}
-                          active={item.value === value}
+                          active={!item.action && item.value === value}
                           onChoose={() => {
                             onChoose(item.value)
                             close()

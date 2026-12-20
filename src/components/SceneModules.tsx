@@ -7,6 +7,7 @@ import { useBassArrangement } from '../hooks/useBassArrangement'
 import { useVoicings } from '../hooks/useVoicings'
 import type { MelodyNote } from '../theory/melody'
 import { CHORD_RHYTHMS } from '../theory/comping'
+import { sourceLabel } from '../theory/progression'
 import { BassSection } from './BassSection'
 import { ChordControls } from './ChordControls'
 import { ChordsSection } from './ChordsSection'
@@ -48,7 +49,7 @@ export function SceneModules({ editor, prog, melody, playback, chordRhythms, lin
         options={[
           { label: 'Sound', value: CHORD_SOUNDS[chordSound]?.name ?? chordSound },
           { label: 'Rhythm', value: CHORD_RHYTHMS[chordRhythm]?.name ?? chordRhythm },
-          { label: 'Preset', value: prog.isRandom ? 'Random' : progression.source },
+          { label: 'Preset', value: sourceLabel(progression.source) },
         ]}
         progression={progression}
         chordRhythms={chordRhythms}
@@ -83,9 +84,9 @@ export function SceneModules({ editor, prog, melody, playback, chordRhythms, lin
             onLength={prog.changeLength}
             progression={{
               source: progression.source,
-              isRandom: prog.isRandom,
               currentPreset: prog.currentPreset,
               pickerGroups: prog.pickerGroups,
+              pickerHint: prog.pickerHint,
               onChoose: prog.choose,
               linkGroove: linkGroove.on,
               onToggleLinkGroove: linkGroove.onToggle,

@@ -344,6 +344,27 @@ describe('progression', () => {
     expect(chordsState(random)).toMatchObject({ source: RANDOM, modified: false })
   })
 
+  it('leaves the chords alone when the preset that is already there is chosen again', () => {
+    const s = start()
+    expect(reducer(s, { type: 'progression/choose', source: 'Pop axis add9', seed: 9, groove: true })).toBe(s)
+  })
+
+  it('applies the preset again to take back the edits made on it', () => {
+    const edited = act(start(), { type: 'progression/setDegree', index: 0, degree: 3 })
+    expect(chordsState(edited)).toMatchObject({ source: 'Pop axis add9', modified: true })
+    const back = reducer(edited, { type: 'progression/choose', source: 'Pop axis add9', seed: 9, groove: false })
+    expect(chordsState(back).modified).toBe(false)
+    expect(chordsState(back).slots).toEqual(chordsState(start()).slots)
+  })
+
+  it('rerolls the chords every time random is chosen, even when already random', () => {
+    const random = act(start(), { type: 'progression/choose', source: RANDOM, seed: 1, groove: false })
+    const again = reducer(random, { type: 'progression/choose', source: RANDOM, seed: 2, groove: false })
+    expect(again).not.toBe(random)
+    expect(chordsState(again).slots).not.toEqual(chordsState(random).slots)
+    expect(chordsState(again).source).toBe(RANDOM)
+  })
+
   it('carries the groove of the preset it lands on when asked to', () => {
     const base = act(
       start(),
@@ -728,7 +749,7 @@ describe.each(['3/4', '6/8'] as const)('grooves in a %s scene', (meter) => {
   }
 
   it('carries a fitting groove over from every preset', () => {
-    const s = inMeter(start(), meter)
+    const s = inMeter(act(start(), { type: 'progression/choose', source: RANDOM, seed: 1, groove: false }), meter)
     for (const preset of PRESETS)
       fits(reducer(s, { type: 'progression/choose', source: preset.name, seed: 1, groove: true }))
   })

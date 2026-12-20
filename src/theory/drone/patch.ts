@@ -35,7 +35,7 @@ export const DRONE_CATALOG: Record<DroneParam, ParamSpec> = {
   },
   hLevel: { label: 'Level', value: (v) => v / 100, format: percent },
   hTilt: { label: 'Tilt', value: (v) => v * 0.24 - 18, format: (v) => signed(Math.round(v * 0.24 - 18), ' dB/oct') },
-  // Partial n sits at n * (1 + stretch * (n - 1) / 100), so 100% puts the 16th partial a quarter above harmonic.
+  // Partial n sits at n * (1 + stretch * (n - 1) / 60), so 100% puts the 16th partial a quarter above harmonic.
   hStretch: { label: 'Stretch', value: (v) => v / 100, format: percent },
   gLevel: { label: 'Level', value: (v) => v / 100, format: percent },
   gSize: {

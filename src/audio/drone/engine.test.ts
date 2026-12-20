@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultDrone } from '../../song/scene'
 import type { Corners, DroneParam, SceneDrone } from '../../theory/droneTypes'
-import { DroneEngine, STOP_FADE, type DroneMessage } from './engine'
+import { DroneEngine, STOP_FADE, partialRatio, type DroneMessage } from './engine'
 
 const RATE = 48000
 const BLOCK = 128
@@ -18,6 +18,8 @@ function plain(patch: Partial<Record<DroneParam, number>> = {}, base: SceneDrone
     swShape: 200 / 3,
     drive: 0,
     width: 0,
+    hLevel: 0,
+    aLevel: 0,
     ...patch,
   }
   for (const [k, v] of Object.entries(values)) corners[k as DroneParam] = flat(v)
@@ -176,5 +178,92 @@ describe('DroneEngine', () => {
     e.post({ type: 'notes', at: 0.35, voices: [69, 0, 0, 0], glide: 0 })
     const { left } = render(e, 1, RATE * 0.3)
     expect(rms(left.subarray(RATE * 0.5))).toBeGreaterThan(0.05)
+  })
+
+  describe('harmonics', () => {
+    const only = (patch: Partial<Record<DroneParam, number>>, partials?: number[]) => {
+      const p = plain({ swLevel: 0, hLevel: 100, hTilt: 75, hStretch: 0, ...patch })
+      return partials ? { ...p, partials } : p
+    }
+    const table = (...on: number[]) => Array.from({ length: 16 }, (_, i) => (on.includes(i + 1) ? 100 : 0))
+
+    it('plays the partials of the table at whole multiples of the voice', () => {
+      const { left } = render(started(only({}, table(1, 3)), [57, 0, 0, 0]), 0.5)
+      const tail = left.subarray(RATE * 0.2)
+      expect(power(tail, 660)).toBeGreaterThan(power(tail, 440) * 100)
+      expect(power(tail, 220)).toBeGreaterThan(power(tail, 440) * 100)
+    })
+
+    it('stretches the upper partials away from harmonic', () => {
+      const { left } = render(started(only({ hStretch: 100 }, table(5)), [57, 0, 0, 0]), 0.5)
+      const tail = left.subarray(RATE * 0.2)
+      const stretched = 220 * partialRatio(5, 1)
+      expect(power(tail, stretched)).toBeGreaterThan(power(tail, 1100) * 100)
+    })
+
+    it('drops partials above the top of the band instead of folding them back', () => {
+      const high = 69 + 12 * Math.log2(6000 / 440)
+      const { left } = render(started(only({}, table(1, 4)), [high, 0, 0, 0]), 0.5)
+      const tail = left.subarray(RATE * 0.2)
+      // The 4th partial would be 24 kHz and fold to 24 kHz exactly at 48 kHz: check its neighbours instead.
+      expect(power(tail, 6000)).toBeGreaterThan(0)
+      expect(power(tail, 23500) / power(tail, 6000)).toBeLessThan(1e-3)
+    })
+  })
+
+  describe('air', () => {
+    it('adds band limited noise around its colour, with no pitch', () => {
+      const p = plain({ swLevel: 0, aLevel: 100, aColor: 50, aFlutter: 0 })
+      const { left } = render(
+        started(
+          p,
+          [0, 0, 0, 0].map(() => 60),
+        ),
+        1,
+      )
+      const tail = left.subarray(RATE * 0.2)
+      expect(rms(tail)).toBeGreaterThan(0.001)
+      expect(left.every(Number.isFinite)).toBe(true)
+    })
+
+    it('flutters the noise level when asked', () => {
+      const flat = plain({ swLevel: 0, aLevel: 100, aFlutter: 0 })
+      const fluttery = plain({ swLevel: 0, aLevel: 100, aFlutter: 100 })
+      const spread = (p: SceneDrone) => {
+        const { left } = render(started(p, [60, 0, 0, 0]), 2)
+        const chunks = Array.from({ length: 30 }, (_, i) =>
+          rms(left.subarray(RATE * (0.5 + i * 0.05), RATE * (0.55 + i * 0.05))),
+        )
+        return Math.max(...chunks) / Math.min(...chunks)
+      }
+      expect(spread(fluttery)).toBeGreaterThan(spread(flat) * 1.5)
+    })
+  })
+
+  describe('filter types', () => {
+    for (const filter of ['lowpass', 'bandpass', 'formant', 'comb'] as const) {
+      it(`keeps ${filter} finite and bounded at full resonance and drive`, () => {
+        const p = plain({ res: 100, drive: 100, cutoff: 40, swShape: 100, swVoices: 100, hLevel: 100, aLevel: 100 })
+        const e = started({
+          ...p,
+          filter,
+          layers: { ...p.layers, filter: true },
+          notes: { ...p.notes, voices: [true, true, true, true] },
+        })
+        const { left } = render(e, 1)
+        expect(left.every(Number.isFinite)).toBe(true)
+        expect(peak(left)).toBeLessThan(1.5)
+        expect(rms(left.subarray(RATE / 2))).toBeGreaterThan(0.001)
+      })
+    }
+
+    it('tunes the comb to the cutoff', () => {
+      const p = plain({ swLevel: 0, aLevel: 100, aFlutter: 0, aColor: 100, res: 95, cutoff: 50 })
+      const e = started({ ...p, filter: 'comb', layers: { ...p.layers, filter: true } }, [60, 0, 0, 0])
+      const { left } = render(e, 1)
+      const tail = left.subarray(RATE * 0.3)
+      const f = 40 * Math.pow(14000 / 40, 0.5)
+      expect(power(tail, f)).toBeGreaterThan(power(tail, f * 1.5) * 4)
+    })
   })
 })

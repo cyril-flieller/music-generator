@@ -46,6 +46,10 @@ export interface ImprovLayer {
   next: NextNote
 }
 
+// How a track is drawn in its collapsed module while it plays: a mini piano roll, or its notes named on the chords' columns.
+export const COMPACT_VIEWS = ['roll', 'notes'] as const
+export type CompactView = (typeof COMPACT_VIEWS)[number]
+
 // Tracks added on top of the progression. Only piano rolls exist for now.
 export interface MelodyTrack {
   kind: 'pianoRoll'
@@ -55,6 +59,8 @@ export interface MelodyTrack {
   sound: string
   on: boolean
   transpose: number
+  // Absent follows the display preference.
+  compactView?: CompactView
 }
 
 // The drone patch of a scene and the notes of its four voices on every chord, voice 1 first.

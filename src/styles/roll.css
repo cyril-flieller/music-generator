@@ -171,7 +171,8 @@
 }
 
 .track-transpose-value {
-  min-width: 78px;
+  flex: 1 1 auto;
+  min-width: 56px;
   font-variant-numeric: tabular-nums;
 }
 

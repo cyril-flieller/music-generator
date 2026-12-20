@@ -1,18 +1,20 @@
 import { demoSong, doubleTime, line, type SceneSpec } from './build'
 
-// In the Hall of the Mountain King (Grieg, Peer Gynt). The theme in B minor, then again on F#. B harmonic
-// minor holds both the minor tonic and the major dominant.
+// Grieg, In the Hall of the Mountain King (Peer Gynt), bars 2 to 5 and 10 to 13 of the Mutopia edition:
+// https://www.mutopiaproject.org/ftp/GriegE/O46/Dans_l_antre_du_roi_de_la_montagne/
+// The theme in B minor, then on F#, two octaves above the score. The score has no chords there, they are read off the
+// melody. B harmonic minor holds both the minor tonic and the major dominant.
 const THEME = line(`
   B3:2 C#4:2 D4:2 E4:2 F#4:2 D4:2 F#4:4      E#4:2 C#4:2 E#4:4 E4:2 C4:2 E4:4
   B3:2 C#4:2 D4:2 E4:2 F#4:2 D4:2 F#4:2 B4:2  A4:2 F#4:2 D4:2 F#4:2 A4:8
-  F#4:2 G#4:2 A#4:2 B4:2 C#5:2 A#4:2 C#5:4   B#4:2 G#4:2 B#4:4 B4:2 G4:2 B4:4
-  F#4:2 G#4:2 A#4:2 B4:2 C#5:2 A#4:2 C#5:2 F#5:2  E5:2 C#5:2 A#4:2 C#5:2 E5:8
+  F#4:2 G#4:2 A#4:2 B4:2 C#5:2 A#4:2 C#5:4   D5:2 A#4:2 D5:4 C#5:2 A#4:2 C#5:4
+  F#4:2 G#4:2 A#4:2 B4:2 C#5:2 A#4:2 C#5:4   D5:2 A#4:2 D5:4 C#5:8
 `)
 
 // The tempo of a song is fixed, so the chase speeds up by playing the theme twice as fast.
 const FAST = doubleTime(THEME)
 
-const harmony = { key: 'B', mode: 'harmonic-0', chords: '1 5 1 1:7 5 5 5 5:7' }
+const harmony = { key: 'B', mode: 'harmonic-0', chords: '1 5:7 1 1:7 5 5 5 5' }
 
 const cave: SceneSpec = {
   ...harmony,

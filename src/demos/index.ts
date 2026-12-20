@@ -1,9 +1,15 @@
 import type { Song } from '../song/types'
 import { canon } from './canon'
+import { gnossienne } from './gnossienne'
+import { fourSeasons } from './fourSeasons'
+import { greensleeves } from './greensleeves'
 import { gymnopedie } from './gymnopedie'
 import { korobeiniki } from './korobeiniki'
+import { michao } from './michao'
 import { mountainKing } from './mountainKing'
-import { risingSun } from './risingSun'
+import { nachtmusik } from './nachtmusik'
+import { promenade } from './promenade'
+import { symphony40 } from './symphony40'
 
 export interface Demo {
   id: string
@@ -16,6 +22,12 @@ export const DEMOS: Demo[] = [
   { id: 'korobeiniki', name: 'Korobeiniki', build: korobeiniki },
   { id: 'mountain-king', name: 'In the Hall of the Mountain King', build: mountainKing },
   { id: 'canon', name: 'Canon in D', build: canon },
-  { id: 'rising-sun', name: 'House of the Rising Sun', build: risingSun },
+  { id: 'greensleeves', name: 'Greensleeves', build: greensleeves },
   { id: 'gymnopedie', name: 'Gymnopedie No. 1', build: gymnopedie },
+  { id: 'gnossienne', name: 'Gnossienne No. 1', build: gnossienne },
+  { id: 'four-seasons', name: 'The Four Seasons', build: fourSeasons },
+  { id: 'nachtmusik', name: 'Eine kleine Nachtmusik', build: nachtmusik },
+  { id: 'symphony-40', name: 'Symphony No. 40', build: symphony40 },
+  { id: 'promenade', name: 'Promenade', build: promenade },
+  { id: 'michao', name: 'La jument de Michao', build: michao },
 ]

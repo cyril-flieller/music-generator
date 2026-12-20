@@ -48,6 +48,16 @@ describe('round trip', () => {
     expect(parsed(serializeSong(song)).scenes[id].meter).toBe('6/8')
   })
 
+  it('round trips a part tempo, and a part without one', () => {
+    const song = songWith([[1], []])
+    song.parts[0] = { ...song.parts[0], bpm: 132 }
+    const back = parsed(serializeSong(song))
+    expect(back).toEqual(song)
+    expect(back.parts.map((p) => p.bpm)).toEqual([132, undefined])
+    expect('bpm' in back.parts[1]).toBe(false)
+    expect(serializeSong(song)).not.toContain('undefined')
+  })
+
   it('reads a missing or unknown meter as 4/4', () => {
     const raw = clone(songWith([[]]))
     const id = raw.parts[0].sceneId
@@ -191,6 +201,19 @@ describe('bounds and fallbacks', () => {
     expect(edit((s) => (s.bpm = 5)).bpm).toBe(50)
     expect(edit((s) => (s.bpm = 1e6)).bpm).toBe(180)
     expect(edit((s) => (s.bpm = 97.6)).bpm).toBe(98)
+  })
+
+  it('clamps the bpm of a part and keeps it absent when missing', () => {
+    expect(edit((s) => (s.parts[0].bpm = 5)).parts[0].bpm).toBe(50)
+    expect(edit((s) => (s.parts[0].bpm = 1e6)).parts[0].bpm).toBe(180)
+    expect(edit((s) => (s.parts[0].bpm = 97.6)).parts[0].bpm).toBe(98)
+    expect('bpm' in edit(() => {}).parts[0]).toBe(false)
+  })
+
+  it('rejects a bpm of a part that is not a number', () => {
+    const song = clone(songWith([[1]]))
+    song.parts[0].bpm = '120'
+    expect(error(song)).toMatch(/parts\[0\]\.bpm/)
   })
 
   it('clamps repeat', () => {
@@ -372,7 +395,7 @@ describe('mix channels', () => {
       c.compression = 0.2
     }
     const read = parsed(JSON.stringify(song))
-    expect(read.version).toBe(4)
+    expect(read.version).toBe(5)
     expect(read.mix.channels.chords).toEqual(DEFAULT_MIX.channels.chords)
   })
 

@@ -9,8 +9,11 @@ import { CHANGE_PATTERNS, CHORD_RHYTHMS } from '../theory/comping'
 import { DRUM_PATTERNS } from '../theory/drums'
 import { fitsMeter } from '../theory/time'
 import { at, doubleTime, line } from './build'
+import { fourSeasons } from './fourSeasons'
+import { greensleeves } from './greensleeves'
 import { DEMOS } from './index'
-import { risingSun } from './risingSun'
+import { nachtmusik } from './nachtmusik'
+import { symphony40 } from './symphony40'
 
 describe('line', () => {
   it('reads pitches, lengths and rests', () => {
@@ -78,10 +81,104 @@ describe.each(DEMOS)('$name', (demo) => {
   })
 })
 
-describe('House of the Rising Sun', () => {
-  it('plays D and E major in A minor', () => {
-    const scene = Object.values(risingSun().scenes)[1]
-    const { chords } = deriveScene(scene)
-    expect(chords.map((c) => c.symbol).slice(0, 8)).toEqual(['Am', 'C', 'D', 'F', 'Am', 'C', 'E', 'E'])
+describe('Greensleeves', () => {
+  it('borrows E major and plays two chords a bar in 6/8', () => {
+    const scene = Object.values(greensleeves().scenes)[1]
+    expect(scene.meter).toBe('6/8')
+    expect(deriveScene(scene).chords.map((c) => c.symbol)).toEqual([
+      'Am',
+      'C',
+      'G',
+      'G',
+      'Am',
+      'Dm',
+      'E',
+      'Am',
+      'Am',
+      'C',
+      'G',
+      'G',
+      'Am',
+      'E',
+      'Am',
+      'Am',
+    ])
+  })
+})
+
+describe('Eine kleine Nachtmusik', () => {
+  it('answers the call over a D7', () => {
+    const scene = Object.values(nachtmusik().scenes)[2]
+    expect(deriveScene(scene).chords.map((c) => c.symbol)).toEqual(['G', 'D7', 'G', 'D7'])
+  })
+})
+
+describe('The Four Seasons', () => {
+  it('plays two parts for each season, Summer in 3/4 with a D7 and the Largo in E flat', () => {
+    const scenes = Object.values(fourSeasons().scenes)
+    expect(scenes.map((s) => s.meter)).toEqual(['4/4', '4/4', '3/4', '3/4', '4/4', '4/4', '4/4', '4/4'])
+    expect(deriveScene(scenes[2]).chords.map((c) => c.symbol)).toEqual([
+      'Gm',
+      'Gm',
+      'Gm',
+      'Gm',
+      'Gm',
+      'D7',
+      'D7',
+      'D7',
+      'D7',
+      'D7',
+      'Gm',
+      'Gm',
+      'Cm',
+      'Cm',
+      'E♭',
+      'E♭',
+    ])
+    expect(deriveScene(scenes[6]).chords.map((c) => c.symbol)).toEqual([
+      'Fm',
+      'Fm',
+      'Fm',
+      'G°',
+      'E°',
+      'Fm',
+      'B♭m',
+      'F7',
+      'G7',
+      'G♭°',
+      'G',
+    ])
+    expect(
+      deriveScene(scenes[7])
+        .chords.map((c) => c.symbol)
+        .slice(0, 4),
+    ).toEqual(['E♭', 'B♭', 'B♭7', 'E♭'])
+  })
+})
+
+describe('Symphony No. 40', () => {
+  it('plays a G minor ground, then the diminished and dominant chords of the storm', () => {
+    const scenes = Object.values(symphony40().scenes)
+    expect(scenes).toHaveLength(5)
+    expect(deriveScene(scenes[0]).chords.map((c) => c.symbol)).toEqual([
+      'Gm',
+      'Gm',
+      'Gm',
+      'Gm',
+      'Gm',
+      'Gm',
+      'Gm',
+      'Gm',
+      'Cm',
+      'Cm',
+      'Cm',
+      'Cm',
+      'F♯°',
+      'D7',
+      'D7',
+      'D7',
+    ])
+    expect(deriveScene(scenes[1]).chords.map((c) => c.symbol)).toEqual(['Gm', 'C°', 'B♭', 'C°', 'B♭', 'E°', 'E♭7'])
+    expect(scenes[2].tracks.length).toBeGreaterThan(scenes[0].tracks.length)
   })
 })

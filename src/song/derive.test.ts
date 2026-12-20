@@ -94,7 +94,7 @@ describe('deriveScene', () => {
     expect(first.timeline).toMatchObject({ bar: 4, total: 8 })
     const next = deriveScene({ ...s, meter: '6/8' }, first)
     expect(next.timeline).toMatchObject({ bar: 3, total: 6, lengths: [1.5, 1.5, 3] })
-    expect(resolveScene({ ...s, meter: '6/8' }, newSong(counter())).meter).toBe('6/8')
+    expect(resolveScene({ ...s, meter: '6/8' }, newSong(counter()).bpm).meter).toBe('6/8')
   })
 
   it('returns the previous derivation when no module it holds changed', () => {
@@ -113,11 +113,11 @@ describe('deriveScene', () => {
     const s = scene()
     const song = newSong(counter())
     const d = deriveScene(s)
-    const out = resolveScene(s, song, d)
+    const out = resolveScene(s, song.bpm, d)
     expect(out.chords).toBe(d.chords)
     expect(out.bass).toBe(d.bass)
     expect(out.drumRows).toBe(d.drumRows)
     expect(out.chords.map((_, i) => out.voicingFor(i).midi)).toEqual(d.piano)
-    expect(resolveScene(s, song)).toMatchObject({ chords: d.chords, bass: d.bass, drumRows: d.drumRows })
+    expect(resolveScene(s, song.bpm)).toMatchObject({ chords: d.chords, bass: d.bass, drumRows: d.drumRows })
   })
 })

@@ -1,16 +1,18 @@
 import { demoSong, line, type SceneSpec } from './build'
 
-// Korobeiniki, the Russian folk song known as the Tetris theme. A harmonic minor gives the E major of bar 1.
+// Korobeiniki, the Russian folk song known as the Tetris theme. Melody from The Session, https://thesession.org/tunes/13747
+// (its D minor setting for the tune, its E minor one for the slow part, both moved to A). The tabs have no chords, those
+// are ours: A harmonic minor gives the E major of bar 1.
 const THEME = line(`
   E5:4 B4:2 C5:2 D5:4 C5:2 B4:2   A4:4 A4:2 C5:2 E5:4 D5:2 C5:2
-  B4:6 C5:2 D5:4 E5:4             C5:4 A4:4 A4:8
-  r:2 D5:4 F5:2 A5:4 G5:2 F5:2    E5:6 C5:2 E5:4 D5:2 C5:2
+  B4:6 C5:2 D5:4 E5:4             C5:4 A4:4 A4:4 r:4
+  D5:6 F5:2 A5:4 G5:2 F5:2    E5:6 C5:2 E5:4 D5:2 C5:2
   B4:4 B4:2 C5:2 D5:4 E5:4        C5:4 A4:4 A4:4 r:4
 `)
 
 const BRIDGE = line(`
-  E5:8 C5:8  D5:8 B4:8  C5:8 A4:8  G#4:8 B4:8
-  E5:8 C5:8  D5:8 B4:8  C5:4 E5:4 A5:8  G#5:16
+  E5:8 C5:8  D5:8 B4:8  C5:8 A4:8  G#4:12 r:4
+  E5:8 C5:8  D5:8 B4:8  C5:4 E5:4 A5:2 A5:2 G#5:8 r:12
 `)
 
 const theme = { key: 'A', mode: 'harmonic-0', chords: '5 1 5 1 4 1 5 1' }

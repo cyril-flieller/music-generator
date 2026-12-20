@@ -116,7 +116,7 @@ export function SceneModules({ editor, prog, melody, playback, chordRhythms, lin
           onToggle={(voice, step) => dispatch({ type: 'drums/toggle', voice, step })}
           onReset={() => dispatch({ type: 'drums/reset' })}
           barStart={playback.transport.barStart}
-          bpm={editor.song.bpm}
+          bpm={editor.tempo}
         />
       )}
 
@@ -160,7 +160,7 @@ export function SceneModules({ editor, prog, melody, playback, chordRhythms, lin
           drone={draft.drone}
           send={dispatch}
           bars={playback.transport.droneBars}
-          bpm={editor.song.bpm}
+          bpm={editor.tempo}
           tracks={melody.tracks}
         />
       )}

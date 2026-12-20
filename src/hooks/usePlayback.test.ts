@@ -25,6 +25,7 @@ vi.mock('../audio', async () => {
     trackBus: h.sink.trackBus,
     stopAll: h.sink.stopAll,
     sendDrone: h.sink.drone,
+    setTempo: () => {},
     stopDrone: () => {},
     playChord: h.sink.playChord,
     playBass: h.sink.playBass,

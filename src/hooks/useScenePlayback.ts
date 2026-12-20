@@ -11,13 +11,15 @@ import { usePlayback, type HeardNote, type ImprovLayer, type ImprovNote, type Se
 interface Options {
   resolved: ResolvedScene
   song: Song
+  // The tempo of the scene on the scene page: the one of its part, else the one of the song.
+  tempo: number
   page: 'scene' | 'song'
   // The beat of the progression the scene starts at when it plays: the start of the selected chord.
   startAt: number
 }
 
 // The three ways to play: the scene on a loop, the improv line alone, and the parts of the song one after the other.
-export function useScenePlayback({ resolved, song, page, startAt }: Options) {
+export function useScenePlayback({ resolved, song, tempo, page, startAt }: Options) {
   const audio = useAudioGate()
   const [loop, setLoop] = useState(true)
   const [mainOn, setMainOn] = useState(false)
@@ -30,7 +32,10 @@ export function useScenePlayback({ resolved, song, page, startAt }: Options) {
   const latestSong = useLatest(song)
   const latestStart = useLatest(startAt)
   const [liveSegments, setLiveSegments] = useState<Segment[]>([])
-  useEffect(() => setTempo(song.bpm), [song.bpm])
+  // While a song plays, each part sets the tempo of the effects when it becomes audible.
+  useEffect(() => {
+    if (!songOn) setTempo(tempo)
+  }, [tempo, songOn])
 
   const transport = usePlayback({
     ...resolved,

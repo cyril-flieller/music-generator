@@ -46,6 +46,7 @@ import {
   removePart,
   renamePart,
   saveAsPart,
+  setPartBpm,
   setRepeat,
   updatePart,
 } from './song'
@@ -57,8 +58,8 @@ import { getMode, scaleNotes } from '../theory/scales'
 import { fitsMeter, type Meter } from '../theory/time'
 
 // The draft is a Scene, which stores its slots without ids. slotIds runs parallel to draft.chords.slots
-// and gives each chord a stable React key through reorders. length is the length the generator aims
-// for, which a preset of another size does not change.
+// and gives each chord a stable React key through reorders. length is the number of chords, the one the
+// generator aims for.
 export interface EditorState {
   song: Song
   editor: Editor
@@ -67,15 +68,13 @@ export interface EditorState {
   length: number
 }
 
-const DEFAULT_LENGTH = 4
-
 export function editorFromScene(song: Song, scene: Scene, partId: PartId | null = null): EditorState {
   return {
     song,
     editor: { draft: scene, partId },
     slotIds: scene.chords.slots.map((_, i) => i + 1),
     nextSlotId: scene.chords.slots.length + 1,
-    length: DEFAULT_LENGTH,
+    length: scene.chords.slots.length,
   }
 }
 
@@ -103,7 +102,7 @@ export function initEditor(start: Start = randomStart(), newId: IdFn = uuid): Ed
     editor: { draft, partId: null },
     slotIds: ids,
     nextSlotId: Math.max(0, ...ids) + 1,
-    length: DEFAULT_LENGTH,
+    length: ids.length,
   }
 }
 
@@ -142,7 +141,7 @@ function setProgression(s: EditorState, p: Progression, patch: Partial<SceneChor
     modified: p.modified,
     slots: p.slots.map(plainSlot),
   }))
-  return { ...next, slotIds, nextSlotId: s.nextSlotId + Math.max(0, p.slots.length - known) }
+  return { ...next, slotIds, nextSlotId: s.nextSlotId + Math.max(0, p.slots.length - known), length: p.slots.length }
 }
 
 function applyGroove(s: EditorState, source: string, groove: boolean): EditorState {
@@ -337,7 +336,7 @@ const revertLinked = (s: EditorState): EditorState => (s.editor.partId === null 
 
 function loadPart(s: EditorState, partId: PartId): EditorState {
   const scene = sceneOf(s.song, partId)
-  return scene ? { ...editorFromScene(s.song, scene, partId), length: s.length } : s
+  return scene ? editorFromScene(s.song, scene, partId) : s
 }
 
 // Removing the linked part leaves the draft in place, unlinked, with the mix of its own tracks.
@@ -545,7 +544,7 @@ export function reducer(s: EditorState, a: Action): EditorState {
       const draft = a.draft ?? s.editor.draft
       const song = { ...a.song, nextTrackId: Math.max(a.song.nextTrackId, maxTrackId([draft]) + 1) }
       const partId = a.partId !== null && song.parts.some((p) => p.id === a.partId) ? a.partId : null
-      return { ...editorFromScene(song, draft, partId), length: s.length }
+      return editorFromScene(song, draft, partId)
     }
     case 'part/saveAsPart':
       return saveDraftAsPart(s, a.name, a.afterPartId, a.ids)
@@ -572,9 +571,11 @@ export function reducer(s: EditorState, a: Action): EditorState {
       return withSong(s, renamePart(s.song, a.partId, a.name))
     case 'part/repeat':
       return withSong(s, setRepeat(s.song, a.partId, a.repeat))
+    case 'part/bpm':
+      return withSong(s, setPartBpm(s.song, a.partId, a.bpm))
     case 'scene/load': {
       const song = { ...s.song, nextTrackId: Math.max(s.song.nextTrackId, maxTrackId([a.scene]) + 1) }
-      return { ...editorFromScene(song, a.scene, a.partId ?? null), length: s.length }
+      return editorFromScene(song, a.scene, a.partId ?? null)
     }
   }
 }

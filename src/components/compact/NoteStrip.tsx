@@ -6,7 +6,7 @@ import type { Chord } from '../../theory/chords'
 import type { ChordSpan } from '../../theory/comping'
 import type { SpelledNote } from '../../theory/notes'
 import { nameOfNote } from '../../theory/noteNames'
-import { chordColumns } from './columns'
+import { ChordRows } from './ChordRows'
 import { LEVELS } from './noteLanes'
 import { ROW_HEIGHT, STRIP_HEIGHT, WIDE, rowTop } from './stripGeometry'
 import { extendLayout, laneNotes, spanOf, spansOf, type Column, type StripLayout } from './stripLayout'
@@ -55,7 +55,7 @@ interface Props {
 // which says it is the one playing.
 export function NoteStrip({ notes, chords, lengths, bar, scaleNotes, audible }: Props) {
   const [columns, setColumns] = useState<Column[]>([])
-  const strip = useRef<HTMLOListElement>(null)
+  const strip = useRef<HTMLDivElement>(null)
   const [kept, setKept] = useState<StripLayout | null>(null)
   const spans = useMemo(() => spansOf(lengths, bar), [lengths, bar])
   const tones = useToneContext(scaleNotes)
@@ -63,18 +63,22 @@ export function NoteStrip({ notes, chords, lengths, bar, scaleNotes, audible }: 
   useLayoutEffect(() => {
     const list = strip.current
     if (!list) return
+    // The rows are laid end to end, so the notes keep one order along the whole progression.
     const measureColumns = () => {
-      const next = [...list.children].map((c) => ({
-        left: (c as HTMLElement).offsetLeft,
-        width: (c as HTMLElement).clientWidth,
-      }))
+      const next = [...list.children].flatMap((row, r) =>
+        [...row.children].map((c) => ({
+          left:
+            r * list.clientWidth + (c as HTMLElement).offsetLeft - (row.firstElementChild as HTMLElement).offsetLeft,
+          width: (c as HTMLElement).clientWidth,
+        })),
+      )
       setColumns((old) => (deepEqual(old, next) ? old : next))
     }
     measureColumns()
     const observer = new ResizeObserver(measureColumns)
     observer.observe(list)
     return () => observer.disconnect()
-  }, [lengths])
+  }, [lengths, bar])
 
   const shown = useMemo(
     () =>
@@ -105,53 +109,59 @@ export function NoteStrip({ notes, chords, lengths, bar, scaleNotes, audible }: 
   const { placed } = layout
 
   return (
-    <ol
-      ref={strip}
-      className="cs-chords"
-      aria-hidden
-      style={{ gridTemplateColumns: chordColumns(lengths, lengths.length) }}
-    >
-      {spans.map((span, i) => (
-        <li key={i} className="cs-note-column" style={{ height: STRIP_HEIGHT }}>
-          {notes.map((note, k) => {
-            const spot = placed[k]
-            if (!spot || spanOf(spans, note.beat) !== i) return null
-            const { name, tone, role, target } = shown[k]
-            const left = `${((note.beat - span.start) / span.length) * 100}%`
-            const spec = LEVELS[spot.level]
-            const label = !spec ? '' : spec.letterOnly ? name.slice(0, 1) : name
-            const dot = !spec
-            const full = { left, width: spot.width, top: WIDE.top, height: WIDE.height, lineHeight: `${WIDE.height}px` }
-            const style: CSSProperties =
-              spot.kind === 'wide'
-                ? full
-                : spot.kind === 'tall'
-                  ? { ...full, fontSize: spec?.font, padding: spec ? `0 ${spec.pad}px` : 0 }
-                  : {
-                      left,
-                      width: spot.width,
-                      top: rowTop(spot.lane) + (dot ? (ROW_HEIGHT - spot.width) / 2 : 0),
-                      height: dot ? spot.width : ROW_HEIGHT,
-                      lineHeight: `${ROW_HEIGHT}px`,
-                      fontSize: spec?.font,
-                      padding: spec ? `0 ${spec.pad}px` : 0,
-                    }
-            return (
-              <span
-                key={`${note.loop}:${k}`}
-                title={[name, role, note.articulation].filter(Boolean).join(', ')}
-                data-tone={tone}
-                data-target={target || undefined}
-                data-level={spot.kind === 'wide' ? 'wide' : spot.level}
-                className={clsx('cs-note-chip', spot.kind, note.articulation && `art-${note.articulation}`)}
-                style={style}
-              >
-                {spot.kind === 'wide' ? name : <Name text={label} />}
-              </span>
-            )
-          })}
-        </li>
-      ))}
-    </ol>
+    <ChordRows ref={strip} lengths={lengths} count={lengths.length} bar={bar} aria-hidden>
+      {(row) =>
+        spans.slice(row.from, row.to).map((span, k) => {
+          const i = row.from + k
+          return (
+            <li key={i} className="cs-note-column" style={{ height: STRIP_HEIGHT }}>
+              {notes.map((note, n) => {
+                const spot = placed[n]
+                if (!spot || spanOf(spans, note.beat) !== i) return null
+                const { name, tone, role, target } = shown[n]
+                const left = `${((note.beat - span.start) / span.length) * 100}%`
+                const spec = LEVELS[spot.level]
+                const label = !spec ? '' : spec.letterOnly ? name.slice(0, 1) : name
+                const dot = !spec
+                const full = {
+                  left,
+                  width: spot.width,
+                  top: WIDE.top,
+                  height: WIDE.height,
+                  lineHeight: `${WIDE.height}px`,
+                }
+                const style: CSSProperties =
+                  spot.kind === 'wide'
+                    ? full
+                    : spot.kind === 'tall'
+                      ? { ...full, fontSize: spec?.font, padding: spec ? `0 ${spec.pad}px` : 0 }
+                      : {
+                          left,
+                          width: spot.width,
+                          top: rowTop(spot.lane) + (dot ? (ROW_HEIGHT - spot.width) / 2 : 0),
+                          height: dot ? spot.width : ROW_HEIGHT,
+                          lineHeight: `${ROW_HEIGHT}px`,
+                          fontSize: spec?.font,
+                          padding: spec ? `0 ${spec.pad}px` : 0,
+                        }
+                return (
+                  <span
+                    key={`${note.loop}:${n}`}
+                    title={[name, role, note.articulation].filter(Boolean).join(', ')}
+                    data-tone={tone}
+                    data-target={target || undefined}
+                    data-level={spot.kind === 'wide' ? 'wide' : spot.level}
+                    className={clsx('cs-note-chip', spot.kind, note.articulation && `art-${note.articulation}`)}
+                    style={style}
+                  >
+                    {spot.kind === 'wide' ? name : <Name text={label} />}
+                  </span>
+                )
+              })}
+            </li>
+          )
+        })
+      }
+    </ChordRows>
   )
 }

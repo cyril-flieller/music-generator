@@ -120,9 +120,13 @@ describe('chord changes in other meters', () => {
     ])
   })
 
+  it('changes on every beat with the beat pattern', () => {
+    expect(chordLengths(5, CHANGE_PATTERNS.beat)).toEqual([1, 1, 1, 1, 4])
+  })
+
   it('offers the patterns that fit the meter', () => {
     const offered = (meter: '4/4' | '3/4' | '6/8') => Object.keys(forMeter(CHANGE_PATTERNS, meter))
-    expect(offered('4/4')).toEqual(['bar', 'half', 'double', 'push', 'longShort', 'tresillo'])
+    expect(offered('4/4')).toEqual(['bar', 'half', 'beat', 'double', 'push', 'longShort', 'tresillo'])
     expect(offered('3/4')).toEqual(['bar', 'double', 'push'])
     expect(offered('6/8')).toEqual(['bar', 'half', 'double', 'push'])
   })
@@ -132,7 +136,7 @@ describe('chord rhythms in other meters', () => {
   const offered = (meter: '4/4' | '3/4' | '6/8') => Object.keys(forMeter(CHORD_RHYTHMS, meter))
 
   it('offers no 4/4 rhythm in 3/4', () => {
-    expect(offered('3/4')).toEqual(['sustain', 'singleHit', 'waltz34', 'arpWaltz', 'waltzPulse'])
+    expect(offered('3/4')).toEqual(['sustain', 'singleHit', 'waltz34', 'arpWaltz', 'heldTwo34', 'waltzPulse'])
   })
 
   it('keeps the 3/4 rhythms out of 4/4', () => {

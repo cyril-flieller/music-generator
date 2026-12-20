@@ -9,7 +9,7 @@ import type { BassBar } from '../theory/progression'
 import type { Meter } from '../theory/time'
 
 export const SONG_FORMAT = 'music-generator-song'
-export const SONG_VERSION = 4
+export const SONG_VERSION = 5
 export const GENERATOR_VERSION = 1
 
 export const MIN_BPM = 50
@@ -96,6 +96,7 @@ export interface Part {
   name: string
   sceneId: SceneId
   repeat: number
+  bpm?: number
 }
 
 export interface Song {

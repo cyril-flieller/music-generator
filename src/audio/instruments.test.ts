@@ -1,0 +1,127 @@
+import { describe, expect, it, vi } from 'vitest'
+
+interface FakeNode {
+  kind: string
+  type: string
+  curve: Float32Array | null
+  gain: { value: number; calls: number[] }
+  frequency: { value: number; calls: number[] }
+  detune: { value: number }
+  Q: { value: number }
+  connect: (target: FakeNode) => FakeNode
+  start: () => void
+  stop: () => void
+  onended: (() => void) | null
+}
+
+const created: FakeNode[] = []
+
+const param = () => {
+  const calls: number[] = []
+  const record = (v: number) => {
+    calls.push(v)
+  }
+  return {
+    value: 0,
+    calls,
+    setValueAtTime: record,
+    linearRampToValueAtTime: record,
+    setTargetAtTime: record,
+  }
+}
+
+const make = (kind: string): FakeNode => {
+  const node = {
+    kind,
+    type: '',
+    curve: null,
+    gain: param(),
+    frequency: param(),
+    detune: { value: 0 },
+    Q: { value: 0 },
+    connect: (target: FakeNode) => target,
+    start: () => {},
+    stop: () => {},
+    onended: null,
+  }
+  created.push(node)
+  return node
+}
+
+vi.mock('./graph', () => ({
+  context: () => ({
+    ctx: {
+      createGain: () => make('gain'),
+      createBiquadFilter: () => make('biquad'),
+      createWaveShaper: () => make('shaper'),
+      createOscillator: () => make('oscillator'),
+    },
+    master: make('master'),
+  }),
+}))
+
+import { BASS_SOUNDS, CHORD_SOUNDS, MELODY_SOUNDS } from './instruments'
+import { note } from './voice'
+
+const catalogs = { chord: CHORD_SOUNDS, bass: BASS_SOUNDS, melody: MELODY_SOUNDS } as const
+
+describe('instrument catalogs', () => {
+  it('ship the new piano and orchestral sounds', () => {
+    expect(CHORD_SOUNDS.piano.name).toBe('Piano')
+    expect(CHORD_SOUNDS.harpsichord).toBeDefined()
+    for (const id of ['tuttiStrings', 'spiccato']) {
+      expect(CHORD_SOUNDS[id]).toBeDefined()
+      expect(MELODY_SOUNDS[id]).toBe(CHORD_SOUNDS[id])
+    }
+    for (const id of [
+      'piano',
+      'violin',
+      'detache',
+      'cello',
+      'organ',
+      'bombarde',
+      'bagpipe',
+      'oboe',
+      'clarinet',
+      'bassoon',
+      'horn',
+    ]) {
+      expect(MELODY_SOUNDS[id]).toBeDefined()
+    }
+  })
+
+  for (const [bus, sounds] of Object.entries(catalogs)) {
+    for (const [id, inst] of Object.entries(sounds)) {
+      it(`renders ${bus}/${id} with finite values and a sane peak`, () => {
+        created.length = 0
+        const level = 0.5
+        note(60, 0, 1, level, inst, bus as 'chords' | 'bass')
+
+        const oscs = created.filter((n) => n.kind === 'oscillator' && n.frequency.value > 0)
+        expect(oscs.length).toBe(inst.oscs.length + (inst.vibrato ? 1 : 0))
+        oscs.forEach((o) => expect(Number.isFinite(o.frequency.value)).toBe(true))
+
+        const gains = created.filter((n) => n.kind === 'gain')
+        const mix = gains.filter((g) => g.gain.calls.length === 0).reduce((s, g) => s + g.gain.value, 0)
+        expect(mix).toBeCloseTo(1, 5)
+
+        const env = gains.find((g) => g.gain.calls.length > 0)
+        expect(env).toBeDefined()
+        const calls = env?.gain.calls ?? []
+        calls.forEach((v) => expect(Number.isFinite(v)).toBe(true))
+        expect(Math.max(...calls)).toBeLessThanOrEqual(level)
+        expect(Math.max(...calls)).toBeGreaterThan(0)
+
+        created
+          .filter((n) => n.kind === 'biquad')
+          .forEach((f) => {
+            f.frequency.calls.forEach((v) => {
+              expect(Number.isFinite(v)).toBe(true)
+              expect(v).toBeGreaterThan(20)
+              expect(v).toBeLessThan(20000)
+            })
+          })
+      })
+    }
+  }
+})

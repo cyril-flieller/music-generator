@@ -85,7 +85,7 @@ export function duplicatePart(song: Song, partId: PartId, newId: IdFn = uuid): {
   const scene = source && song.scenes[source.sceneId]
   if (!source || !scene) return null
   const saved = saveAsPart(song, scene, cleanName(`${source.name} copy`, source.name), partId, newId)
-  const part = { ...saved.part, repeat: source.repeat }
+  const part: Part = { ...saved.part, repeat: source.repeat, ...(source.bpm === undefined ? {} : { bpm: source.bpm }) }
   return { part, song: { ...saved.song, parts: saved.song.parts.map((p) => (p.id === part.id ? part : p)) } }
 }
 
@@ -135,10 +135,23 @@ export const renamePart = (song: Song, partId: PartId, name: string): Song =>
 export const setRepeat = (song: Song, partId: PartId, repeat: number): Song =>
   mapPart(song, partId, (p) => ({ ...p, repeat: clampRepeat(repeat) }))
 
+export const setPartBpm = (song: Song, partId: PartId, bpm: number | null): Song =>
+  mapPart(song, partId, ({ bpm: _previous, ...p }) => (bpm === null ? p : { ...p, bpm: clampBpm(bpm) }))
+
+export const partBpm = (part: Part, song: Pick<Song, 'bpm'>): number => part.bpm ?? song.bpm
+
 // Length in beats of the whole song, each part counted as many times as it repeats.
 export function songDuration(song: Song): number {
   return song.parts.reduce((sum, part) => {
     const scene = song.scenes[part.sceneId]
     return scene ? sum + sceneBeats(scene) * part.repeat : sum
+  }, 0)
+}
+
+// Length in seconds of the whole song, each part counted as many times as it repeats at its own tempo.
+export function songSeconds(song: Song): number {
+  return song.parts.reduce((sum, part) => {
+    const scene = song.scenes[part.sceneId]
+    return scene ? sum + (sceneBeats(scene) * part.repeat * 60) / partBpm(part, song) : sum
   }, 0)
 }

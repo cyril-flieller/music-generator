@@ -63,7 +63,6 @@ export function DrumsSection(props: Props) {
           bar={bar}
           position={position}
           playing={playing !== null}
-          kitName={DRUM_KITS[props.kit]?.name ?? props.kit}
           options={[
             { label: 'Sound', value: DRUM_KITS[props.kit]?.name ?? props.kit },
             { label: 'Rhythm', value: DRUM_PATTERNS[props.pattern]?.name ?? props.pattern },

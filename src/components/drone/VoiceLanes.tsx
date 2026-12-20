@@ -6,8 +6,8 @@ import { nameOfNote } from '../../theory/noteNames'
 import type { SpelledNote } from '../../theory/notes'
 import { barBeats } from '../../theory/time'
 import { ChordChip } from '../ChordChip'
-import { chordColumns } from '../compact/columns'
-import { buildLanes, type LaneHold } from './lanes'
+import { rowsOf } from '../compact/columns'
+import { buildLanes, holdsIn, type LaneHold } from './lanes'
 import { formatBars } from './scales'
 
 interface Props {
@@ -51,77 +51,97 @@ export function VoiceLanes({
       buildLanes(voicings, lengths, (midi, i) => toneOfNote({ midi, chord: chords[i], scale, noteColors }).tone, bar),
     [voicings, lengths, chords, scale, noteColors, bar],
   )
-  const columns = chordColumns(lengths, chords.length, bar)
-  const rows = lanes.length + 1
+  const rows = rowsOf(lengths, chords.length, bar)
+  const per = lanes.length + 1
   return (
     <div
       className="drone-lanes"
       role="group"
       aria-label="Voice notes"
-      style={{ '--cols': columns, '--rows': rows } as CSSProperties}
+      style={{ '--rows': rows.length * per } as CSSProperties}
     >
       <span className="drone-lanes-corner" />
-      <ol className="drone-lane-head" aria-label="Chords">
-        {chords.map((chord, i) => (
-          <ChordChip key={i} as="li" chord={chord} active={playing === i} className="drone-lane-chord" />
-        ))}
-      </ol>
-      {lanes.map((holds, voice) => (
-        <Fragment key={voice}>
-          <Switch
-            size="sm"
-            className="drone-voice"
-            style={{ gridRow: voice + 2 }}
-            data-off={!voices[voice] || undefined}
-            checked={voices[voice] ?? false}
-            onChange={() => onToggle(voice)}
-            aria-label={`Voice ${voice + 1}`}
-            label={
-              <>
-                <span className="drone-voice-word">Voice </span>
-                {voice + 1}
-              </>
-            }
-          />
-          <ol
-            className="drone-lane"
-            aria-label={`Voice ${voice + 1} notes`}
-            style={{ gridRow: voice + 2 }}
-            data-off={!voices[voice] || undefined}
-          >
-            {holds.map((hold) => {
-              const name = `${nameOfNote(hold.midi, chords[hold.from], scale)}${octaveOf(hold.midi)}`
-              const length = lengthText(hold, chords.length, bar)
-              return (
-                <li
-                  key={hold.from}
-                  className="drone-hold"
-                  style={{ gridColumn: `${hold.from + 1} / ${hold.to + 2}` }}
-                  aria-label={length ? `${name}, ${length}` : name}
+      {rows.map((row, g) => {
+        const top = g * per
+        const where = g === 0 ? '' : `, row ${g + 1}`
+        return (
+          <Fragment key={row.from}>
+            <ol
+              className="drone-lane-head"
+              aria-label={`Chords${where}`}
+              style={{ gridRow: top + 1, marginTop: g === 0 ? undefined : 10, '--cols': row.columns } as CSSProperties}
+            >
+              {chords.slice(row.from, row.to).map((chord, k) => (
+                <ChordChip
+                  key={row.from + k}
+                  as="li"
+                  chord={chord}
+                  active={playing === row.from + k}
+                  className="drone-lane-chord"
+                />
+              ))}
+            </ol>
+            {lanes.map((holds, voice) => (
+              <Fragment key={voice}>
+                {g === 0 && (
+                  <Switch
+                    size="sm"
+                    className="drone-voice"
+                    style={{ gridRow: top + voice + 2 }}
+                    data-off={!voices[voice] || undefined}
+                    checked={voices[voice] ?? false}
+                    onChange={() => onToggle(voice)}
+                    aria-label={`Voice ${voice + 1}`}
+                    label={
+                      <>
+                        <span className="drone-voice-word">Voice </span>
+                        {voice + 1}
+                      </>
+                    }
+                  />
+                )}
+                <ol
+                  className="drone-lane"
+                  aria-label={`Voice ${voice + 1} notes${where}`}
+                  style={{ gridRow: top + voice + 2, '--cols': row.columns } as CSSProperties}
+                  data-off={!voices[voice] || undefined}
                 >
-                  {hold.spans.map((span, k) => (
-                    <span
-                      key={span.from}
-                      className="drone-tint"
-                      data-tone={span.tone}
-                      data-active={(playing !== null && span.from <= playing && playing <= span.to) || undefined}
-                      style={{ gridColumn: `${span.from - hold.from + 1} / ${span.to - hold.from + 2}` }}
-                      aria-hidden
-                    >
-                      {k === 0 && (
-                        <>
-                          <span className="drone-hold-name">{name}</span>
-                          {length && <span className="drone-hold-length">{length}</span>}
-                        </>
-                      )}
-                    </span>
-                  ))}
-                </li>
-              )
-            })}
-          </ol>
-        </Fragment>
-      ))}
+                  {holdsIn(holds, row.from, row.to - 1).map(({ hold, from, to, cont, spans }) => {
+                    const name = `${nameOfNote(hold.midi, chords[hold.from], scale)}${octaveOf(hold.midi)}`
+                    const length = cont ? '' : lengthText(hold, chords.length, bar)
+                    return (
+                      <li
+                        key={from}
+                        className="drone-hold"
+                        style={{ gridColumn: `${from - row.from + 1} / ${to - row.from + 2}` }}
+                        aria-label={length ? `${name}, ${length}` : name}
+                      >
+                        {spans.map((span, k) => (
+                          <span
+                            key={span.from}
+                            className="drone-tint"
+                            data-tone={span.tone}
+                            data-active={(playing !== null && span.from <= playing && playing <= span.to) || undefined}
+                            style={{ gridColumn: `${span.from - from + 1} / ${span.to - from + 2}` }}
+                            aria-hidden
+                          >
+                            {k === 0 && (
+                              <>
+                                <span className="drone-hold-name">{name}</span>
+                                {length && <span className="drone-hold-length">{length}</span>}
+                              </>
+                            )}
+                          </span>
+                        ))}
+                      </li>
+                    )
+                  })}
+                </ol>
+              </Fragment>
+            ))}
+          </Fragment>
+        )
+      })}
     </div>
   )
 }

@@ -8,13 +8,15 @@ import { timelineOf } from '../theory/timeline'
 import { useChordSelection } from './useChordSelection'
 import { useScenePlayback } from './useScenePlayback'
 
+const setTempo = vi.hoisted(() => vi.fn())
+
 vi.mock('../audio', async () => {
   const h = await import('../test/playback')
   return {
     LATENCY: h.sink.latency,
     audioTime: () => h.clock.ms / 1000,
     resumeAudio: async () => true,
-    setTempo: () => {},
+    setTempo,
     trackBus: h.sink.trackBus,
     stopAll: h.sink.stopAll,
     sendDrone: h.sink.drone,
@@ -47,11 +49,11 @@ const resolved = {
 const song = songWith([[], []], counter())
 
 // What App does: the scene holds the selection, and the chord's start beat goes to the playback.
-const mount = (page: 'scene' | 'song' = 'scene') =>
+const mount = (page: 'scene' | 'song' = 'scene', tempo = song.bpm) =>
   renderHook(() => {
     const [selected, select] = useChordSelection(four.length)
     const startAt = selected === null ? 0 : timelineOf(four.length).starts[selected]
-    return { select, playback: useScenePlayback({ resolved, song, page, startAt }) }
+    return { select, playback: useScenePlayback({ resolved, song, tempo, page, startAt }) }
   })
 
 const firstChords = () => played.filter((p) => p.name === 'chord').map((p) => [round(p.at - 0.08), p.args[0]] as const)
@@ -65,6 +67,12 @@ describe('Play from the selected chord', () => {
   afterEach(() => {
     cleanup()
     vi.useRealTimers()
+  })
+
+  it('sets the tempo of the effects to the one of the scene', () => {
+    const view = mount('scene', 115)
+    expect(setTempo).toHaveBeenLastCalledWith(115)
+    view.unmount()
   })
 
   it('starts at chord 0 when nothing is selected', async () => {

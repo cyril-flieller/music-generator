@@ -74,6 +74,8 @@ export interface SceneSpec {
 export interface PartSpec {
   name: string
   repeat?: number
+  // The tempo of the part, when it differs from the one of the song.
+  bpm?: number
   scene: SceneSpec
 }
 
@@ -165,6 +167,12 @@ export function demoSong(name: string, bpm: number, parts: PartSpec[], newId: Id
     nextTrackId,
     mix: { ...song.mix, channels },
     scenes: Object.fromEntries(scenes.map((s) => [s.id, s])),
-    parts: parts.map((p, i) => ({ id: newId(), name: p.name, sceneId: scenes[i].id, repeat: p.repeat ?? 1 })),
+    parts: parts.map((p, i) => ({
+      id: newId(),
+      name: p.name,
+      sceneId: scenes[i].id,
+      repeat: p.repeat ?? 1,
+      ...(p.bpm === undefined ? {} : { bpm: p.bpm }),
+    })),
   }
 }

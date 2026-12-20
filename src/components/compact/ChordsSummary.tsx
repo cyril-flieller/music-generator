@@ -3,17 +3,28 @@ import { IconLock } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import { ChordChip } from '../ChordChip'
 import type { Chord } from '../../theory/chords'
-import { chordColumns } from './columns'
+import { ChordRows } from './ChordRows'
+import { CompactFrame } from './CompactFrame'
 import { OptionsLine, type SummaryItem } from './OptionsLine'
+import { StackedRow } from './StackedRow'
 
 interface Props {
   chords: Chord[]
   lengths: number[]
+  // The length of a bar in beats.
+  bar?: number
   locked: boolean[]
   playing: number | null
   options: SummaryItem[]
   onToggleLock: (index: number) => void
 }
+
+// The narrowest a chord reads at: its symbol and its degree side by side, with a thin gap and thin sides.
+const narrowestChord = (cell: HTMLElement) =>
+  [...cell.querySelectorAll('.chord-chip-symbol, .chord-chip-degree')].reduce(
+    (sum, el) => sum + el.getBoundingClientRect().width,
+    7,
+  )
 
 const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
 
@@ -32,7 +43,7 @@ function ChordButton({ chord, locked, onToggle, children }: ChipProps) {
         type="button"
         className="cs-chord-btn"
         aria-pressed={locked}
-        aria-label={locked ? `${chord.symbol}, locked` : `Lock ${chord.symbol}`}
+        aria-label={locked ? `${chord.symbol}, ${chord.roman}, locked` : `Lock ${chord.symbol}, ${chord.roman}`}
         onClick={(e) => {
           stop(e)
           onToggle()
@@ -45,56 +56,48 @@ function ChordButton({ chord, locked, onToggle, children }: ChipProps) {
   )
 }
 
-// Stopped: the options, then the chords as small chips, a padlock and a dark edge on the locked ones, so Vary unlocked shows.
-// Playing: the chord strip with the playing chord lit. Both lock a chord on click.
-export function ChordsSummary({ chords, lengths, locked, playing, options, onToggleLock }: Props) {
-  if (playing === null)
-    return (
-      <OptionsLine items={options}>
-        <ol className="cs-mini-chords" aria-label="Chords">
-          {chords.map((c, i) => (
-            <ChordChip
-              key={i}
-              as="li"
-              chord={c}
-              degree
-              locked={locked[i]}
-              clickable
-              className="cs-mini-chord"
-              wrap={(label) => (
-                <ChordButton chord={c} locked={locked[i]} onToggle={() => onToggleLock(i)}>
-                  {label}
-                </ChordButton>
-              )}
-            />
-          ))}
-        </ol>
-      </OptionsLine>
-    )
+// Stopped: the options, then every chord as a chip on one line, stacked when the line is too short for them. Playing: the chord rows alone, one row up to 8 chords and two
+// above, on the columns the other strips share. The chord that plays is lit. A padlock and a dark edge mark the locked
+// ones, so Vary unlocked shows. A click locks a chord.
+export function ChordsSummary({ chords, lengths, bar, locked, playing, options, onToggleLock }: Props) {
+  const chip = (c: Chord, i: number, as: 'li' | 'span') => (
+    <ChordChip
+      key={i}
+      as={as}
+      chord={c}
+      degree
+      active={playing === i}
+      locked={locked[i]}
+      clickable
+      className="cs-chord"
+      wrap={(label) => (
+        <ChordButton chord={c} locked={locked[i]} onToggle={() => onToggleLock(i)}>
+          {label}
+        </ChordButton>
+      )}
+    />
+  )
   return (
-    <>
+    <CompactFrame
+      playing={playing !== null}
+      options={<OptionsLine items={options} />}
+      line={
+        <StackedRow
+          label="Chords"
+          className="cs-chord-stack"
+          itemWidth={76}
+          minWidth={44}
+          minOf={narrowestChord}
+          items={chords.map((c, i) => chip(c, i, 'span'))}
+        />
+      }
+    >
       <VisuallyHidden role="status" aria-live="polite">
-        {chords[playing] ? `Playing ${chords[playing].symbol}` : ''}
+        {playing !== null && chords[playing] ? `Playing ${chords[playing].symbol}` : ''}
       </VisuallyHidden>
-      <ol className="cs-chords" style={{ gridTemplateColumns: chordColumns(lengths, chords.length) }}>
-        {chords.map((c, i) => (
-          <ChordChip
-            key={i}
-            as="li"
-            chord={c}
-            degree
-            active={playing === i}
-            locked={locked[i]}
-            clickable
-            className="cs-chord"
-            wrap={(label) => (
-              <ChordButton chord={c} locked={locked[i]} onToggle={() => onToggleLock(i)}>
-                {label}
-              </ChordButton>
-            )}
-          />
-        ))}
-      </ol>
-    </>
+      <ChordRows lengths={lengths} count={chords.length} bar={bar} label="Chords">
+        {(row) => chords.slice(row.from, row.to).map((c, k) => chip(c, row.from + k, 'li'))}
+      </ChordRows>
+    </CompactFrame>
   )
 }

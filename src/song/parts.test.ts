@@ -223,9 +223,11 @@ describe('part/load', () => {
     expect(act(base, { type: 'part/load', partId: 'nope' })).toBe(base)
   })
 
-  it('keeps the generator length', () => {
+  it('takes the chord count of the loaded part', () => {
     const base = act(arranged(), { type: 'progression/length', length: 6, seed: 1, groove: false })
-    expect(act(base, { type: 'part/load', partId: base.song.parts[1].id }).length).toBe(base.length)
+    const part = base.song.parts[1]
+    const loaded = act(base, { type: 'part/load', partId: part.id })
+    expect(loaded.length).toBe(base.song.scenes[part.sceneId].chords.slots.length)
   })
 })
 
@@ -384,6 +386,35 @@ describe('part/rename and part/repeat', () => {
   it('does not make the editor dirty', () => {
     const base = arranged(0)
     const s = act(base, { type: 'part/repeat', partId: base.song.parts[0].id, repeat: 3 })
+    expect(isDirty(s.editor, s.song)).toBe(false)
+  })
+})
+
+describe('part/bpm', () => {
+  it('sets and resets the tempo of one part', () => {
+    const base = arranged()
+    const [first, second] = base.song.parts.map((p) => p.id)
+    const set = act(base, { type: 'part/bpm', partId: first, bpm: 140 })
+    expect(set.song.parts.map((p) => p.bpm)).toEqual([140, undefined, undefined])
+    const reset = act(set, { type: 'part/bpm', partId: first, bpm: null })
+    expect('bpm' in reset.song.parts[0]).toBe(false)
+    expect(act(base, { type: 'part/bpm', partId: second, bpm: null }).song).toEqual(base.song)
+  })
+
+  it('clamps like the song tempo and ignores an unknown part', () => {
+    const base = arranged()
+    const id = base.song.parts[0].id
+    const bpm = (value: number) => act(base, { type: 'part/bpm', partId: id, bpm: value }).song.parts[0].bpm
+    expect(bpm(5)).toBe(50)
+    expect(bpm(1000)).toBe(180)
+    expect(act(base, { type: 'part/bpm', partId: 'nope', bpm: 100 })).toBe(base)
+  })
+
+  it('leaves the song tempo and the editor alone', () => {
+    const base = arranged(0)
+    const s = act(base, { type: 'part/bpm', partId: base.song.parts[0].id, bpm: 140 })
+    expect(s.song.bpm).toBe(base.song.bpm)
+    expect(s.editor).toBe(base.editor)
     expect(isDirty(s.editor, s.song)).toBe(false)
   })
 })

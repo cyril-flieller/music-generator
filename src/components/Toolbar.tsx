@@ -9,8 +9,10 @@ import {
   IconPlayerPlayFilled,
   IconPlayerStopFilled,
   IconRepeat,
+  IconRestore,
   type Icon,
 } from '@tabler/icons-react'
+import { useRef } from 'react'
 import { toneOfDegree } from '../display/tones'
 import { MAX_BPM, MAX_NAME, MIN_BPM } from '../song/types'
 import { DraftNumberInput } from './DraftInputs'
@@ -29,6 +31,9 @@ interface PlaybackProps {
   onToggleLoop: () => void
   bpm: number
   onBpm: (bpm: number) => void
+  bpmLabel: string
+  // Set while the tempo shown is the own tempo of a part: gives it back the tempo of the song.
+  onResetBpm?: () => void
 }
 
 interface Overview {
@@ -70,26 +75,50 @@ interface Props {
   onPanel: (panel: Panel | null) => void
 }
 
-function BpmInput({ bpm, onBpm }: { bpm: number; onBpm: (bpm: number) => void }) {
+function BpmInput({
+  bpm,
+  onBpm,
+  label,
+  onReset,
+}: {
+  bpm: number
+  onBpm: (bpm: number) => void
+  label: string
+  onReset?: () => void
+}) {
+  const field = useRef<HTMLInputElement>(null)
   return (
-    <DraftNumberInput
-      w={96}
-      size="sm"
-      aria-label="Tempo in BPM"
-      min={MIN_BPM}
-      max={MAX_BPM}
-      allowDecimal={false}
-      allowNegative={false}
-      inputMode="numeric"
-      leftSection={
-        <Text fz="xs" c="dimmed" fw={600}>
-          BPM
-        </Text>
-      }
-      leftSectionWidth={40}
-      value={bpm}
-      onCommit={onBpm}
-    />
+    <>
+      <DraftNumberInput
+        ref={field}
+        w={96}
+        size="sm"
+        aria-label={label}
+        min={MIN_BPM}
+        max={MAX_BPM}
+        allowDecimal={false}
+        allowNegative={false}
+        inputMode="numeric"
+        leftSection={
+          <Text fz="xs" c="dimmed" fw={600}>
+            BPM
+          </Text>
+        }
+        leftSectionWidth={40}
+        value={bpm}
+        onCommit={onBpm}
+      />
+      {onReset && (
+        <ToolButton
+          label="Use song tempo"
+          icon={IconRestore}
+          onClick={() => {
+            onReset()
+            field.current?.focus()
+          }}
+        />
+      )}
+    </>
   )
 }
 
@@ -174,7 +203,7 @@ export function Toolbar({ page, song, back, playback, history, onRegenerate, ove
           onClick={playback.onToggleLoop}
         />
         {page === 'scene' && <ToolButton label={dice} icon={IconDice5} onClick={onRegenerate} />}
-        <BpmInput bpm={playback.bpm} onBpm={playback.onBpm} />
+        <BpmInput bpm={playback.bpm} onBpm={playback.onBpm} label={playback.bpmLabel} onReset={playback.onResetBpm} />
         <div className="transport-now">
           {now ? (
             <NowPlayingLine now={now} />

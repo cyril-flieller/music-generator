@@ -199,6 +199,7 @@ export const CHORD_RHYTHMS: Record<string, ChordRhythm> = {
     hit(2, 0.8, 0.95, 'low'),
     hit(3, 0.5, 0.75, 'down'),
   ]),
+  lowChords: rhythm('Bass note and chords', 'Basics', [hit(0, 4, 0.9, 'low'), hit(1, 2, 0.6), hit(3, 1, 0.55)]),
   ballad68: rhythm(
     '6/8 ballad',
     'Pop',
@@ -322,6 +323,7 @@ export const CHORD_RHYTHMS: Record<string, ChordRhythm> = {
     3,
     ['6/8'],
   ),
+  heldTwo34: rhythm('Chord on 2, held', 'Waltz', [hit(1, 2, 0.6)], undefined, 3, ['3/4']),
   waltzPulse: rhythm(
     'Waltz pulse',
     'Waltz',
@@ -374,6 +376,7 @@ export interface ChangePattern extends MeterTagged {
 export const CHANGE_PATTERNS: Record<string, ChangePattern> = {
   bar: { name: '1 chord per bar', bars: [1], meters: ALL_METERS },
   half: { name: '2 chords per bar', bars: [0.5], meters: ['4/4', '6/8'] },
+  beat: { name: '1 chord per beat', bars: [1 / 4] },
   double: { name: '1 chord every 2 bars', bars: [2], meters: ALL_METERS },
   push: { name: 'Pushed changes', bars: [1], push: 0.5, meters: ALL_METERS },
   longShort: { name: 'Long-short (6+2)', bars: [1.5, 0.5] },

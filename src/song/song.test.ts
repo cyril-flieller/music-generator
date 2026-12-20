@@ -9,10 +9,13 @@ import {
   movePart,
   newSong,
   removePart,
+  partBpm,
   renamePart,
   saveAsPart,
+  setPartBpm,
   setRepeat,
   songDuration,
+  songSeconds,
   updatePart,
 } from './song'
 import { MAX_BPM, MAX_NAME, MAX_REPEAT, MIN_BPM } from './types'
@@ -22,7 +25,7 @@ const names = (song: { parts: { name: string }[] }) => song.parts.map((p) => p.n
 describe('newSong', () => {
   it('is empty with default mix', () => {
     const song = newSong(counter('song'))
-    expect(song).toMatchObject({ format: 'music-generator-song', version: 4, id: 'song-1', bpm: 90, nextTrackId: 1 })
+    expect(song).toMatchObject({ format: 'music-generator-song', version: 5, id: 'song-1', bpm: 90, nextTrackId: 1 })
     expect(song.scenes).toEqual({})
     expect(song.parts).toEqual([])
     expect(Object.keys(song.mix.channels).sort()).toEqual(['bass', 'chords', 'drone', 'drums', 'melody'])
@@ -93,6 +96,13 @@ describe('duplicatePart', () => {
     expect(next.nextTrackId).toBe(5)
     expect(next.mix.channels[trackBus(3)]).toEqual(song.mix.channels[trackBus(1)])
     expect(next.mix.channels[trackBus(4)]).toEqual(song.mix.channels[trackBus(2)])
+  })
+
+  it('keeps the own tempo of the part', () => {
+    const song = songWith([[]], counter())
+    const own = setPartBpm(song, song.parts[0].id, 140)
+    expect(duplicatePart(own, own.parts[0].id, counter('d'))!.part.bpm).toBe(140)
+    expect('bpm' in duplicatePart(song, song.parts[0].id, counter('d'))!.part).toBe(false)
   })
 
   it('returns null for an unknown part', () => {
@@ -246,5 +256,42 @@ describe('songDuration', () => {
   it('counts a linked scene once per part', () => {
     const song = songWith([[]])
     expect(songDuration({ ...song, parts: [...song.parts, { ...song.parts[0], id: 'again', repeat: 2 }] })).toBe(48)
+  })
+})
+
+describe('setPartBpm', () => {
+  it('sets the tempo of one part within bounds', () => {
+    const song = songWith([[], []])
+    const [first, second] = song.parts.map((p) => p.id)
+    expect(setPartBpm(song, first, 120).parts.map((p) => p.bpm)).toEqual([120, undefined])
+    expect(setPartBpm(song, first, 5).parts[0].bpm).toBe(MIN_BPM)
+    expect(setPartBpm(song, second, 1e6).parts[1].bpm).toBe(MAX_BPM)
+    expect(setPartBpm(song, first, 97.6).parts[0].bpm).toBe(98)
+  })
+
+  it('drops the field on null so the part follows the song again', () => {
+    const song = songWith([[]])
+    const own = setPartBpm(song, song.parts[0].id, 120)
+    expect('bpm' in setPartBpm(own, song.parts[0].id, null).parts[0]).toBe(false)
+  })
+
+  it('ignores an unknown part', () => {
+    const song = songWith([[]])
+    expect(setPartBpm(song, 'missing', 120)).toBe(song)
+  })
+})
+
+describe('partBpm and songSeconds', () => {
+  it('takes the tempo of the part, else the one of the song', () => {
+    const song = songWith([[], []])
+    const own = setPartBpm(song, song.parts[1].id, 150)
+    expect(own.parts.map((p) => partBpm(p, own))).toEqual([song.bpm, 150])
+  })
+
+  it('counts each part at its own tempo', () => {
+    const song = { ...songWith([[], []]), bpm: 120 }
+    expect(songSeconds(song)).toBeCloseTo((songDuration(song) * 60) / 120)
+    const slower = setPartBpm(song, song.parts[0].id, 60)
+    expect(songSeconds(slower)).toBeCloseTo((16 * 60) / 60 + (16 * 60) / 120)
   })
 })

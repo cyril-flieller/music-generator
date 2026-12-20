@@ -10,7 +10,15 @@ export function OptionsLine({ items, children }: { items: SummaryItem[]; childre
   return (
     <div className="cs-options">
       {items.map((item) => (
-        <span key={item.label} className="cs-opt">
+        <span
+          key={item.label}
+          className="cs-opt"
+          title={
+            typeof item.value === 'string' || typeof item.value === 'number'
+              ? `${item.label}: ${item.value}`
+              : undefined
+          }
+        >
           <span className="cs-opt-label">{item.label}</span>
           <span className="cs-opt-value">{item.value}</span>
         </span>

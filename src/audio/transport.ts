@@ -20,6 +20,9 @@ export const SCHEDULE_AHEAD = 0.3
 export const START_DELAY = 0.08
 // How far past its time an event may still be played, when a late tick finds it already due.
 export const LATE_TOLERANCE = 0.05
+// The longest a drone keeps ringing past the end of its scene when its fade out could not be planned before: enough to
+// avoid a click, well under a bar.
+const DRONE_TAIL = 0.25
 
 // A note as the scheduler decided it: which pass over the progression it belongs to (a new id at every wrap and every
 // start), where it starts in that pass and how long it lasts, both in beats.
@@ -363,6 +366,26 @@ const layoutOf = (inputs: PlaybackInputs): Layout => ({
 
 const repeatsOf = (segment: Segment) => Math.max(1, Math.floor(segment.repeat))
 
+// The part and the repeat that come after the one playing, wrapping when the song loops. Null when the song is over.
+const following = (seg: SongCursor, fresh: Segment[], loop: boolean) => {
+  let index = 0
+  let rep = 0
+  if (seg.active) {
+    const at = fresh.findIndex((s) => s.partId === seg.active?.partId)
+    if (at < 0) index = seg.index
+    else if (seg.rep + 1 < repeatsOf(fresh[at])) {
+      index = at
+      rep = seg.rep + 1
+    } else index = at + 1
+  }
+  if (index >= fresh.length) {
+    if (!loop || fresh.length === 0) return null
+    index = 0
+    rep = 0
+  }
+  return { index, rep }
+}
+
 const headAt = (heads: Head[], time: number) => heads.findLast((h) => h.time <= time)
 
 const late = (delay: number) => delay < -LATE_TOLERANCE
@@ -418,6 +441,11 @@ interface Run {
   heads: Head[]
   // The drone patch sounding, and the bars played since the start of the run, which clock the drone paths.
   drone: SceneDrone | null
+  // The fade out of the scene is under way: the drone is not restarted by the chords left in it.
+  droneEnding: boolean
+  // When the scene began, and when the fade in or glide of the patch ends.
+  sceneStart: number
+  droneReady: number
   droneBars: number
   droneClock: { time: number; bars: number; bpm: number; beats: number }[]
   improv: ImprovCursor
@@ -482,30 +510,65 @@ export function createTransport({
 
   const barSeconds = (inputs: PlaybackInputs) => (60 / inputs.bpm) * barBeats(inputs.meter)
 
-  const droneRelease = (r: Run, delay: number) => {
+  const droneRelease = (r: Run, delay: number, fade = r.drone ? r.drone.notes.fadeOut * barSeconds(r.current) : 0) => {
     if (!r.drone) return
-    sink.drone({ type: 'release', fade: r.drone.notes.fadeOut * barSeconds(r.current) }, Math.max(0, delay))
+    sink.drone({ type: 'release', fade }, Math.max(0, delay))
     r.drone = null
   }
+
+  // The drone is still sounding where its scene ends, which the fade out planned in advance did not catch.
+  const droneStop = (r: Run, delay: number) =>
+    droneRelease(r, delay, r.drone ? Math.min(r.drone.notes.fadeOut * barSeconds(r.current), DRONE_TAIL) : 0)
 
   // A new patch starts with its fade in, or takes over from the one sounding with the glide time.
   const dronePatch = (r: Run, patch: SceneDrone, delay: number) => {
     const bars = r.drone ? Math.max(patch.notes.glide, 0.25) : patch.notes.fadeIn
-    sink.drone({ type: 'patch', patch, fade: bars * barSeconds(r.current) }, Math.max(0, delay))
+    const fade = bars * barSeconds(r.current)
+    sink.drone({ type: 'patch', patch, fade }, Math.max(0, delay))
     r.drone = patch
+    r.droneReady = audioNow() + Math.max(0, delay) + fade
+  }
+
+  // Whether the drone stops where the scene ends, rather than carrying on into the next loop or the next part.
+  const droneLast = (r: Run) => {
+    if (!r.song) return !r.current.loop
+    const fresh = r.segments().filter((s) => s.inputs.chords.length > 0)
+    const next = following(r.seg, fresh, live.current.loop === true)
+    if (!next) return true
+    const { inputs } = fresh[next.index]
+    return inputs.mainOn === false || !inputs.drone
+  }
+
+  // The fade out ends with the scene: it starts `fadeOut` bars before the end, no earlier than the scene itself, and
+  // once the fade in or glide is done (or halfway through the scene when that takes longer), so a short scene still
+  // swells before it dies. It goes out with the first chord whose span holds its start.
+  const droneFade = (r: Run, i: number, now: number) => {
+    if (!r.drone || r.droneEnding || !droneLast(r)) return
+    const { beat, lengths, starts, total } = r.lay
+    const reps = r.song && r.seg.active ? Math.max(0, repeatsOf(r.seg.active) - r.seg.rep - 1) : 0
+    const end = r.chordTime + (total - starts[i] + reps * total) * beat
+    const mid = (r.sceneStart + end) / 2
+    const first = Math.max(r.sceneStart, Math.min(r.droneReady, mid))
+    const begin = Math.max(first, end - r.drone.notes.fadeOut * barSeconds(r.current))
+    if (begin >= r.chordTime + lengths[i] * beat - EPS) return
+    const at = Math.max(begin, r.chordTime)
+    droneRelease(r, at - now, end - at)
+    r.droneEnding = true
   }
 
   // At the start of every chord: the notes of the chord, the clock, and a patch or a release when the drone changes.
-  const droneChord = (r: Run, i: number, delay: number) => {
+  const droneChord = (r: Run, i: number, now: number) => {
+    const delay = r.chordTime - now
     const d = r.current.mainOn !== false && !r.mainDone ? r.current.drone : null
-    if (!d) return droneRelease(r, delay)
-    if (d.patch !== r.drone) dronePatch(r, d.patch, delay)
+    if (!d) return droneStop(r, delay)
+    if (d.patch !== r.drone && !r.droneEnding) dronePatch(r, d.patch, delay)
     const at = Math.max(0, delay)
     const { bpm } = r.current
     const beats = r.lay.bar
     sink.drone({ type: 'clock', bars: r.droneBars, bpm, beats }, at)
     r.droneClock.push({ time: audioNow() + at, bars: r.droneBars, bpm, beats })
     sink.drone({ type: 'notes', voices: d.voicings[i] ?? [], glide: d.patch.notes.glide * barSeconds(r.current) }, at)
+    droneFade(r, i, now)
   }
 
   // Bumped each time the improv layer switches on or off, so callbacks queued for an older run can tell they are stale.
@@ -537,30 +600,20 @@ export function createTransport({
   const enter = (r: Run, time: number, now: number): boolean => {
     const { seg } = r
     const fresh = r.segments().filter((s) => s.inputs.chords.length > 0)
-    let next = 0
-    let nextRep = 0
-    if (seg.active) {
-      const at = fresh.findIndex((s) => s.partId === seg.active?.partId)
-      if (at < 0) next = seg.index
-      else if (seg.rep + 1 < repeatsOf(fresh[at])) {
-        next = at
-        nextRep = seg.rep + 1
-      } else next = at + 1
+    const up = following(seg, fresh, live.current.loop === true)
+    if (!up) {
+      droneStop(r, time - now)
+      return false
     }
-    if (next >= fresh.length) {
-      if (!live.current.loop || fresh.length === 0) {
-        droneRelease(r, time - now)
-        return false
-      }
-      next = 0
-      nextRep = 0
-    }
+    const { index: next, rep: nextRep } = up
     seg.active = fresh[next]
     seg.index = next
     seg.rep = nextRep
     r.current = seg.active.inputs
     r.lay = layoutOf(r.current)
     seg.starts.push({ time, inputs: r.current })
+    r.sceneStart = time
+    r.droneEnding = false
     const { partId } = seg.active
     segmentShown = true
     later(time - now, () => onSegment?.(partId, nextRep))
@@ -588,13 +641,13 @@ export function createTransport({
     } else {
       const { loop, improvOn } = r.current
       if (!loop && !improvOn) {
-        droneRelease(r, r.chordTime - now)
+        droneStop(r, r.chordTime - now)
         r.endTime = r.chordTime
         later(r.chordTime - now, () => onPlaying(null))
         return false
       }
       if (!loop && !r.mainDone) {
-        droneRelease(r, r.chordTime - now)
+        droneStop(r, r.chordTime - now)
         r.mainDone = true
         r.mainEnd = r.chordTime
         later(r.chordTime - now, () => live.current.onMainEnd?.())
@@ -603,6 +656,7 @@ export function createTransport({
     pass++
     r.chordIndex = 0
     r.firstIndex = -1
+    if (!r.song) r.droneEnding = false
     return true
   }
 
@@ -616,7 +670,7 @@ export function createTransport({
       const nominal = lengths[i]
       const start = r.chordTime - (span.length - nominal) * beat
       if (start >= now + SCHEDULE_AHEAD) break
-      droneChord(r, i, r.chordTime - now)
+      droneChord(r, i, now)
       if (current.mainOn !== false && !r.mainDone) {
         const link: BassLink = {
           tiedIn: i > 0 && i !== r.firstIndex && tiesIntoNext(current, i - 1, spans[i - 1].length),
@@ -800,6 +854,9 @@ export function createTransport({
       finished: false,
       heads: [],
       drone: null,
+      droneEnding: false,
+      sceneStart: t0,
+      droneReady: 0,
       droneBars: lay.starts[from] / lay.bar,
       droneClock: [],
       improv: { bar: bars, index: 0, step: 0, entry: -1, prev: null, dir: 1 },

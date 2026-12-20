@@ -164,6 +164,18 @@ describe('DroneEngine', () => {
     expect(e.idle()).toBe(true)
   })
 
+  it('leaves the patch already fading out over its own fade when a release comes', () => {
+    const a = plain({ swShape: 0 })
+    const e = started(a, [69, 0, 0, 0])
+    e.post({ type: 'patch', at: 0.5, patch: { ...a, filter: 'bandpass' }, fade: 0.2 })
+    e.post({ type: 'release', at: 0.6, fade: 2 })
+    const { left } = render(e, 1.5)
+    const before = rms(left.subarray(RATE * 0.4, RATE * 0.5))
+    const after = rms(left.subarray(RATE * 0.9, RATE))
+    expect(after).toBeGreaterThan(0)
+    expect(after).toBeLessThan(before * 0.6)
+  })
+
   it('crossfades to a patch with another filter type without a gap', () => {
     const a = plain({ swShape: 0 })
     const e = started(a, [69, 0, 0, 0])

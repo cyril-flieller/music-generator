@@ -24,7 +24,7 @@ import { chordsOf, sceneBassLine, sceneChords, sceneScale } from './derive'
 import type { Action, PartIds } from './actions'
 import { defaultTrackName } from './names'
 import { deepEqual } from '../util/deepEqual'
-import { defaultBass, defaultDrums, defaultMelody, defaultScene, maxTrackId, uuid } from './scene'
+import { defaultBass, defaultDrone, defaultDrums, defaultMelody, defaultScene, maxTrackId, uuid } from './scene'
 import {
   clampBpm,
   cleanName,
@@ -99,7 +99,7 @@ const mapDraft = (s: EditorState, change: (draft: Scene) => Scene): EditorState 
   return draft === s.editor.draft ? s : { ...s, editor: { ...s.editor, draft } }
 }
 
-type Section = 'chords' | 'bass' | 'drums' | 'melody'
+type Section = 'chords' | 'bass' | 'drums' | 'melody' | 'drone'
 
 const mapSection = <K extends Section>(
   s: EditorState,
@@ -156,6 +156,8 @@ function addModule(s: EditorState, module: ModuleId): EditorState {
         return { ...d, drums: defaultDrums(feel) }
       case 'melody':
         return { ...d, melody: defaultMelody() }
+      case 'drone':
+        return { ...d, drone: defaultDrone() }
     }
   })
 }
@@ -416,6 +418,21 @@ export function reducer(s: EditorState, a: Action): EditorState {
         return deepEqual(next, m) ? m : next
       })
 
+    case 'drone/patch':
+      return mapSection(s, 'drone', (d) => {
+        const next = { ...d, ...a.patch }
+        return deepEqual(next, d) ? d : next
+      })
+    case 'drone/offset':
+      return mapSection(s, 'drone', (d) => {
+        const value = Math.round(Math.min(100, Math.max(-100, a.offset)))
+        if ((d.offsets[a.param] ?? 0) === value) return d
+        const offsets = { ...d.offsets }
+        if (value === 0) delete offsets[a.param]
+        else offsets[a.param] = value
+        return { ...d, offsets }
+      })
+
     case 'module/add':
       return addModule(s, a.module)
     case 'module/remove':
@@ -438,7 +455,11 @@ export function reducer(s: EditorState, a: Action): EditorState {
     case 'tracks/update':
       return mapDraft(s, (d) => ({ ...d, tracks: d.tracks.map((t) => (t.id === a.track.id ? a.track : t)) }))
     case 'tracks/remove':
-      return mapDraft(s, (d) => ({ ...d, tracks: d.tracks.filter((t) => t.id !== a.id) }))
+      return mapDraft(s, (d) => ({
+        ...d,
+        tracks: d.tracks.filter((t) => t.id !== a.id),
+        drone: d.drone?.grain.track === a.id ? { ...d.drone, grain: { source: 'harmonics', track: null } } : d.drone,
+      }))
 
     case 'song/bpm':
       return { ...s, song: { ...s.song, bpm: clampBpm(a.bpm) } }

@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { migrate, migrations, type Migration } from './migrate'
 
 describe('migrate', () => {
-  it('migrates version 1 to 2 without touching the data', () => {
-    expect(Object.keys(migrations)).toEqual(['1'])
+  it('migrates versions 1 and 2 to 3 without touching the data', () => {
+    expect(Object.keys(migrations)).toEqual(['1', '2'])
     const raw = { version: 1, name: 'x' }
-    expect(migrate(raw)).toEqual({ ok: true, data: { ...raw, version: 2 } })
+    expect(migrate(raw)).toEqual({ ok: true, data: { ...raw, version: 3 } })
+    expect(migrate({ ...raw, version: 2 })).toEqual({ ok: true, data: { ...raw, version: 3 } })
   })
 
   it('runs every step in order and stamps the version', () => {

@@ -3,9 +3,10 @@ import type { MelodyTrack } from '../audio/transport'
 import type { BassOptions, BassStyle } from '../theory/bassTypes'
 import type { ChordType } from '../theory/chords'
 import type { DrumVoice } from '../theory/drums'
+import type { DroneParam } from '../theory/droneTypes'
 import type { MelodyNote } from '../theory/melody'
 import { uuid } from './scene'
-import type { ModuleId, PartId, Scene, SceneMelody, Song } from './types'
+import type { ModuleId, PartId, Scene, SceneDrone, SceneMelody, Song } from './types'
 
 // Random actions carry a seed so the reducer stays pure and replays the same way every time.
 export const randomSeed = () => Math.floor(Math.random() * 2 ** 31)
@@ -59,6 +60,11 @@ export type DrumsAction =
 
 export type MelodyAction = { type: 'melody/options'; patch: Partial<SceneMelody> }
 
+// A slider stores its distance from the pad mix as an offset, so the pad keeps working after a retouch.
+export type DroneAction =
+  | { type: 'drone/patch'; patch: Partial<Omit<SceneDrone, 'offsets'>> }
+  | { type: 'drone/offset'; param: DroneParam; offset: number }
+
 export type ModuleAction = { type: 'module/add'; module: ModuleId } | { type: 'module/remove'; module: ModuleId }
 
 export type TracksAction =
@@ -104,6 +110,7 @@ export type Action =
   | BassAction
   | DrumsAction
   | MelodyAction
+  | DroneAction
   | ModuleAction
   | TracksAction
   | SongAction

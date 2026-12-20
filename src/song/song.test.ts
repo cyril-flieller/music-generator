@@ -22,10 +22,10 @@ const names = (song: { parts: { name: string }[] }) => song.parts.map((p) => p.n
 describe('newSong', () => {
   it('is empty with default mix', () => {
     const song = newSong(counter('song'))
-    expect(song).toMatchObject({ format: 'music-generator-song', version: 2, id: 'song-1', bpm: 90, nextTrackId: 1 })
+    expect(song).toMatchObject({ format: 'music-generator-song', version: 3, id: 'song-1', bpm: 90, nextTrackId: 1 })
     expect(song.scenes).toEqual({})
     expect(song.parts).toEqual([])
-    expect(Object.keys(song.mix.channels).sort()).toEqual(['bass', 'chords', 'drums', 'melody'])
+    expect(Object.keys(song.mix.channels).sort()).toEqual(['bass', 'chords', 'drone', 'drums', 'melody'])
   })
 
   it('has its own mix', () => {

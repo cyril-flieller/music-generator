@@ -3,11 +3,12 @@ import type { MelodyTrack } from '../audio/transport'
 import type { BassOptions, BassStyle } from '../theory/bassTypes'
 import type { DrumVoice, Hit } from '../theory/drums'
 import type { Follow, NeckMode, TriadView } from '../theory/improvNeck'
+import type { SceneDrone } from '../theory/droneTypes'
 import type { Slot } from '../theory/presets'
 import type { BassBar } from '../theory/progression'
 
 export const SONG_FORMAT = 'music-generator-song'
-export const SONG_VERSION = 2
+export const SONG_VERSION = 3
 export const GENERATOR_VERSION = 1
 
 export const MIN_BPM = 50
@@ -72,7 +73,9 @@ export interface SceneMelody {
   context: boolean
 }
 
-export const MODULES = ['bass', 'drums', 'melody'] as const
+export type { SceneDrone }
+
+export const MODULES = ['bass', 'drums', 'melody', 'drone'] as const
 export type ModuleId = (typeof MODULES)[number]
 
 export interface Scene {
@@ -82,6 +85,7 @@ export interface Scene {
   bass: SceneBass | null
   drums: SceneDrums | null
   melody: SceneMelody | null
+  drone: SceneDrone | null
   tracks: MelodyTrack[]
 }
 

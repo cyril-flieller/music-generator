@@ -18,6 +18,37 @@ import { BASS_STYLES, BASS_TUNINGS, RHYTHMS, STYLE_RHYTHMS, defaultStyleRhythm, 
 import { CHORD_TYPES } from '../theory/chords'
 import { CHANGE_PATTERNS, CHORD_RHYTHMS, RHYTHM_PHRASES } from '../theory/comping'
 import { DRUM_PATTERNS, DRUM_VOICES, type DrumVoice, type Hit } from '../theory/drums'
+import {
+  DRONE_DESTS,
+  DRONE_FOLLOWS,
+  DRONE_LAYERS,
+  DRONE_LOCKS,
+  DRONE_PARAMS,
+  DRONE_PATHS,
+  BAR_STEPS,
+  FADE_STEPS,
+  FILTER_TYPES,
+  FOLLOW_SOURCES,
+  GLIDE_STEPS,
+  GRAIN_SOURCES,
+  MAX_DRAW_POINTS,
+  MAX_FALL_MS,
+  MAX_OCTAVE,
+  MAX_RISE_MS,
+  MAX_SECONDS,
+  MIN_FALL_MS,
+  MIN_OCTAVE,
+  MIN_RISE_MS,
+  MIN_SECONDS,
+  PARTIALS,
+  WAVE_SHAPES,
+  type Corners,
+  type DroneCycle,
+  type DroneRoutes,
+  type DroneWave,
+  type Point,
+  type SceneDrone,
+} from '../theory/droneTypes'
 import { IMPROV_RHYTHMS } from '../theory/improvLine'
 import { STRING_SETS } from '../theory/neck'
 import { PRESETS, type Slot } from '../theory/presets'
@@ -25,7 +56,7 @@ import { RANDOM } from '../theory/progression'
 import { ALL_MODES } from '../theory/scales'
 import { TUNINGS } from '../voicing/guitar'
 import { defaultTrackName } from './names'
-import { defaultBass, defaultDrums, defaultMelody, defaultScene, maxTrackId } from './scene'
+import { defaultBass, defaultDrone, defaultDrums, defaultMelody, defaultScene, maxTrackId } from './scene'
 import { cleanName, clampBpm, clampRepeat } from './song'
 import {
   GENERATOR_VERSION,
@@ -227,6 +258,121 @@ function validateMelody(raw: unknown, path: string): SceneMelody | null {
   }
 }
 
+// Lenient like the other modules: a value of the wrong kind falls back to the default, a number to its bounds.
+const loose = (x: unknown, min: number, max: number, fallback: number) =>
+  typeof x === 'number' && Number.isFinite(x) ? clamp(x, min, max) : fallback
+
+const step = (x: unknown, steps: readonly number[], fallback: number) =>
+  typeof x === 'number' && steps.includes(x) ? x : fallback
+
+const bools = <K extends string>(x: unknown, keys: readonly K[], base: Record<K, boolean>): Record<K, boolean> => {
+  const o = isObj(x) ? x : {}
+  return Object.fromEntries(keys.map((k) => [k, typeof o[k] === 'boolean' ? o[k] : base[k]])) as Record<K, boolean>
+}
+
+const unit = (x: unknown, fallback: number) => loose(x, 0, 100, fallback)
+
+function cycle(x: Obj, base: DroneCycle): DroneCycle {
+  return {
+    sync: typeof x.sync === 'boolean' ? x.sync : base.sync,
+    bars: step(x.bars, BAR_STEPS, base.bars),
+    seconds: loose(x.seconds, MIN_SECONDS, MAX_SECONDS, base.seconds),
+  }
+}
+
+function point(x: unknown): Point | null {
+  if (!Array.isArray(x) || x.length !== 2) return null
+  const [a, b] = x
+  return typeof a === 'number' && typeof b === 'number' && Number.isFinite(a) && Number.isFinite(b)
+    ? [clamp(a, 0, 1), clamp(b, 0, 1)]
+    : null
+}
+
+function validateDrone(raw: unknown, path: string, trackIds: Set<number>): SceneDrone | null {
+  if (raw === null || raw === undefined) return null
+  const d = obj(raw, path)
+  const base = defaultDrone()
+  const corners = isObj(d.corners) ? d.corners : {}
+  const offsets = isObj(d.offsets) ? d.offsets : {}
+  const route = isObj(d.path) ? d.path : {}
+  const notes = isObj(d.notes) ? d.notes : {}
+  const voices = Array.isArray(notes.voices) ? notes.voices : []
+  const grain = isObj(d.grain) ? d.grain : {}
+  const mods = isObj(d.mods) ? d.mods : {}
+  const waves = Array.isArray(mods.waves) ? mods.waves : []
+  const drift = isObj(mods.drift) ? mods.drift : {}
+  const follow = isObj(mods.follow) ? mods.follow : {}
+  const routes = Array.isArray(d.routes) ? d.routes : []
+  const drawn = Array.isArray(route.drawn)
+    ? route.drawn
+        .slice(0, MAX_DRAW_POINTS)
+        .map(point)
+        .filter((p): p is Point => p !== null)
+    : []
+  const track = typeof grain.track === 'number' && trackIds.has(grain.track) ? grain.track : null
+  const source = oneOf(grain.source, GRAIN_SOURCES, base.grain.source)
+  const partials = Array.isArray(d.partials) ? d.partials : []
+  return {
+    preset: typeof d.preset === 'string' ? d.preset.slice(0, 40) : base.preset,
+    corners: Object.fromEntries(
+      DRONE_PARAMS.map((k) => {
+        const c = corners[k]
+        const fallback = base.corners[k]
+        return [k, fallback.map((v, i) => unit(Array.isArray(c) ? c[i] : undefined, v)) as Corners]
+      }),
+    ) as SceneDrone['corners'],
+    offsets: Object.fromEntries(
+      DRONE_PARAMS.flatMap((k) => {
+        const v = Math.round(loose(offsets[k], -100, 100, 0))
+        return v === 0 ? [] : [[k, v]]
+      }),
+    ),
+    puck: point(d.puck) ?? base.puck,
+    path: {
+      mode: oneOf(route.mode, DRONE_PATHS, base.path.mode),
+      bars: step(route.bars, BAR_STEPS, base.path.bars),
+      size: unit(route.size, base.path.size),
+      drawn: drawn.length >= 2 ? drawn : null,
+    },
+    partials: base.partials.map((v, i) => unit(partials[i], v)).slice(0, PARTIALS),
+    layers: bools(d.layers, DRONE_LAYERS, base.layers),
+    locks: bools(d.locks, DRONE_LOCKS, base.locks),
+    notes: {
+      follow: oneOf(notes.follow, DRONE_FOLLOWS, base.notes.follow),
+      voices: base.notes.voices.map((v, i) =>
+        typeof voices[i] === 'boolean' ? voices[i] : v,
+      ) as SceneDrone['notes']['voices'],
+      octave: Math.round(loose(notes.octave, MIN_OCTAVE, MAX_OCTAVE, base.notes.octave)),
+      glide: step(notes.glide, GLIDE_STEPS, base.notes.glide),
+      fadeIn: step(notes.fadeIn, FADE_STEPS, base.notes.fadeIn),
+      fadeOut: step(notes.fadeOut, FADE_STEPS, base.notes.fadeOut),
+    },
+    filter: oneOf(d.filter, FILTER_TYPES, base.filter),
+    grain: source !== 'track' ? { source, track: null } : track === null ? base.grain : { source, track },
+    mods: {
+      waves: base.mods.waves.map((w, i): DroneWave => {
+        const x = isObj(waves[i]) ? (waves[i] as Obj) : {}
+        return { ...cycle(x, w), shape: oneOf(x.shape, WAVE_SHAPES, w.shape), skew: unit(x.skew, w.skew) }
+      }) as SceneDrone['mods']['waves'],
+      drift: { ...cycle(drift, base.mods.drift), smooth: unit(drift.smooth, base.mods.drift.smooth) },
+      follow: {
+        source: oneOf(follow.source, FOLLOW_SOURCES, base.mods.follow.source),
+        rise: loose(follow.rise, MIN_RISE_MS, MAX_RISE_MS, base.mods.follow.rise),
+        fall: loose(follow.fall, MIN_FALL_MS, MAX_FALL_MS, base.mods.follow.fall),
+      },
+    },
+    routes: base.routes.map((_, i) => {
+      const r = isObj(routes[i]) ? (routes[i] as Obj) : {}
+      return Object.fromEntries(
+        DRONE_DESTS.flatMap((k) => {
+          const v = Math.round(loose(r[k], -100, 100, 0))
+          return v === 0 ? [] : [[k, v]]
+        }),
+      )
+    }) as DroneRoutes,
+  }
+}
+
 function validateTrack(raw: unknown, path: string): MelodyTrack {
   const t = obj(raw, path)
   if (t.kind !== 'pianoRoll') fail(`${path}.kind`, 'unsupported track kind')
@@ -252,6 +398,9 @@ function validateTrack(raw: unknown, path: string): MelodyTrack {
 
 function validateScene(raw: unknown, path: string): Scene {
   const s = obj(raw, path)
+  const tracks = (s.tracks === undefined ? [] : list(s.tracks, `${path}.tracks`, MAX_TRACKS)).map((t, i) =>
+    validateTrack(t, `${path}.tracks[${i}]`),
+  )
   return {
     id: ident(s.id, `${path}.id`),
     gen: whole(s.gen, `${path}.gen`, 1, MAX_ID, GENERATOR_VERSION),
@@ -259,9 +408,8 @@ function validateScene(raw: unknown, path: string): Scene {
     bass: validateBass(s.bass, `${path}.bass`),
     drums: validateDrums(s.drums, `${path}.drums`),
     melody: validateMelody(s.melody, `${path}.melody`),
-    tracks: (s.tracks === undefined ? [] : list(s.tracks, `${path}.tracks`, MAX_TRACKS)).map((t, i) =>
-      validateTrack(t, `${path}.tracks[${i}]`),
-    ),
+    drone: validateDrone(s.drone, `${path}.drone`, new Set(tracks.map((t) => t.id))),
+    tracks,
   }
 }
 

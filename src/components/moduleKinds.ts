@@ -1,10 +1,10 @@
-import { IconMusic, IconPiano, type Icon } from '@tabler/icons-react'
+import { IconMusic, IconPiano, IconWaveSine, type Icon } from '@tabler/icons-react'
 import { isTrackBus } from '../audio/fx'
 import type { Bus } from '../audio'
 import { IconBassHeadstock, IconPianoRoll, IconSnareDrum } from './instrumentIcons'
 import { trackIdOf, type ModuleKey } from './moduleLayout'
 
-export type ModuleKind = 'chords' | 'bass' | 'drums' | 'melody' | 'track'
+export type ModuleKind = 'chords' | 'bass' | 'drums' | 'melody' | 'drone' | 'track'
 
 // One icon per kind of module, used by the scene page, the song page and the mixer.
 export const MODULE_ICONS: Record<ModuleKind, Icon> = {
@@ -12,6 +12,7 @@ export const MODULE_ICONS: Record<ModuleKind, Icon> = {
   bass: IconBassHeadstock,
   drums: IconSnareDrum,
   melody: IconMusic,
+  drone: IconWaveSine,
   track: IconPianoRoll,
 }
 

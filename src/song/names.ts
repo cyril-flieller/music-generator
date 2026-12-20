@@ -5,6 +5,7 @@ export const MODULE_NAMES: Record<FixedBus, string> = {
   bass: 'Bass',
   drums: 'Drums',
   melody: 'Melody',
+  drone: 'Drone',
 }
 
 const TRACK_NAME = 'Piano roll'

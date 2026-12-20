@@ -301,7 +301,7 @@ describe('bounds and fallbacks', () => {
       s.mix.channels['not-a-bus'] = { ...s.mix.channels.melody }
     })
     expect(Object.keys(song.scenes)).toHaveLength(1)
-    expect(Object.keys(song.mix.channels).sort()).toEqual(['bass', 'chords', 'drums', 'melody', trackBus(1)])
+    expect(Object.keys(song.mix.channels).sort()).toEqual(['bass', 'chords', 'drone', 'drums', 'melody', trackBus(1)])
   })
 
   it('restores missing fixed channels and raises nextTrackId above the tracks', () => {
@@ -354,7 +354,7 @@ describe('mix channels', () => {
       c.compression = 0.2
     }
     const read = parsed(JSON.stringify(song))
-    expect(read.version).toBe(2)
+    expect(read.version).toBe(3)
     expect(read.mix.channels.chords).toEqual(DEFAULT_MIX.channels.chords)
   })
 

@@ -3,11 +3,11 @@ import { loadDrone } from './drone/load'
 import { SMOOTH, createFx, impulse, setParam, type FxNode } from './fxNodes'
 import { channelOf, getMix, isAudible, subscribeMix, subscribeSolo } from './mixStore'
 
-const TRIM: Record<FixedBus, number> = { chords: 0.75, bass: 1.15, drums: 0.9, melody: 0.9 }
+const TRIM: Record<FixedBus, number> = { chords: 0.75, bass: 1.15, drums: 0.9, melody: 0.9, drone: 0.8 }
 
 // A gentle low-pass at the head of each track. The bass one takes the edge off the upper
-// harmonics, which is what sounds harsh on headphones.
-const TONE: Record<FixedBus, number> = { chords: 12000, bass: 1600, drums: 16000, melody: 14000 }
+// harmonics, which is what sounds harsh on headphones. The drone one stays high so it keeps its air and grain.
+const TONE: Record<FixedBus, number> = { chords: 12000, bass: 1600, drums: 16000, melody: 14000, drone: 16000 }
 
 const trimOf = (bus: Bus) => (isTrackBus(bus) ? 0.9 : TRIM[bus])
 const toneOf = (bus: Bus) => (isTrackBus(bus) ? 14000 : TONE[bus])

@@ -12,7 +12,7 @@ import { deepEqual } from '../util/deepEqual'
 import type { Action } from './actions'
 import { MODULE_NAMES } from './names'
 import type { EditorState } from './reducer'
-import type { SceneMelody } from './types'
+import type { SceneDrone, SceneMelody } from './types'
 
 // How an action is treated by the history. A reset starts over, a skip is applied without a step of its own,
 // a record is one undo step. Actions with the same key inside the coalescing window share a step.
@@ -35,6 +35,29 @@ const MELODY_OPTIONS: Record<keyof SceneMelody, string> = {
 function describeMelody(patch: Partial<SceneMelody>) {
   const keys = Object.keys(patch) as (keyof SceneMelody)[]
   return keys.length === 1 ? `Change melody ${MELODY_OPTIONS[keys[0]]}` : 'Change melody options'
+}
+
+const DRONE_OPTIONS: Record<Exclude<keyof SceneDrone, 'offsets'>, string> = {
+  preset: 'preset',
+  corners: 'textures',
+  puck: 'texture mix',
+  path: 'path',
+  partials: 'harmonics',
+  layers: 'layers',
+  locks: 'locks',
+  notes: 'notes',
+  filter: 'filter type',
+  grain: 'grain source',
+  mods: 'modulators',
+  routes: 'modulation',
+}
+
+function describeDrone(patch: Partial<SceneDrone>) {
+  const keys = (Object.keys(patch) as (keyof typeof DRONE_OPTIONS)[]).sort()
+  return {
+    label: keys.length === 1 ? `Change drone ${DRONE_OPTIONS[keys[0]]}` : 'Change drone',
+    key: `drone:${keys.join(',')}`,
+  }
 }
 
 // The engine drops the channel of a track that no scene uses and reports it back as a new mix. That is
@@ -218,6 +241,13 @@ export function describeAction(a: Action, s: EditorState): Treatment {
 
     case 'melody/options':
       return record(describeMelody(a.patch))
+
+    case 'drone/patch': {
+      const { label, key } = describeDrone(a.patch)
+      return record(label, { key })
+    }
+    case 'drone/offset':
+      return record('Change drone sound', { key: `drone:offset:${a.param}` })
 
     case 'module/add':
       return record(`Add ${MODULE_NAMES[a.module]}`)

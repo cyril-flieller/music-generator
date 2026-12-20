@@ -1,8 +1,8 @@
-export type FixedBus = 'chords' | 'bass' | 'drums' | 'melody'
+export type FixedBus = 'chords' | 'bass' | 'drums' | 'melody' | 'drone'
 export type TrackBus = `track-${number}`
 export type Bus = FixedBus | TrackBus
 
-export const BUSES: FixedBus[] = ['chords', 'bass', 'drums', 'melody']
+export const BUSES: FixedBus[] = ['chords', 'bass', 'drums', 'melody', 'drone']
 
 export const trackBus = (id: number): TrackBus => `track-${id}`
 export const isTrackBus = (bus: string): bus is TrackBus => bus.startsWith('track-')
@@ -534,6 +534,7 @@ const fixedChannels = (): Record<FixedBus, Channel> => ({
     pan: 0,
     fx: [preset('delay', 1, { mix: 0.2 }), preset('reverb', 2, { space: 'hall', level: 0.3 })],
   },
+  drone: { volume: 0.8, muted: false, pan: 0, fx: [preset('reverb', 1, { space: 'hall', level: 0.35 })] },
 })
 
 export const DEFAULT_MIX: Mix = { master: 1, masterMuted: false, channels: fixedChannels() }

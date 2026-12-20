@@ -42,8 +42,14 @@ export function channelInventory({ page, modules, tracks, song }: Source): Inven
     const groups: ChannelGroup[] = [{ partId: null, label: null, entries: [...fixed, ...tracks.map(trackEntry)] }]
     return { groups, all: groups[0].entries }
   }
+  // The drone channel only shows on the song page once a part uses it.
+  const droned = song.parts.some((p) => song.scenes[p.sceneId]?.drone)
   const groups: ChannelGroup[] = [
-    { partId: null, label: null, entries: BUSES.map((bus) => ({ bus, label: MODULE_NAMES[bus] })) },
+    {
+      partId: null,
+      label: null,
+      entries: BUSES.filter((bus) => bus !== 'drone' || droned).map((bus) => ({ bus, label: MODULE_NAMES[bus] })),
+    },
   ]
   const seen = new Set<Bus>()
   for (const part of song.parts) {

@@ -9,8 +9,8 @@ import { ChannelName } from './mixer/controls'
 
 describe('module icons', () => {
   it('gives each kind of module its own icon, tracks included', () => {
-    expect(Object.keys(MODULE_ICONS).sort()).toEqual(['bass', 'chords', 'drums', 'melody', 'track'])
-    expect(new Set(Object.values(MODULE_ICONS)).size).toBe(5)
+    expect(Object.keys(MODULE_ICONS).sort()).toEqual(['bass', 'chords', 'drone', 'drums', 'melody', 'track'])
+    expect(new Set(Object.values(MODULE_ICONS)).size).toBe(6)
   })
 
   it('maps channels and scene modules to their kind, every track to the track one', () => {

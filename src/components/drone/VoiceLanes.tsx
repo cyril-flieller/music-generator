@@ -91,7 +91,7 @@ export function VoiceLanes({ voicings, chords, scale, lengths, noteColors, voice
                       key={span.from}
                       className="drone-tint"
                       data-tone={span.tone}
-                      style={{ flexGrow: span.beats }}
+                      style={{ gridColumn: `${span.from - hold.from + 1} / ${span.to - hold.from + 2}` }}
                       aria-hidden
                     >
                       {k === 0 && (

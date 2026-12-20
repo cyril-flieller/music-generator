@@ -338,3 +338,27 @@ test('the pad shows a focus ring', async ({ page, isMobile }) => {
   const outline = await pad.evaluate((el) => getComputedStyle(el).outlineStyle)
   expect(outline).not.toBe('none')
 })
+
+test('in Key mode the colour bands of a held note line up with the chords', async ({ page, isMobile }) => {
+  await addDrone(page)
+  await show(page, isMobile, 'Notes')
+  await page.getByRole('radiogroup', { name: 'Follow' }).getByText('Key', { exact: true }).click()
+  const chips = await page.locator('.drone-lane-chord').evaluateAll((els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect()
+      return [r.left, r.right]
+    }),
+  )
+  const edges = await page
+    .locator('.drone-lane')
+    .first()
+    .locator('.drone-tint')
+    .evaluateAll((els) =>
+      els.map((e) => {
+        const r = e.getBoundingClientRect()
+        return [r.left, r.right]
+      }),
+    )
+  const starts = chips.map((c) => c[0])
+  for (const [left] of edges) expect(Math.min(...starts.map((s) => Math.abs(s - left)))).toBeLessThanOrEqual(2)
+})

@@ -1,5 +1,6 @@
 import type { Song } from '../song/types'
 import { canon } from './canon'
+import { danseMacabre } from './danseMacabre'
 import { gnossienne } from './gnossienne'
 import { fourSeasons } from './fourSeasons'
 import { greensleeves } from './greensleeves'
@@ -30,4 +31,5 @@ export const DEMOS: Demo[] = [
   { id: 'symphony-40', name: 'Symphony No. 40', build: symphony40 },
   { id: 'promenade', name: 'Promenade', build: promenade },
   { id: 'michao', name: 'La jument de Michao', build: michao },
+  { id: 'danse-macabre', name: 'Danse macabre', build: danseMacabre },
 ]

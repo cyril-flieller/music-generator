@@ -19,7 +19,7 @@
   --text-strong: #14121c;
   --text-body: #343a40;
   --text-muted: #495057;
-  --text-dimmed: #868e96;
+  --text-dimmed: #646b73;
   /* The text on something drawn in the ink of a tone, which is dark on light surfaces and light on dark ones. */
   --on-ink: #ffffff;
   --control-rail: #424242;
@@ -162,7 +162,7 @@
   --text-strong: #f2f2f5;
   --text-body: #eeeef2;
   --text-muted: #b8b8bf;
-  --text-dimmed: #a1a1aa;
+  --text-dimmed: #adadb5;
   --on-ink: #14121c;
   --control-rail: #8a8a8a;
   --shadow-color: rgb(0 0 0 / 55%);

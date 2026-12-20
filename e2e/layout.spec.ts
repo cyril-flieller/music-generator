@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 
 test('no horizontal overflow at 375', async ({ page }, info) => {
@@ -8,25 +9,47 @@ test('no horizontal overflow at 375', async ({ page }, info) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
-// Existing app findings, off until fixed in the app. Each entry has the reason it is off.
-const DISABLED_RULES: Record<string, string> = {
-  'aria-allowed-attr': 'aria-expanded on the unnamed Mantine Select targets (5 nodes)',
-  'aria-prohibited-attr': 'aria-label on a div without a role (1 node)',
-  'color-contrast': 'dimmed #868e96 text on white in the light theme, 3.32:1 (about 21 nodes)',
-  'label-content-name-mismatch':
-    'bass chord names and octave buttons whose aria-label drops the visible text (6 nodes)',
-  'scrollable-region-focusable': 'the .neck-scroll fretboard scroller is not keyboard focusable on the phone (1 node)',
-}
+const MODULES = ['Add Bass', 'Add Melody', 'Add Track']
 
-test('no serious accessibility violations with modules and the mixer open', async ({ page }) => {
-  await page.goto('/')
-  for (const item of ['Add Bass', 'Add Melody', 'Add Track']) {
+async function addModules(page: Page) {
+  for (const item of MODULES) {
     await page.getByRole('button', { name: 'Module' }).click()
     await page.getByRole('menuitem', { name: item }).click()
+    await expect(page.getByRole('menu')).toHaveCount(0)
   }
+}
+
+async function blocking(page: Page) {
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0)
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  return violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map(
+      (v) =>
+        `${v.id}: ${v.help} (${v.nodes.length} nodes)\n    ${v.nodes.map((n) => `${n.html.slice(0, 170)} ${n.any[0]?.message ?? ''}`).join('\n    ')}`,
+    )
+}
+
+test('no serious accessibility violations on the scene with every module', async ({ page }) => {
+  await page.goto('/')
+  await addModules(page)
+  await expect(page.locator('.neck-scroll').first()).toBeVisible()
+  expect(await blocking(page)).toEqual([])
+})
+
+test('no serious accessibility violations with the mixer open', async ({ page }) => {
+  await page.goto('/')
+  await addModules(page)
   await page.getByRole('button', { name: 'Mixer', exact: true }).click()
   await expect(page.getByRole('group', { name: 'Master' })).toBeVisible()
-  const { violations } = await new AxeBuilder({ page }).disableRules(Object.keys(DISABLED_RULES)).analyze()
-  const blocking = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-  expect(blocking.map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodes)`)).toEqual([])
+  expect(await blocking(page)).toEqual([])
+})
+
+test('no serious accessibility violations on the song view', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Save as part' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: /^Back to song/ }).click()
+  await expect(page.getByRole('region', { name: 'Song' })).toBeVisible()
+  expect(await blocking(page)).toEqual([])
 })

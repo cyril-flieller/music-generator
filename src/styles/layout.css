@@ -30,6 +30,11 @@ body {
   overflow-x: auto;
 }
 
+.neck-scroll[tabindex]:focus-visible {
+  outline: 2px solid var(--state-focus);
+  outline-offset: 2px;
+}
+
 .roman {
   font-family: Georgia, serif;
 }

@@ -19,13 +19,22 @@ export function MoreMenu({ children, width = 300 }: Props) {
   const [open, setOpen] = useOverlayState()
   const toggle = () => setOpen((o) => !o)
   const menu = (
-    <Popover opened={open} onChange={setOpen} width={width} position="bottom-end" shadow="md" withArrow trapFocus>
+    <Popover
+      opened={open}
+      onChange={setOpen}
+      width={width}
+      position="bottom-end"
+      shadow="md"
+      withArrow
+      trapFocus
+      withRoles={false}
+    >
       <Popover.Target>
         <span className="more-target">
           <ResponsiveButton label="More" icon={IconSettings} compact active={open} expanded={open} onClick={toggle} />
         </span>
       </Popover.Target>
-      <Popover.Dropdown>
+      <Popover.Dropdown role="dialog" aria-label="More">
         <Stack gap="sm">
           {children}
           {removal && (

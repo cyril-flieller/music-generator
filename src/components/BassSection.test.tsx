@@ -68,6 +68,7 @@ function Section({ playing, changes = 'bar' }: { playing: number | null; changes
 
 const active = () => [...document.querySelectorAll('.bass-card')].map((c) => c.classList.contains('active'))
 const cards = () => [...document.querySelectorAll<HTMLElement>('.bass-card')]
+const nameOf = (i: number) => cards()[i].querySelector<HTMLElement>('.bass-chord-name')!
 const tabBars = () => [...document.querySelectorAll<SVGRectElement>('svg[aria-label="Bass tab"] rect[role="button"]')]
 const tabMarked = () =>
   [
@@ -79,10 +80,10 @@ const tabMarked = () =>
 describe('picking a chord in the bass module', () => {
   it('selects the chord of a card from its name, and clears it with a second click', async () => {
     renderUi(<Section playing={null} />)
-    await userEvent.click(document.querySelector<HTMLElement>('[aria-label="Select G"]')!)
+    await userEvent.click(nameOf(2))
     expect(active()).toEqual([false, false, true, false])
     expect(tabMarked()).toEqual([false, false, true, false])
-    await userEvent.click(document.querySelector<HTMLElement>('[aria-label="Select G"]')!)
+    await userEvent.click(nameOf(2))
     expect(active()).toEqual([false, false, false, false])
   })
 
@@ -94,10 +95,10 @@ describe('picking a chord in the bass module', () => {
 
   it('has the card names on the keyboard', async () => {
     renderUi(<Section playing={null} />)
-    document.querySelector<HTMLElement>('.bass-card [aria-label="Select Am"]')!.focus()
+    nameOf(3).focus()
     await userEvent.keyboard('{Enter}')
     expect(active()).toEqual([false, false, false, true])
-    expect(document.querySelector('.bass-card [aria-label="Select Am"]')!.getAttribute('aria-pressed')).toBe('true')
+    expect(nameOf(3).getAttribute('aria-pressed')).toBe('true')
   })
 
   it('selects the chord of a bar of the bass tab, and its card follows', async () => {

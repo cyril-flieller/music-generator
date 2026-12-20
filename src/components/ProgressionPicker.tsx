@@ -136,7 +136,7 @@ export function ProgressionPicker({ value, label, groups, onChoose }: Props) {
           {label}
         </Text>
       </Button>
-      <Modal
+      <Modal.Root
         opened={open}
         onClose={close}
         fullScreen={phone}
@@ -144,65 +144,67 @@ export function ProgressionPicker({ value, label, groups, onChoose }: Props) {
         size="min(1100px, 94vw)"
         radius="lg"
         padding={0}
-        withCloseButton={false}
         trapFocus
         returnFocus
         transitionProps={{ transition: phone ? 'slide-up' : 'pop', duration: 160 }}
-        aria-label="Choose a progression"
-        classNames={{ content: 'pp-modal' }}
       >
-        <div ref={panel} className="pp" onKeyDown={onKeyDown}>
-          <div className="pp-bar">
-            <TextInput
-              data-autofocus
-              className="pp-search"
-              size="md"
-              radius="md"
-              placeholder="Search name, feel or numeral"
-              aria-label="Search progressions"
-              leftSection={<IconSearch size={16} />}
-              rightSection={
-                query ? <CloseButton size="sm" aria-label="Clear search" onClick={() => setQuery('')} /> : null
-              }
-              value={query}
-              onChange={(e) => setQuery(e.currentTarget.value)}
-            />
-            <Button variant="default" onClick={close}>
-              Close
-            </Button>
-          </div>
-          <div className="pp-body" role="listbox" aria-label="Progression">
-            {total === 0 && (
-              <Text c="dimmed" ta="center" py="xl">
-                No progression matches "{query}"
-              </Text>
-            )}
-            {visible.map((g, gi) => (
-              <section key={g.label ?? `top${gi}`} className="pp-group">
-                {g.label && (
-                  <h4 className="pp-group-title">
-                    {g.label}
-                    <span>{g.items.length}</span>
-                  </h4>
+        <Modal.Overlay />
+        <Modal.Content aria-label="Choose a progression" className="pp-modal">
+          <Modal.Body>
+            <div ref={panel} className="pp" onKeyDown={onKeyDown}>
+              <div className="pp-bar">
+                <TextInput
+                  data-autofocus
+                  className="pp-search"
+                  size="md"
+                  radius="md"
+                  placeholder="Search name, feel or numeral"
+                  aria-label="Search progressions"
+                  leftSection={<IconSearch size={16} />}
+                  rightSection={
+                    query ? <CloseButton size="sm" aria-label="Clear search" onClick={() => setQuery('')} /> : null
+                  }
+                  value={query}
+                  onChange={(e) => setQuery(e.currentTarget.value)}
+                />
+                <Button variant="default" onClick={close}>
+                  Close
+                </Button>
+              </div>
+              <div className="pp-body" role="listbox" aria-label="Progression">
+                {total === 0 && (
+                  <Text c="dimmed" ta="center" py="xl">
+                    No progression matches "{query}"
+                  </Text>
                 )}
-                <div className="pp-grid">
-                  {g.items.map((item) => (
-                    <Card
-                      key={item.value}
-                      item={item}
-                      active={item.value === value}
-                      onChoose={() => {
-                        onChoose(item.value)
-                        close()
-                      }}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        </div>
-      </Modal>
+                {visible.map((g, gi) => (
+                  <section key={g.label ?? `top${gi}`} className="pp-group">
+                    {g.label && (
+                      <h4 className="pp-group-title">
+                        {g.label}
+                        <span>{g.items.length}</span>
+                      </h4>
+                    )}
+                    <div className="pp-grid">
+                      {g.items.map((item) => (
+                        <Card
+                          key={item.value}
+                          item={item}
+                          active={item.value === value}
+                          onChoose={() => {
+                            onChoose(item.value)
+                            close()
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            </div>
+          </Modal.Body>
+        </Modal.Content>
+      </Modal.Root>
     </>
   )
 }

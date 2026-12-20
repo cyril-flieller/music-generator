@@ -82,6 +82,7 @@
    the bottom for how far it is through its repeats. */
 .part-card.playing {
   --tool-edge: var(--tool-action-edge);
+  --mantine-color-dimmed: var(--text-muted);
   border-color: transparent;
   background: var(--state-playing-wash);
 }
@@ -234,6 +235,11 @@
   list-style: none;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+.part-roman:focus-visible {
+  outline: 2px solid var(--state-focus);
+  outline-offset: 2px;
 }
 
 .part-meta {

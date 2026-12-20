@@ -197,6 +197,29 @@ describe.each(SCHEMES)('%s scheme', (scheme: Scheme) => {
       for (const tone of SLOTS) expect(contrast(body, washOf(tone)), `${tone} wash`).toBeGreaterThanOrEqual(4.5)
     })
 
+    it('keeps the dimmed text at 4.5:1 on every surface it sits on, and the Mantine dimmed color follows it', () => {
+      const dimmed = hex('--text-dimmed')
+      expect(block(tonesCss, ':root[data-mantine-color-scheme]')).toMatch(
+        /--mantine-color-dimmed:\s*var\(--text-dimmed\)/,
+      )
+      const names = [
+        '--page',
+        '--surface',
+        '--surface-raised',
+        '--surface-subtle',
+        '--surface-sunken',
+        '--surface-chord',
+        '--state-playing-tint',
+      ]
+      for (const name of names) {
+        expect(contrast(dimmed, color(resolve(`var(${name})`, scope))), name).toBeGreaterThanOrEqual(4.5)
+      }
+      expect(block(songCss, '.part-card.playing')).toMatch(/--mantine-color-dimmed:\s*var\(--text-muted\)/)
+      expect(contrast(hex('--text-muted'), color(resolve('var(--state-playing-wash)', scope)))).toBeGreaterThanOrEqual(
+        4.5,
+      )
+    })
+
     describe('the outline of a piano key', () => {
       const border = hex('--key-border')
 

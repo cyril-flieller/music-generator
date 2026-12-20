@@ -302,7 +302,7 @@ export function TrackModule({ track, onChange }: Props) {
             <span className="track-control-label">Transpose</span>
             <Button.Group>
               {[
-                [-12, '−oct', 'Down an octave'],
+                [-12, '−oct', '−oct: down an octave'],
                 [-1, '−', 'Down a semitone'],
               ].map(([d, label, hint]) => (
                 <Button
@@ -329,7 +329,7 @@ export function TrackModule({ track, onChange }: Props) {
               </Button>
               {[
                 [1, '+', 'Up a semitone'],
-                [12, '+oct', 'Up an octave'],
+                [12, '+oct', '+oct: up an octave'],
               ].map(([d, label, hint]) => (
                 <Button
                   key={label}

@@ -21,7 +21,7 @@ export function ImprovBoards({ improv, view, active, sounding }: Props) {
   return (
     <>
       {view !== 'piano' && (
-        <div className="neck-scroll">
+        <div className="neck-scroll" role="region" aria-label="Fretboard" tabIndex={0}>
           <Fretboard
             strings={6}
             frets={[0, NECK_FRETS]}

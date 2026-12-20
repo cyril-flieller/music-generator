@@ -151,7 +151,7 @@ export function PartCard(props: PartCardProps) {
           )}
         </div>
 
-        <ol className="part-roman" aria-label="Chords">
+        <ol className="part-roman" aria-label="Chords" tabIndex={0}>
           {part.chords.map((c, i) => (
             <ChordChip key={i} as="li" chord={c} degree />
           ))}

@@ -1,4 +1,15 @@
-import { Button, Card, Group, SimpleGrid, Stack, Switch, Text, Tooltip, UnstyledButton } from '@mantine/core'
+import {
+  Button,
+  Card,
+  Group,
+  SimpleGrid,
+  Stack,
+  Switch,
+  Text,
+  Tooltip,
+  UnstyledButton,
+  VisuallyHidden,
+} from '@mantine/core'
 import { IconInfoCircle, IconRefresh } from '@tabler/icons-react'
 import { BASS_SOUNDS } from '../audio'
 import type { HeardNote } from '../hooks/usePlayback'
@@ -96,12 +107,8 @@ function BassCard({ chord, scale, notes, strings, view, active, selected, onSele
       onClick={onSelect}
     >
       <Stack gap="xs">
-        <UnstyledButton
-          aria-label={`Select ${chord.symbol}`}
-          aria-pressed={selected}
-          className="bass-chord-name"
-          style={{ alignSelf: 'flex-start' }}
-        >
+        <UnstyledButton aria-pressed={selected} className="bass-chord-name" style={{ alignSelf: 'flex-start' }}>
+          <VisuallyHidden>Select </VisuallyHidden>
           <Group gap="xs" align="baseline">
             <Text fw={700} fz={20}>
               {chord.symbol}

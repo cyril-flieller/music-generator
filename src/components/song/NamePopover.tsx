@@ -26,11 +26,20 @@ export function NamePopover({ label, action, defaultName, onSave, children }: Pr
     setOpen((o) => !o)
   }
   return (
-    <Popover opened={open} onChange={setOpen} position="bottom-start" shadow="md" withArrow trapFocus width={280}>
+    <Popover
+      opened={open}
+      onChange={setOpen}
+      position="bottom-start"
+      shadow="md"
+      withArrow
+      trapFocus
+      withRoles={false}
+      width={280}
+    >
       <Popover.Target>
         <span className="name-popover-target">{children({ open, toggle })}</span>
       </Popover.Target>
-      <Popover.Dropdown>
+      <Popover.Dropdown role="dialog" aria-label={label}>
         <form
           onSubmit={(e) => {
             e.preventDefault()

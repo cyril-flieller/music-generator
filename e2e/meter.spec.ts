@@ -31,6 +31,13 @@ async function chordRhythms(page: Page) {
   return names
 }
 
+async function drumPatterns(page: Page) {
+  await page.getByRole('combobox', { name: 'Drum pattern', exact: true }).click()
+  const names = await page.getByRole('option').allTextContents()
+  await page.keyboard.press('Escape')
+  return names
+}
+
 test('the time signature sets the drum grid and the chord rhythms on offer', async ({ page }) => {
   await page.goto('/')
   await addModule(page, 'Drums')
@@ -48,6 +55,7 @@ test('the time signature sets the drum grid and the chord rhythms on offer', asy
   expect(waltz).toContain('Waltz')
   expect(waltz).not.toContain('6/8 pulse')
   expect(waltz).not.toContain('Quarter stabs')
+  expect(await drumPatterns(page)).toEqual(expect.arrayContaining(['Waltz', 'Jazz waltz', 'Country waltz', 'Mazurka']))
 
   await setTime(page, '6/8')
   await expect(cells).toHaveCount(12)
@@ -56,6 +64,9 @@ test('the time signature sets the drum grid and the chord rhythms on offer', asy
   const compound = await chordRhythms(page)
   expect(compound).toEqual(expect.arrayContaining(['6/8 arpeggio', '6/8 pulse', '6/8 strum']))
   expect(compound).not.toContain('Waltz')
+  const grooves = await drumPatterns(page)
+  expect(grooves).toEqual(expect.arrayContaining(['6/8', '6/8 rock', 'Bembe bell', 'Celtic jig']))
+  expect(grooves).not.toContain('Jazz waltz')
 
   // The pattern is the one of the feel of the progression, whatever its steps: four beats, three gaps.
   await setTime(page, '4/4')

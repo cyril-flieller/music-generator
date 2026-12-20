@@ -1,6 +1,8 @@
 import { defineConfig } from '@playwright/test'
 
 const PORT = 4173
+// GitHub Pages serves the app under the repo name, a second preview reproduces that path.
+const SUBPATH_PORT = 4174
 const preview = `npx vite preview --port ${PORT} --strictPort`
 
 export default defineConfig({
@@ -8,13 +10,21 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
-  webServer: {
-    // CI serves the dist the workflow already built.
-    command: process.env.CI ? preview : `npm run build && ${preview}`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      // CI serves the dist the workflow already built.
+      command: process.env.CI ? preview : `npm run build && ${preview}`,
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+    {
+      command: `npx vite preview --port ${SUBPATH_PORT} --strictPort --bypass-lock --base /music-generator/`,
+      url: `http://localhost:${SUBPATH_PORT}/music-generator/`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+  ],
   use: {
     baseURL: `http://localhost:${PORT}`,
     screenshot: 'only-on-failure',

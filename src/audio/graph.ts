@@ -1,4 +1,5 @@
 import { isTrackBus, type Bus, type FixedBus, type FxSlot, type FxType, type ReverbSpace, type TrackBus } from './fx'
+import { loadDrone } from './drone/load'
 import { SMOOTH, createFx, impulse, setParam, type FxNode } from './fxNodes'
 import { channelOf, getMix, isAudible, subscribeMix, subscribeSolo } from './mixStore'
 
@@ -306,12 +307,14 @@ function ensureGraph(): Graph {
 export async function resumeAudio(): Promise<boolean> {
   const { ctx } = ensureGraph()
   const running = () => ctx.state === 'running'
-  if (running()) return true
-  try {
-    await ctx.resume()
-  } catch {
-    return false
+  if (!running()) {
+    try {
+      await ctx.resume()
+    } catch {
+      return false
+    }
   }
+  if (running()) void loadDrone(ctx)
   return running()
 }
 

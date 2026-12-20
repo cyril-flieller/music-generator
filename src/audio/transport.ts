@@ -12,6 +12,7 @@ import {
 import { STEPS_PER_BEAT, type MelodyNote, type NextNote } from '../theory/melody'
 import { BEATS_PER_BAR, EPS, LEGATO_IMPROV, LEGATO_WRITTEN } from '../theory/time'
 import { isOnBeat, isStrongOnset, timelineOf, type ChordTimeline } from '../theory/timeline'
+import type { SceneDrone } from '../theory/droneTypes'
 import type { Bus } from './fx'
 
 export const TICK_MS = 25
@@ -53,6 +54,19 @@ export interface MelodyTrack {
   transpose: number
 }
 
+// The drone patch of a scene and the notes of its four voices on every chord, voice 1 first.
+export interface DroneInputs {
+  patch: SceneDrone
+  voicings: number[][]
+}
+
+// What the transport tells the drone, at the time given by the delay. Fades and glides are in seconds.
+export type DroneEvent =
+  | { type: 'patch'; patch: SceneDrone; fade: number }
+  | { type: 'notes'; voices: number[]; glide: number }
+  | { type: 'clock'; bars: number; bpm: number }
+  | { type: 'release'; fade: number }
+
 export interface PlaybackInputs {
   chordRhythm: string
   chordRhythms?: string[]
@@ -73,6 +87,7 @@ export interface PlaybackInputs {
   onEnd?: () => void
   onMainEnd?: () => void
   melodies?: MelodyTrack[]
+  drone?: DroneInputs | null
   improvLayer?: { current: ImprovLayer | null }
   onImprovNote?: (note: ImprovNote | null) => void
   onBassNote?: (note: HeardNote) => void
@@ -100,6 +115,8 @@ export interface AudioSink {
   playBass(midi: number, duration: number, delay: number, sound: string, velocity: number): void
   playMelody(midi: number, duration: number, delay: number, sound: string, velocity: number, bus?: Bus): void
   playDrum(voice: DrumVoice, kit: string, delay: number, velocity: number): void
+  // Never dropped when late: a drone holds its state, so the latest one is applied at once.
+  drone(event: DroneEvent, delay: number): void
   stopAll(buses?: Bus[]): void
   trackBus(id: number): Bus
 }
@@ -330,6 +347,9 @@ interface Run {
   mainEnd: number
   finished: boolean
   heads: Head[]
+  // The drone patch sounding, and the bars played since the start of the run, which clock the drone paths.
+  drone: SceneDrone | null
+  droneBars: number
   improv: ImprovCursor
   seg: SongCursor
 }
@@ -366,6 +386,31 @@ export function createTransport({
       Math.max(0, delay) * 1000,
     )
     pending.add(id)
+  }
+
+  const barSeconds = (inputs: PlaybackInputs) => (60 / inputs.bpm) * BEATS_PER_BAR
+
+  const droneRelease = (r: Run, delay: number) => {
+    if (!r.drone) return
+    sink.drone({ type: 'release', fade: r.drone.notes.fadeOut * barSeconds(r.current) }, Math.max(0, delay))
+    r.drone = null
+  }
+
+  // A new patch starts with its fade in, or takes over from the one sounding with the glide time.
+  const dronePatch = (r: Run, patch: SceneDrone, delay: number) => {
+    const bars = r.drone ? Math.max(patch.notes.glide, 0.25) : patch.notes.fadeIn
+    sink.drone({ type: 'patch', patch, fade: bars * barSeconds(r.current) }, Math.max(0, delay))
+    r.drone = patch
+  }
+
+  // At the start of every chord: the notes of the chord, the clock, and a patch or a release when the drone changes.
+  const droneChord = (r: Run, i: number, delay: number) => {
+    const d = r.current.mainOn !== false && !r.mainDone ? r.current.drone : null
+    if (!d) return droneRelease(r, delay)
+    if (d.patch !== r.drone) dronePatch(r, d.patch, delay)
+    const at = Math.max(0, delay)
+    sink.drone({ type: 'clock', bars: r.droneBars, bpm: r.current.bpm }, at)
+    sink.drone({ type: 'notes', voices: d.voicings[i] ?? [], glide: d.patch.notes.glide * barSeconds(r.current) }, at)
   }
 
   // Bumped each time the improv layer switches on or off, so callbacks queued for an older run can tell they are stale.
@@ -408,7 +453,10 @@ export function createTransport({
       } else next = at + 1
     }
     if (next >= fresh.length) {
-      if (!live.current.loop || fresh.length === 0) return false
+      if (!live.current.loop || fresh.length === 0) {
+        droneRelease(r, time - now)
+        return false
+      }
       next = 0
       nextRep = 0
     }
@@ -443,11 +491,13 @@ export function createTransport({
     } else {
       const { loop, improvOn } = r.current
       if (!loop && !improvOn) {
+        droneRelease(r, r.chordTime - now)
         r.endTime = r.chordTime
         later(r.chordTime - now, () => onPlaying(null))
         return false
       }
       if (!loop && !r.mainDone) {
+        droneRelease(r, r.chordTime - now)
         r.mainDone = true
         r.mainEnd = r.chordTime
         later(r.chordTime - now, () => live.current.onMainEnd?.())
@@ -490,6 +540,8 @@ export function createTransport({
         })
         scheduleMelodies(player, current, r.chordTime - now, beat, starts[i], nominal, total)
       }
+      droneChord(r, i, r.chordTime - now)
+      r.droneBars += nominal / BEATS_PER_BAR
       r.heads.push({
         time: r.chordTime,
         offset: starts[i],
@@ -596,6 +648,13 @@ export function createTransport({
     if (!r.song) {
       r.current = live.current
       r.lay = layoutOf(r.current)
+      // An edit while the scene plays reaches the drone now, a new or removed drone waits for the next chord.
+      const d = r.current.mainOn !== false && !r.mainDone ? r.current.drone : null
+      if (r.drone && !d) droneRelease(r, 0)
+      else if (r.drone && d && d.patch !== r.drone) {
+        sink.drone({ type: 'patch', patch: d.patch, fade: 0.1 }, 0)
+        r.drone = d.patch
+      }
     }
     const generation = r.song ? 0 : improvRun()
     chordPass(r, now)
@@ -636,6 +695,8 @@ export function createTransport({
       mainEnd: Infinity,
       finished: false,
       heads: [],
+      drone: null,
+      droneBars: lay.starts[from] / BEATS_PER_BAR,
       improv: { bar: bars, index: 0, step: 0, entry: -1, prev: null, dir: 1 },
       seg: { active: null, rep: 0, index: 0, starts: [] },
     }

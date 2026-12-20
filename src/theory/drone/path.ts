@@ -44,28 +44,30 @@ export const centroid = (points: Point[]): Point => [
 ]
 
 // Where the sounding point is after `bars` bars. Every path loops over path.bars and is centred on the puck.
-export function puckAt(path: DronePathState, puck: Point, bars: number): Point {
+// Writes into `out`, so the audio thread can call it without allocating.
+export function puckAt(path: DronePathState, puck: Point, bars: number, out: Point = [0, 0]): Point {
   const [x, y] = puck
   const r = (path.size / 100) * 0.42
   const p = bars / path.bars
-  switch (path.mode) {
-    case 'orbit': {
-      const a = p * Math.PI * 2
-      return [clamp01(x + Math.cos(a) * r * 0.8), clamp01(y + Math.sin(a) * r)]
-    }
-    case 'wander': {
-      const cells = 6
-      const at = (p - Math.floor(p)) * cells
-      return [clamp01(x + noise(at, 21, cells) * r * 1.3), clamp01(y + noise(at, 22, cells) * r * 1.5)]
-    }
-    case 'draw': {
-      if (!path.drawn || path.drawn.length < 2) return puck
-      const [cx, cy] = centroid(path.drawn)
-      const [px, py] = along(path.drawn, p - Math.floor(p))
-      const k = path.size / DRAW_SCALE
-      return [clamp01(x + (px - cx) * k), clamp01(y + (py - cy) * k)]
-    }
-    default:
-      return puck
+  let px = x
+  let py = y
+  if (path.mode === 'orbit') {
+    const a = p * Math.PI * 2
+    px = x + Math.cos(a) * r * 0.8
+    py = y + Math.sin(a) * r
+  } else if (path.mode === 'wander') {
+    const cells = 6
+    const at = (p - Math.floor(p)) * cells
+    px = x + noise(at, 21, cells) * r * 1.3
+    py = y + noise(at, 22, cells) * r * 1.5
+  } else if (path.mode === 'draw' && path.drawn && path.drawn.length >= 2) {
+    const [cx, cy] = centroid(path.drawn)
+    const [ax, ay] = along(path.drawn, p - Math.floor(p))
+    const k = path.size / DRAW_SCALE
+    px = x + (ax - cx) * k
+    py = y + (ay - cy) * k
   }
+  out[0] = clamp01(px)
+  out[1] = clamp01(py)
+  return out
 }

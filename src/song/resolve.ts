@@ -1,5 +1,6 @@
 import type { PlaybackInputs } from '../audio/transport'
 import { RHYTHM_PHRASES } from '../theory/comping'
+import { droneVoicing } from '../theory/drone/voicing'
 import { deriveScene, type DerivedScene } from './derive'
 import { defaultBass, defaultDrums } from './scene'
 import type { Scene, Song } from './types'
@@ -34,5 +35,9 @@ export function resolveScene(
     drumKit: (scene.drums ?? defaultDrums()).kit,
     withDrums: scene.drums !== null,
     melodies: scene.tracks,
+    drone: scene.drone && {
+      patch: scene.drone,
+      voicings: droneVoicing(scene.drone.notes.follow, derived.scale, chords, scene.drone.notes.octave),
+    },
   }
 }

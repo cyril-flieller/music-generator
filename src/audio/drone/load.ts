@@ -21,7 +21,10 @@ export function loadDrone(ctx: BaseAudioContext): Promise<boolean> {
     load = Promise.resolve()
       .then(() => ctx.audioWorklet.addModule(droneUrl()))
       .then(() => {
-        createDroneNode(ctx).disconnect()
+        // A probe node proves the processor registered, then lets its processor end.
+        const probe = createDroneNode(ctx)
+        probe.port.postMessage({ type: 'dispose' })
+        probe.disconnect()
         return true
       })
       .catch(() => false)

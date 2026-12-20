@@ -1,5 +1,17 @@
 import { useEffect, useState } from 'react'
-import { LATENCY, audioTime, playBass, playChord, playDrum, playMelody, stopAll, trackBus } from '../audio'
+import {
+  LATENCY,
+  audioTime,
+  playBass,
+  playChord,
+  playDrum,
+  playMelody,
+  sendDrone,
+  stopAll,
+  stopDrone,
+  trackBus,
+} from '../audio'
+import type { Bus } from '../audio'
 import { createTransport, type AudioSink, type PlaybackInputs, type Segment, type Timers } from '../audio/transport'
 import { useLatest } from './useLatest'
 
@@ -13,7 +25,19 @@ export type {
   SongPosition,
 } from '../audio/transport'
 
-const sink: AudioSink = { latency: LATENCY, playChord, playBass, playMelody, playDrum, stopAll, trackBus }
+const sink: AudioSink = {
+  latency: LATENCY,
+  playChord,
+  playBass,
+  playMelody,
+  playDrum,
+  drone: sendDrone,
+  stopAll: (buses?: Bus[]) => {
+    stopAll(buses)
+    if (!buses || buses.includes('drone')) stopDrone()
+  },
+  trackBus,
+}
 
 const timers: Timers = {
   setTimeout: (action, ms) => window.setTimeout(action, ms),

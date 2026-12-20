@@ -6,7 +6,7 @@ import { DRUM_PATTERNS, patternRows } from '../theory/drums'
 import { scaleOf } from './helpers'
 
 export interface Played {
-  name: 'chord' | 'bass' | 'melody' | 'drum'
+  name: 'chord' | 'bass' | 'melody' | 'drum' | 'drone'
   at: number
   args: unknown[]
 }
@@ -26,6 +26,7 @@ export const sink = {
   playBass: vi.fn<AudioSink['playBass']>((...args) => record('bass', 2, args)),
   playMelody: vi.fn<AudioSink['playMelody']>((...args) => record('melody', 2, args)),
   playDrum: vi.fn<AudioSink['playDrum']>((...args) => record('drum', 2, args)),
+  drone: vi.fn<AudioSink['drone']>((...args) => record('drone', 1, args)),
   stopAll: vi.fn<AudioSink['stopAll']>(),
   trackBus: (id: number) => `track-${id}` as const,
 } satisfies AudioSink

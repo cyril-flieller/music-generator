@@ -1,0 +1,152 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defaultDrone } from '../song/scene'
+import { advance, chords, clock, inputs, played, resetPlayback, sink, timers } from '../test/playback'
+import { createTransport, type DroneEvent, type DroneInputs, type PlaybackInputs, type Segment } from './transport'
+
+// 120 bpm: a bar lasts 2 s, the run starts 80 ms in.
+const BAR = 2
+const T0 = 0.08
+const VOICINGS = [
+  [67, 60, 52, 45],
+  [65, 60, 52, 45],
+]
+
+const drone = (patch = defaultDrone()): DroneInputs => ({ patch, voicings: VOICINGS })
+
+const events = () => played.filter((e) => e.name === 'drone').map((e) => ({ at: e.at, ...(e.args[0] as DroneEvent) }))
+const ofType = <T extends DroneEvent['type']>(type: T) =>
+  events().filter((e): e is { at: number } & Extract<DroneEvent, { type: T }> => e.type === type)
+
+function start(overrides: Partial<PlaybackInputs> = {}) {
+  const live = { current: inputs({ bpm: 120, drone: drone(), ...overrides }) }
+  const transport = createTransport({
+    live,
+    now: () => clock.ms / 1000,
+    timers,
+    sink,
+    onPlaying: () => {},
+    onBarStart: () => {},
+  })
+  return { live, transport }
+}
+
+beforeEach(() => {
+  resetPlayback()
+  vi.useFakeTimers()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('drone events', () => {
+  it('starts with the fade in and sends the notes and the clock at every chord', () => {
+    const { transport } = start()
+    transport.play()
+    advance(3)
+    const base = defaultDrone()
+    expect(ofType('patch')).toEqual([{ at: T0, type: 'patch', patch: base, fade: base.notes.fadeIn * BAR }])
+    expect(ofType('notes')).toEqual([
+      { at: T0, type: 'notes', voices: VOICINGS[0], glide: base.notes.glide * BAR },
+      { at: T0 + BAR, type: 'notes', voices: VOICINGS[1], glide: base.notes.glide * BAR },
+    ])
+    expect(ofType('clock')).toEqual([
+      { at: T0, type: 'clock', bars: 0, bpm: 120 },
+      { at: T0 + BAR, type: 'clock', bars: 1, bpm: 120 },
+    ])
+  })
+
+  it('keeps the same patch across loops and keeps counting bars', () => {
+    const { transport } = start({ loop: true })
+    transport.play()
+    advance(9)
+    expect(ofType('patch')).toHaveLength(1)
+    expect(ofType('clock').map((e) => e.bars)).toEqual([0, 1, 2, 3, 4])
+    expect(ofType('release')).toEqual([])
+  })
+
+  it('releases with the fade out when a run that does not loop ends', () => {
+    const { transport } = start()
+    transport.play()
+    advance(6)
+    expect(ofType('release')).toEqual([{ at: T0 + 2 * BAR, type: 'release', fade: defaultDrone().notes.fadeOut * BAR }])
+  })
+
+  it('starts on the chord playback starts at, clocked from its place in the progression', () => {
+    const { transport } = start()
+    transport.play({ startAt: 4 })
+    advance(1)
+    expect(ofType('notes')[0].voices).toEqual(VOICINGS[1])
+    expect(ofType('clock')[0].bars).toBe(1)
+  })
+
+  it('sends an edit made while the scene plays right away, with a short crossfade', () => {
+    const { live, transport } = start({ loop: true })
+    transport.play()
+    advance(0.5)
+    const patch = { ...defaultDrone(), puck: [0.9, 0.1] as [number, number] }
+    live.current = { ...live.current, drone: drone(patch) }
+    advance(0.1)
+    expect(ofType('patch').map((e) => [e.patch, e.fade])).toEqual([
+      [defaultDrone(), defaultDrone().notes.fadeIn * BAR],
+      [patch, 0.1],
+    ])
+  })
+
+  it('releases at once when the drone is removed while the scene plays', () => {
+    const { live, transport } = start({ loop: true })
+    transport.play()
+    advance(0.5)
+    live.current = { ...live.current, drone: null }
+    advance(0.1)
+    expect(ofType('release')).toHaveLength(1)
+    expect(ofType('release')[0].at).toBeCloseTo(0.5, 1)
+  })
+
+  it('does not play the drone with the main layers off', () => {
+    const { transport } = start({ mainOn: false, improvOn: true })
+    transport.play()
+    advance(3)
+    expect(events()).toEqual([])
+  })
+
+  describe('in a song', () => {
+    const seg = (partId: string, d: DroneInputs | null): Segment => ({
+      partId,
+      inputs: inputs({ bpm: 120, drone: d, chords }),
+      repeat: 1,
+    })
+
+    it('glides into the next part drone, releases before a part without one, and starts again after', () => {
+      const other = drone({ ...defaultDrone(), filter: 'bandpass' })
+      const parts = [seg('a', drone()), seg('b', other), seg('c', null), seg('d', drone())]
+      const { transport } = start()
+      transport.play({ segments: () => parts })
+      advance(17)
+      const base = defaultDrone()
+      expect(ofType('patch').map((e) => [e.at, e.fade])).toEqual([
+        [T0, base.notes.fadeIn * BAR],
+        [T0 + 2 * BAR, base.notes.glide * BAR],
+        [T0 + 6 * BAR, base.notes.fadeIn * BAR],
+      ])
+      expect(ofType('release').map((e) => e.at)).toEqual([T0 + 4 * BAR, T0 + 8 * BAR])
+    })
+
+    it('does not restart a part that repeats', () => {
+      const d = drone()
+      const { transport } = start()
+      transport.play({ segments: () => [{ ...seg('a', d), repeat: 3 }] })
+      advance(13)
+      expect(ofType('patch')).toHaveLength(1)
+      expect(ofType('release').map((e) => e.at)).toEqual([T0 + 6 * BAR])
+    })
+  })
+
+  it('stops the drone with everything else', () => {
+    const { transport } = start({ loop: true })
+    transport.play()
+    advance(1)
+    transport.stop()
+    expect(sink.stopAll).toHaveBeenCalled()
+  })
+})

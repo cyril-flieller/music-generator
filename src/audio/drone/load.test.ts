@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { loadDrone } from './load'
 
-const node = { disconnect: vi.fn() }
+const node = { disconnect: vi.fn(), port: { postMessage: vi.fn() } }
 
 afterEach(() => {
   vi.unstubAllGlobals()

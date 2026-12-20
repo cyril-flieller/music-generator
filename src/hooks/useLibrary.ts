@@ -37,7 +37,6 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 // The songs kept in this browser: the list, and what happens when one is opened, added, renamed or removed.
 export function useLibrary({ library, revision, ready, visible, stop }: Options) {
   const [entries, setEntries] = useState<LibrarySummary[]>([])
-  const [activeId, setActiveId] = useState<string | null>(null)
   const [persistent, setPersistent] = useState(true)
   const [usage, setUsage] = useState<Usage | null>(null)
   const [busy, setBusy] = useState(false)
@@ -51,7 +50,6 @@ export function useLibrary({ library, revision, ready, visible, stop }: Options)
         const [list, used] = await Promise.all([library.list(), estimateUsage()])
         if (!current) return
         setEntries(list)
-        setActiveId(library.activeId())
         setPersistent(library.persistent())
         setUsage(used)
       } catch (e) {
@@ -125,6 +123,10 @@ export function useLibrary({ library, revision, ready, visible, stop }: Options)
       })
     }
   }, [run, library])
+
+  // Read at render, not kept: the editor shows the open song as soon as it changes, and the list is read a little later.
+  // An id kept from that read would pair the name of the new song with the row of the old one.
+  const activeId = library.activeId()
 
   return {
     entries,

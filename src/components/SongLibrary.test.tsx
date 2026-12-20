@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { screen, within } from '@testing-library/react'
+import { MantineProvider } from '@mantine/core'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { DEMOS } from '../demos'
-import type { Library } from '../hooks/useLibrary'
+import { useLibrary, type Library } from '../hooks/useLibrary'
+import type { Persistence } from '../song/persistence'
 import { renderUi } from '../test/dom'
 import { SongLibrary } from './SongLibrary'
 
@@ -129,5 +131,37 @@ describe('SongLibrary', () => {
     expect(screen.getByRole('alert').textContent).toContain('The browser storage is full.')
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(library.dismissMessage).toHaveBeenCalledOnce()
+  })
+})
+
+// The list is read after a change, the editor name is not: for a moment they describe different songs.
+describe('SongLibrary while the open song changes', () => {
+  const Harness = ({ library, activeName }: { library: Persistence['library']; activeName: string }) => {
+    const view = useLibrary({ library, revision: 0, ready: true, visible: true, stop: vi.fn() })
+    return <SongLibrary library={view} activeName={activeName} onExportSong={() => {}} />
+  }
+
+  it('never shows the name of the new open song on the row of the song that was just removed', async () => {
+    const library = {
+      list: vi.fn().mockResolvedValue([
+        { id: 'a', name: 'First', updatedAt: 2 },
+        { id: 'b', name: 'Second', updatedAt: 1 },
+      ]),
+      activeId: vi.fn().mockReturnValue('b'),
+      persistent: vi.fn().mockReturnValue(true),
+    } as unknown as Persistence['library']
+    const ui = (activeName: string) => (
+      <MantineProvider env="test">
+        <Harness library={library} activeName={activeName} />
+      </MantineProvider>
+    )
+    const { rerender } = render(ui('Second'))
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2))
+
+    // The open song is removed: the library points at the other one and the editor shows it, the list is not read yet.
+    vi.mocked(library.activeId).mockReturnValue('a')
+    rerender(ui('First'))
+    const names = screen.getAllByRole('listitem').map((row) => row.querySelector('.inline-name-text')?.textContent)
+    expect(names).toEqual(['First', 'Second'])
   })
 })

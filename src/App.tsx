@@ -230,7 +230,15 @@ export default function App() {
           page={page}
           compact={compact}
           panel={panel}
-          tonality={{ root, onRoot: prog.setRoot, mode, onMode: prog.setMode, onNewKey: prog.newKey }}
+          tonality={{
+            meter,
+            onMeter: (next) => dispatch({ type: 'scene/meter', meter: next }),
+            root,
+            onRoot: prog.setRoot,
+            mode,
+            onMode: prog.setMode,
+            onNewKey: prog.newKey,
+          }}
           display={{
             view,
             onView: setView,

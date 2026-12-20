@@ -28,6 +28,7 @@ import { NOTE_COLORS, REFERENCE_LABEL } from '../display/tones'
 import { usePrefs } from '../hooks/usePrefs'
 import { KEY_ROOTS, displayKey } from '../theory/notes'
 import { FAMILIES, getMode, modeId } from '../theory/scales'
+import { METER_IDS, type Meter } from '../theory/time'
 import type { View } from './sceneContext'
 import { usePanelSlot, type Panel } from './panelSlot'
 import { OptionSelect } from './OptionSelect'
@@ -43,6 +44,8 @@ interface DisplayProps {
 }
 
 interface TonalityProps {
+  meter: Meter
+  onMeter: (meter: Meter) => void
   root: string
   onRoot: (root: string) => void
   mode: string
@@ -117,6 +120,13 @@ function Settings({
               data={family.modes.map((name, i) => ({ value: modeId(family.id, i), label: name }))}
               value={tonality.mode}
               onChange={tonality.onMode}
+            />
+            <OptionSelect
+              label="Time"
+              w={90}
+              data={METER_IDS.map((m) => ({ value: m, label: m }))}
+              value={tonality.meter}
+              onChange={(v) => tonality.onMeter(v as Meter)}
             />
             <Tooltip label="Pick a random key. Nothing else changes" openDelay={300}>
               <Button variant="light" leftSection={<IconArrowsShuffle size={18} />} onClick={tonality.onNewKey}>

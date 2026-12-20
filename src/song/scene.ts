@@ -20,7 +20,7 @@ import {
 
 export const uuid: IdFn = () => crypto.randomUUID()
 
-const DEFAULT_FEEL: Feel = FEELS[feelOf(presetByName(INITIAL_PRESET))]
+export const DEFAULT_FEEL: Feel = FEELS[feelOf(presetByName(INITIAL_PRESET))]
 
 export const defaultBass = (feel: Feel = DEFAULT_FEEL, meter?: Meter): SceneBass => ({
   style: feel.bassStyle,

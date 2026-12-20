@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { PickerGroup, PickerItem } from '../components/ProgressionPicker'
-import { buildChord, type ChordType } from '../theory/chords'
+import { buildChord, type ChordType, type Quality } from '../theory/chords'
 import { FEELS, PRESETS, feelOf, pickerPresets, presetChords, type Preset } from '../theory/presets'
 import { RANDOM, categoryOf, type Progression } from '../theory/progression'
 import { getMode } from '../theory/scales'
@@ -61,6 +61,8 @@ export function useProgression({ state, draft, derived, dispatch }: SongEditor, 
     choose: (next: string) => dispatch({ type: 'progression/choose', source: next, ...seeded() }),
     toggleLock: (index: number) => dispatch({ type: 'progression/toggleLock', index }),
     setType: (index: number, chordType: ChordType) => dispatch({ type: 'progression/setType', index, chordType }),
+    setQuality: (index: number, quality: Quality | null) =>
+      dispatch({ type: 'progression/setQuality', index, quality }),
     setDegree: (index: number, degree: number) => dispatch({ type: 'progression/setDegree', index, degree }),
     reroll: (index: number) => dispatch({ type: 'progression/reroll', index, seed: randomSeed() }),
     vary: () => dispatch({ type: 'progression/vary', seed: randomSeed() }),

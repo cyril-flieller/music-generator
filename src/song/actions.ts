@@ -1,10 +1,11 @@
 import type { Mix } from '../audio/fx'
 import type { MelodyTrack } from '../audio/transport'
 import type { BassOptions, BassStyle } from '../theory/bassTypes'
-import type { ChordType } from '../theory/chords'
+import type { ChordType, Quality } from '../theory/chords'
 import type { DrumVoice } from '../theory/drums'
 import type { DroneParam } from '../theory/droneTypes'
 import type { MelodyNote } from '../theory/melody'
+import type { Meter } from '../theory/time'
 import { uuid } from './scene'
 import type { ModuleId, PartId, Scene, SceneDrone, SceneMelody, Song } from './types'
 
@@ -31,6 +32,7 @@ export type ProgressionAction =
   | { type: 'progression/swap'; from: number; to: number }
   | { type: 'progression/setType'; index: number; chordType: ChordType }
   | { type: 'progression/setDegree'; index: number; degree: number }
+  | { type: 'progression/setQuality'; index: number; quality: Quality | null }
 
 export type ChordsAction =
   | { type: 'chords/sound'; sound: string }
@@ -66,6 +68,9 @@ export type DroneAction =
   | { type: 'drone/offset'; param: DroneParam; offset: number }
   | { type: 'drone/preset'; name: string }
   | { type: 'drone/vary'; seed: number }
+
+// The scene moves to another meter. What does not fit it falls back to the rhythms of the meter.
+export type MeterAction = { type: 'scene/meter'; meter: Meter }
 
 export type ModuleAction = { type: 'module/add'; module: ModuleId } | { type: 'module/remove'; module: ModuleId }
 
@@ -109,6 +114,7 @@ export type PartAction =
 export type Action =
   | ProgressionAction
   | ChordsAction
+  | MeterAction
   | BassAction
   | DrumsAction
   | MelodyAction

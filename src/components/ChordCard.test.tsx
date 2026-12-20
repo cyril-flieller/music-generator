@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { scaleOf } from '../test/helpers'
 import { renderUi } from '../test/dom'
-import { buildChord, type ChordType } from '../theory/chords'
+import { buildChord, type ChordType, type Quality } from '../theory/chords'
 import { ChordCard } from './ChordCard'
 
 const scale = scaleOf('C', 'major-0')
@@ -14,6 +14,7 @@ function card({
   locked = false,
   onSetDegree = noop,
   onSetType = noop,
+  onSetQuality = noop,
   selected = false,
   onSelect = noop,
   onPlay = noop,
@@ -22,6 +23,7 @@ function card({
   locked?: boolean
   onSetDegree?: (d: number) => void
   onSetType?: (t: ChordType) => void
+  onSetQuality?: (q: Quality | null) => void
   selected?: boolean
   onSelect?: () => void
   onPlay?: () => void
@@ -52,6 +54,7 @@ function card({
       onToggleLock={onToggleLock}
       onReroll={noop}
       onSetType={onSetType}
+      onSetQuality={onSetQuality}
       onSetDegree={onSetDegree}
       rhythm={null}
       onRhythm={noop}
@@ -166,5 +169,37 @@ describe('ChordCard outside the mode', () => {
     await userEvent.click(getByRole('button', { name: 'Chord options' }))
     const [, types] = container.querySelectorAll('.opt-picks')
     expect([...types.children].map((b) => b.getAttribute('aria-label'))).toEqual(['D'])
+  })
+})
+
+describe('ChordCard quality', () => {
+  const open = async (opts: Parameters<typeof card>[0] = {}) => {
+    const view = card(opts)
+    await userEvent.click(view.getByRole('button', { name: 'Chord options' }))
+    return view
+  }
+
+  it('offers the key, major and minor, with the key one pressed for a diatonic chord', async () => {
+    const { getByRole } = await open()
+    const group = getByRole('group', { name: 'Chord quality' })
+    expect([...group.querySelectorAll('button')].map((b) => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([
+      ['From the key', 'true'],
+      ['Major', 'false'],
+      ['Minor', 'false'],
+    ])
+  })
+
+  it('presses the quality of a chord outside the mode', async () => {
+    const { getByRole } = await open({ outside: true })
+    expect(getByRole('button', { name: 'Major' }).getAttribute('aria-pressed')).toBe('true')
+    expect(getByRole('button', { name: 'From the key' }).getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('reports the quality picked, and null for the key', async () => {
+    const onSetQuality = vi.fn()
+    const { getByRole } = await open({ outside: true, onSetQuality })
+    await userEvent.click(getByRole('button', { name: 'Minor' }))
+    await userEvent.click(getByRole('button', { name: 'From the key' }))
+    expect(onSetQuality.mock.calls).toEqual([['minor'], [null]])
   })
 })

@@ -312,6 +312,12 @@ describe.each(SCHEMES)('%s scheme', (scheme: Scheme) => {
         expect(rule).toMatch(/color:\s*var\(--on-ink\)/)
       })
 
+      it('is the same for the quality of the chord', () => {
+        const quality = block(appCss, '.opt-choice[data-active],\n.opt-choice[data-active]:hover')
+        expect(quality).toMatch(/background:\s*var\(--tone-ink\)/)
+        expect(quality).toMatch(/color:\s*var\(--on-ink\)/)
+      })
+
       it.each(SLOTS)('reads its text at 4.5:1 and stands out from the idle grey button in %s', (tone) => {
         const { ink } = solid(tone)
         expect(contrast(hex('--on-ink'), ink)).toBeGreaterThanOrEqual(4.5)

@@ -1,7 +1,7 @@
 import { Button, Text } from '@mantine/core'
 import { IconArrowsShuffle, IconLock, IconLockOpen, IconMetronome } from '@tabler/icons-react'
 import type { ReactNode, Ref } from 'react'
-import { buildChord, validTypes, type Chord, type ChordType } from '../theory/chords'
+import { buildChord, validTypes, type Chord, type ChordType, type Quality } from '../theory/chords'
 import { noteName } from '../theory/notes'
 import { CHORD_RHYTHMS } from '../theory/comping'
 import type { SpelledNote } from '../theory/notes'
@@ -15,6 +15,13 @@ const SAME = '__same'
 
 // A type button shows what the type adds to the root, which the card already names. A bare triad says its quality.
 const QUALITY: Record<string, string> = { '': 'maj', '°': 'dim', '+': 'aug' }
+// A triad that is not the one of the key is chosen here, by its third.
+const QUALITY_CHOICES: [Quality | null, string][] = [
+  [null, 'From the key'],
+  ['major', 'Major'],
+  ['minor', 'Minor'],
+]
+
 const suffixOf = (chord: Chord) => {
   const root = noteName(chord.root)
   const rest = chord.symbol.startsWith(root) ? chord.symbol.slice(root.length) : chord.symbol
@@ -32,6 +39,7 @@ interface Props {
   onToggleLock: () => void
   onReroll: () => void
   onSetType: (type: ChordType) => void
+  onSetQuality: (quality: Quality | null) => void
   onSetDegree: (degree: number) => void
   onRhythm: (rhythm: string | null) => void
   onSelectOpen: (open: boolean) => void
@@ -111,6 +119,24 @@ export function ChordOptions(props: Props) {
                 onClick={() => props.onSetType(t)}
               >
                 {suffixOf(buildChord(scale, chord.degree, t, chord.quality))}
+              </Button>
+            ))}
+          </div>
+        </Field>
+        <Field label="Quality" wide>
+          <div className="opt-picks quality" role="group" aria-label="Chord quality">
+            {QUALITY_CHOICES.map(([quality, label]) => (
+              <Button
+                key={label}
+                size="compact-xs"
+                variant="light"
+                color="gray"
+                className="opt-btn opt-choice"
+                data-active={(chord.quality ?? null) === quality || undefined}
+                aria-pressed={(chord.quality ?? null) === quality}
+                onClick={() => props.onSetQuality(quality)}
+              >
+                {label}
               </Button>
             ))}
           </div>

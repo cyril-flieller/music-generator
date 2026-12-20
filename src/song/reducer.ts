@@ -1,5 +1,6 @@
 import { DRUM_PATTERNS, nextHit, patternRows } from '../theory/drums'
-import { defaultStyleRhythm } from '../theory/bassRhythms'
+import { RHYTHMS, defaultStyleRhythm, styleRhythmsFor } from '../theory/bassRhythms'
+import { CHANGE_PATTERNS, CHORD_RHYTHMS } from '../theory/comping'
 import { FEELS, diatonic, feelIn, feelOf, plainSlot, presetByName } from '../theory/presets'
 import {
   RANDOM,
@@ -26,7 +27,16 @@ import { defaultTrackName } from './names'
 import { deepEqual } from '../util/deepEqual'
 import { varyDrone } from '../theory/drone/vary'
 import { applyPreset as applyDronePreset } from './dronePresets'
-import { defaultBass, defaultDrone, defaultDrums, defaultMelody, defaultScene, maxTrackId, uuid } from './scene'
+import {
+  DEFAULT_FEEL,
+  defaultBass,
+  defaultDrone,
+  defaultDrums,
+  defaultMelody,
+  defaultScene,
+  maxTrackId,
+  uuid,
+} from './scene'
 import {
   clampBpm,
   cleanName,
@@ -44,7 +54,7 @@ import { cyclePianoChoices, cycleShapeChoices } from './voicing'
 import type { Editor, IdFn, ModuleId, PartId, Scene, SceneBass, SceneChords, Song } from './types'
 import { parseNote } from '../theory/notes'
 import { getMode, scaleNotes } from '../theory/scales'
-import type { Meter } from '../theory/time'
+import { fitsMeter, type Meter } from '../theory/time'
 
 // The draft is a Scene, which stores its slots without ids. slotIds runs parallel to draft.chords.slots
 // and gives each chord a stable React key through reorders. length is the length the generator aims
@@ -176,6 +186,44 @@ const styled = (bass: SceneBass, style: SceneBass['style'], meter: Meter, rhythm
   rhythm,
   options: { ...bass.options, styleRhythm: defaultStyleRhythm(style, meter) },
 })
+
+// The ids that fit the new meter stay and the others take the rhythms of the meter. The feel of the preset decides
+// which ones: its own when they fit, else those of the meter. Melody tracks and the bass seeds are untouched.
+function inMeter(d: Scene, meter: Meter): Scene {
+  if (d.meter === meter) return d
+  const { source } = d.chords
+  const feel = feelIn(source === RANDOM ? DEFAULT_FEEL : FEELS[feelOf(presetByName(source))], meter)
+  const fits = (table: Record<string, { meters?: readonly Meter[] }>, id: string) =>
+    id in table && fitsMeter(table[id], meter)
+  const { chords, bass, drums } = d
+  const own = styleRhythmsFor(bass?.style ?? 'pedal', meter).map((r) => r.id)
+  const pattern = drums && (fits(DRUM_PATTERNS, drums.pattern) ? drums.pattern : feel.drums)
+  return {
+    ...d,
+    meter,
+    chords: {
+      ...chords,
+      rhythm: fits(CHORD_RHYTHMS, chords.rhythm) ? chords.rhythm : feel.comp,
+      rhythmOverrides: chords.rhythmOverrides.map((id) => (id !== null && fits(CHORD_RHYTHMS, id) ? id : null)),
+      changes: fits(CHANGE_PATTERNS, chords.changes) ? chords.changes : 'bar',
+    },
+    bass: bass && {
+      ...bass,
+      rhythm: fits(RHYTHMS, bass.rhythm) ? bass.rhythm : feel.bassRhythm,
+      options: {
+        ...bass.options,
+        styleRhythm:
+          own.length === 0 || own.includes(bass.options.styleRhythm ?? '') ? bass.options.styleRhythm : own[0],
+      },
+    },
+    drums: drums && {
+      ...drums,
+      pattern: pattern!,
+      edits:
+        pattern === drums.pattern && drums.edits?.kick.length === DRUM_PATTERNS[pattern].steps ? drums.edits : null,
+    },
+  }
+}
 
 // The dice rerolls everything: key, mode, chords and the chord sound. A length change only redraws the chords.
 // The tracks hold absolute notes, so they move with the key and the mode of the chords.
@@ -350,6 +398,15 @@ export function reducer(s: EditorState, a: Action): EditorState {
       return editSlot(s, a.index, (slot) => ({ ...(slot.locked ? slot : diatonic(slot)), type: a.chordType }))
     case 'progression/setDegree':
       return editSlot(s, a.index, (slot) => ({ ...(slot.locked ? slot : diatonic(slot)), degree: a.degree }))
+
+    case 'progression/setQuality':
+      return editSlot(s, a.index, ({ quality: _quality, ...slot }) => ({
+        ...slot,
+        type: 'triad',
+        ...(a.quality ? { quality: a.quality } : {}),
+      }))
+    case 'scene/meter':
+      return mapDraft(s, (d) => inMeter(d, a.meter))
 
     case 'chords/sound':
       return mapSection(s, 'chords', (c) => ({ ...c, sound: a.sound }))

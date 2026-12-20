@@ -73,7 +73,6 @@ test.describe('with a demo whose parts have their own tempo', () => {
     await openSettings(page)
     await page.getByRole('button', { name: 'Load demo' }).click()
     await page.getByRole('menuitem', { name: 'The Four Seasons' }).click()
-    await page.getByRole('button', { name: 'Replace song' }).click()
     await expect(page.getByRole('list', { name: /^Parts, / })).toBeVisible()
   })
 

@@ -6,13 +6,13 @@ import {
   SONG_KEY,
   STORE_FORMAT,
   STORE_VERSION,
+  clearLegacy,
   defaultStorage,
   loadDraft,
   loadSong,
-  saveDraft,
-  saveSong,
 } from './storage'
 import { FakeStorage } from '../test/fakeStorage'
+import { saveDraft, saveSong } from '../test/legacyStorage'
 
 const editorOf = (scene = fullScene(counter('d'), [3]), partId: string | null = null) => ({ draft: scene, partId })
 
@@ -29,11 +29,12 @@ const tamper = (storage: FakeStorage, key: string, change: (raw: Record<string, 
   storage.data.set(key, JSON.stringify(raw))
 }
 
-describe('song', () => {
+// The single song and draft the app kept in localStorage before the library. They are only read, to migrate them.
+describe('legacy song', () => {
   it('round-trips through the storage', () => {
     const storage = new FakeStorage()
     const song = songWith([[1], [2, 3]])
-    expect(saveSong(song, storage, 1234)).toEqual({ ok: true })
+    saveSong(song, storage, 1234)
     expect(loadSong(storage)).toEqual({ status: 'ok', value: song, savedAt: 1234 })
   })
 
@@ -48,17 +49,9 @@ describe('song', () => {
     expect(loadSong(new FakeStorage())).toEqual({ status: 'empty' })
   })
 
-  it('reports a failed write instead of throwing', () => {
-    const storage = new FakeStorage()
-    storage.failWrites = new DOMException('The quota has been exceeded.', 'QuotaExceededError')
-    const result = saveSong(songWith([[]]), storage)
-    expect(result).toMatchObject({ ok: false })
-    expect(result.ok === false && result.error).toContain('quota')
-  })
-
-  it('reports an unavailable storage', () => {
-    expect(saveSong(songWith([[]]), null)).toMatchObject({ ok: false })
+  it('is empty without a storage', () => {
     expect(loadSong(null)).toEqual({ status: 'empty' })
+    expect(loadDraft(null)).toEqual({ status: 'empty' })
   })
 
   it('reports a storage that throws on read', () => {
@@ -108,12 +101,12 @@ describe('song', () => {
   })
 })
 
-describe('draft', () => {
+describe('legacy draft', () => {
   it('round-trips with its part id and mix', () => {
     const storage = new FakeStorage()
     const editor = editorOf(fullScene(counter('d'), [3]), 'part-7')
     const mix = mixWithTrack(3)
-    expect(saveDraft(editor, mix, storage, 55)).toEqual({ ok: true })
+    saveDraft(editor, mix, storage, 55)
     expect(loadDraft(storage)).toEqual({
       status: 'ok',
       value: { scene: editor.draft, partId: 'part-7', mix },
@@ -141,12 +134,6 @@ describe('draft', () => {
     expect([...storage.data.keys()]).toEqual([DRAFT_KEY])
   })
 
-  it('reports a failed write', () => {
-    const storage = new FakeStorage()
-    storage.failWrites = new Error('full')
-    expect(saveDraft(editorOf(), DEFAULT_MIX, storage)).toMatchObject({ ok: false })
-  })
-
   it('ignores corrupt data and a draft that fails validation', () => {
     const storage = new FakeStorage()
     storage.data.set(DRAFT_KEY, 'not json')
@@ -168,6 +155,28 @@ describe('draft', () => {
     saveSong(songWith([[]]), storage)
     storage.data.set(DRAFT_KEY, storage.data.get(SONG_KEY)!)
     expect(loadDraft(storage)).toMatchObject({ status: 'invalid' })
+  })
+})
+
+describe('clearLegacy', () => {
+  it('removes the song and the draft and nothing else', () => {
+    const storage = new FakeStorage()
+    saveSong(songWith([[]]), storage)
+    saveDraft(editorOf(), DEFAULT_MIX, storage)
+    storage.data.set('other', 'kept')
+    clearLegacy(storage)
+    expect([...storage.data.keys()]).toEqual(['other'])
+  })
+
+  it('does not throw when the storage refuses', () => {
+    const storage = {
+      getItem: () => null,
+      setItem: () => {},
+      removeItem: () => {
+        throw new Error('denied')
+      },
+    }
+    expect(() => clearLegacy(storage)).not.toThrow()
   })
 })
 

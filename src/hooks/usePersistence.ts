@@ -13,6 +13,8 @@ interface Failure {
 // a mix change in the engine lands in song.mix, and a load pushes the stored mix into the engine.
 export function usePersistence(state: EditorState, dispatch: Dispatch<Action>) {
   const [failure, setFailure] = useState<Failure | null>(null)
+  const [ready, setReady] = useState(false)
+  const [revision, setRevision] = useState(0)
   const latest = useLatest(state)
   const loaded = useRef(false)
 
@@ -23,6 +25,7 @@ export function usePersistence(state: EditorState, dispatch: Dispatch<Action>) {
         dispatch,
         report: (source, message) =>
           setFailure((prev) => (message ? { source, message } : prev?.source === source ? null : prev)),
+        changed: () => setRevision((n) => n + 1),
       }),
     [dispatch, latest],
   )
@@ -32,7 +35,16 @@ export function usePersistence(state: EditorState, dispatch: Dispatch<Action>) {
   useEffect(() => {
     if (loaded.current) return
     loaded.current = true
-    persistence.load()
+    persistence.load().then(
+      () => setReady(true),
+      (e: unknown) => {
+        setFailure({
+          source: 'load',
+          message: `Could not load the saved songs (${e instanceof Error ? e.message : e}).`,
+        })
+        setReady(true)
+      },
+    )
   }, [persistence])
 
   useEffect(() => {
@@ -49,6 +61,10 @@ export function usePersistence(state: EditorState, dispatch: Dispatch<Action>) {
     error: failure?.message ?? null,
     dismissError,
     exportSong: persistence.exportSong,
-    importSong: persistence.importSong,
+    library: persistence.library,
+    // False until the stored workspace has been read, then true.
+    ready,
+    // Changes whenever the library does, so a list of its songs knows when to read it again.
+    revision,
   }
 }

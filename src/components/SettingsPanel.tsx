@@ -4,7 +4,6 @@ import {
   Button,
   Divider,
   Group,
-  Menu,
   SegmentedControl,
   Stack,
   Switch,
@@ -12,19 +11,12 @@ import {
   Tooltip,
   useMantineColorScheme,
 } from '@mantine/core'
-import {
-  IconArrowsShuffle,
-  IconDownload,
-  IconGuitarPick,
-  IconPiano,
-  IconPlaylist,
-  IconUpload,
-} from '@tabler/icons-react'
-import { useRef, type ReactNode } from 'react'
+import { IconArrowsShuffle, IconGuitarPick, IconPiano } from '@tabler/icons-react'
+import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { DEMOS, type Demo } from '../demos'
 import { THEMES, type Theme } from '../display/prefs'
 import { NOTE_COLORS, REFERENCE_LABEL } from '../display/tones'
+import type { Library } from '../hooks/useLibrary'
 import { usePrefs } from '../hooks/usePrefs'
 import { KEY_ROOTS, displayKey } from '../theory/notes'
 import { FAMILIES, getMode, modeId } from '../theory/scales'
@@ -32,6 +24,7 @@ import { METER_IDS, type Meter } from '../theory/time'
 import type { View } from './sceneContext'
 import { usePanelSlot, type Panel } from './panelSlot'
 import { OptionSelect } from './OptionSelect'
+import { SongLibrary } from './SongLibrary'
 import { clsx } from '../util/clsx'
 
 interface DisplayProps {
@@ -53,17 +46,17 @@ interface TonalityProps {
   onNewKey: () => void
 }
 
-interface SongFileProps {
-  onExport: () => void
-  onImport: (file: File) => void
-  onDemo: (demo: Demo) => void
+interface LibraryProps {
+  library: Library
+  activeName: string
+  onExportSong: () => void
 }
 
 interface Props {
   page: 'scene' | 'song'
   tonality: TonalityProps
   display: DisplayProps
-  file: SongFileProps
+  songs: LibraryProps
   panel: Panel | null
   compact: boolean
 }
@@ -84,15 +77,14 @@ function Settings({
   page,
   tonality,
   display,
-  file,
+  songs,
 }: {
   page: 'scene' | 'song'
   tonality: TonalityProps
   display: DisplayProps
-  file: SongFileProps
+  songs: LibraryProps
 }) {
   const { family } = getMode(tonality.mode)
-  const input = useRef<HTMLInputElement>(null)
   const { noteColors, set } = usePrefs()
   const { colorScheme, setColorScheme } = useMantineColorScheme()
   return (
@@ -193,40 +185,7 @@ function Settings({
         </Text>
       </Stack>
       <Divider />
-      <Group gap="sm" align="center" wrap="wrap">
-        <Button variant="default" leftSection={<IconDownload size={18} />} onClick={file.onExport}>
-          Export song
-        </Button>
-        <Button variant="default" leftSection={<IconUpload size={18} />} onClick={() => input.current?.click()}>
-          Import song
-        </Button>
-        <input
-          ref={input}
-          type="file"
-          accept="application/json,.json"
-          hidden
-          aria-label="Song file"
-          onChange={(e) => {
-            const picked = e.currentTarget.files?.[0]
-            e.currentTarget.value = ''
-            if (picked) file.onImport(picked)
-          }}
-        />
-        <Menu position="bottom-start" shadow="md">
-          <Menu.Target>
-            <Button variant="default" leftSection={<IconPlaylist size={18} />}>
-              Load demo
-            </Button>
-          </Menu.Target>
-          <Menu.Dropdown aria-label="Demo songs">
-            {DEMOS.map((demo) => (
-              <Menu.Item key={demo.id} onClick={() => file.onDemo(demo)}>
-                {demo.name}
-              </Menu.Item>
-            ))}
-          </Menu.Dropdown>
-        </Menu>
-      </Group>
+      <SongLibrary {...songs} />
       <Text fz={10} c="dimmed" ta="right">
         v{__APP_VERSION__}
       </Text>
@@ -234,14 +193,14 @@ function Settings({
   )
 }
 
-export function SettingsPanel({ page, tonality, display, file, panel, compact }: Props) {
+export function SettingsPanel({ page, tonality, display, songs, panel, compact }: Props) {
   const slot = usePanelSlot()
   if (!slot) return null
 
   return createPortal(
     <Collapse expanded={panel === 'settings'}>
       <div className={clsx('settings-panel', compact && 'compact')}>
-        <Settings page={page} tonality={tonality} display={display} file={file} />
+        <Settings page={page} tonality={tonality} display={display} songs={songs} />
       </div>
     </Collapse>,
     slot,

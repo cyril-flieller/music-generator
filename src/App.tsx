@@ -16,6 +16,7 @@ import { SongView } from './components/song/SongView'
 import { Toolbar } from './components/Toolbar'
 import { useFocusLayout } from './hooks/useFocusLayout'
 import { useHistoryShortcuts } from './hooks/useHistoryShortcuts'
+import { useLibrary } from './hooks/useLibrary'
 import { useMelodyTracks } from './hooks/useMelodyTracks'
 import { usePersistence } from './hooks/usePersistence'
 import { usePhone } from './hooks/usePhone'
@@ -119,7 +120,13 @@ export default function App() {
     setPage,
     stop: playback.stop,
     leaveFocus: () => setFocus(null),
-    onImport: persistence.importSong,
+  })
+  const library = useLibrary({
+    library: persistence.library,
+    revision: persistence.revision,
+    ready: persistence.ready,
+    visible: panel === 'settings',
+    stop: playback.stop,
   })
   const linkedName = song.parts.find((p) => p.id === editor.partId)?.name ?? null
 
@@ -164,7 +171,13 @@ export default function App() {
   )
 
   return (
-    <Container size="xl" py="xl" className="app">
+    <Container
+      size="xl"
+      py="xl"
+      className="app"
+      aria-busy={!persistence.ready}
+      style={persistence.ready ? undefined : { visibility: 'hidden' }}
+    >
       <Stack gap="lg">
         <Box>
           <Title order={1} className="app-title">
@@ -251,10 +264,10 @@ export default function App() {
             showRhythm,
             onShowRhythm: setShowRhythm,
           }}
-          file={{
-            onExport: () => exportSong(persistence.exportSong()),
-            onImport: pages.importSong,
-            onDemo: pages.loadDemo,
+          songs={{
+            library,
+            activeName: song.name,
+            onExportSong: () => exportSong(persistence.exportSong()),
           }}
         />
 

@@ -1,15 +1,15 @@
 import { Fragment } from 'react'
 import type { Slot } from '../display/tones'
 import { markTitle, type Mark } from '../theory/marks'
-import { lineSegments, ringRadii } from './neckGeometry'
+import { CORE_SHARE, lineSegments, sectorPath } from './neckGeometry'
 import { clsx } from '../util/clsx'
 
 export interface NeckMark extends Mark {
   string: number
   fret: number
-  // The triads a shared note belongs to, one ring of their color each.
+  // The triads a shared note belongs to, one slice of their color each around the name.
   rings?: Slot[]
-  // Drawn as it is: no root ring and no target ring on top of its own colors.
+  // Drawn as it is: no root halo behind its own colors.
   flat?: boolean
 }
 
@@ -124,21 +124,24 @@ export function Fretboard({ strings, frets: [from, to], marks, lines = [], label
           className={clsx(m.fade && `fade-${m.fade}`, m.sounding && 'sounding')}
         >
           <title>{markTitle(m)}</title>
-          {m.target && <circle cx={x(m.fret)} cy={y(m.string)} r={r + 2} className="neck-target" />}
-          {m.tone === 's1' && !m.flat && <circle cx={x(m.fret)} cy={y(m.string)} r={r + 4} className="neck-root" />}
-          {m.sounding && <circle cx={x(m.fret)} cy={y(m.string)} r={r + 6.5} className="neck-playing" />}
-          <circle cx={x(m.fret)} cy={y(m.string)} r={r} className="neck-dot" />
-          {m.rings &&
-            ringRadii(m.rings.length, r).map((radius, k) => (
-              <circle
-                key={k}
-                data-tone={m.rings![k]}
-                cx={x(m.fret)}
-                cy={y(m.string)}
-                r={radius}
-                className="neck-ring"
-              />
-            ))}
+          {m.tone === 's1' && !m.flat && <circle cx={x(m.fret)} cy={y(m.string)} r={r + 3.5} className="neck-root" />}
+          {m.sounding && <circle cx={x(m.fret)} cy={y(m.string)} r={r + 5} className="neck-playing" />}
+          {m.rings
+            ? m.rings.map((ring, k) => (
+                <path
+                  key={k}
+                  data-tone={ring}
+                  d={sectorPath(x(m.fret), y(m.string), r, k, m.rings!.length)}
+                  className="neck-ring"
+                />
+              ))
+            : null}
+          <circle
+            cx={x(m.fret)}
+            cy={y(m.string)}
+            r={m.rings ? r * CORE_SHARE : m.target ? r + 1.5 : m.art === 'approach' ? r - 1.5 : r}
+            className="neck-dot"
+          />
           {m.label && (
             <text
               x={x(m.fret)}

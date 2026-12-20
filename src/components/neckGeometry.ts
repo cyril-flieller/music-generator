@@ -1,14 +1,19 @@
 // The drawing arithmetic of the neck that has no React in it.
 
-// How far the rings of a note shared by several triads sit from each other.
-export const RING_STEP = 2.4
+// The share of the dot a note shared by several triads leaves to its name, in the middle: the triads fill the rest.
+export const CORE_SHARE = 0.62
+
+// The slice of a dot, as a path, that one of `count` triads fills. The slices start at the top and run clockwise.
+export function sectorPath(cx: number, cy: number, radius: number, index: number, count: number): string {
+  const at = (turn: number) => {
+    const angle = turn * 2 * Math.PI - Math.PI / 2
+    return `${(cx + radius * Math.cos(angle)).toFixed(2)} ${(cy + radius * Math.sin(angle)).toFixed(2)}`
+  }
+  return `M${cx} ${cy}L${at(index / count)}A${radius} ${radius} 0 ${count < 2 ? 1 : 0} 1 ${at((index + 1) / count)}Z`
+}
+
 // How far apart two lines that follow the same segment are drawn.
 export const LINE_GAP = 3
-
-// The radii of the rings of a note that belongs to `count` triads: the first on the edge of the dot, the others each
-// one step inside it, so every ring stays within the dot and nothing is clipped.
-export const ringRadii = (count: number, radius: number, step = RING_STEP): number[] =>
-  Array.from({ length: count }, (_, k) => radius - k * step)
 
 interface Point {
   string: number

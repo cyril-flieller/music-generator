@@ -1,23 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { lineSegments, ringRadii } from './neckGeometry'
+import { lineSegments, sectorPath } from './neckGeometry'
 
-describe('ringRadii', () => {
-  it('draws one ring on the edge of the dot for one triad', () => {
-    expect(ringRadii(1, 9.5)).toEqual([9.5])
+describe('sectorPath', () => {
+  it('starts every slice at the middle of the dot and closes it there', () => {
+    for (const k of [0, 1, 2]) {
+      const d = sectorPath(10, 10, 9, k, 3)
+      expect(d.startsWith('M10 10L')).toBe(true)
+      expect(d.endsWith('Z')).toBe(true)
+    }
   })
 
-  it('steps the rings inwards for two and three triads, all within the dot', () => {
-    const two = ringRadii(2, 9.5)
-    const three = ringRadii(3, 9.5)
-    expect(two).toEqual([9.5, 7.1])
-    expect(three[0]).toBe(9.5)
-    expect(three[1]).toBeCloseTo(7.1)
-    expect(three[2]).toBeCloseTo(4.7)
-    expect(three.every((r) => r <= 9.5 && r > 3)).toBe(true)
+  it('starts the first slice at the top of the dot', () => {
+    expect(sectorPath(10, 10, 9, 0, 2)).toBe('M10 10L10.00 1.00A9 9 0 0 1 10.00 19.00Z')
   })
 
-  it('stays distinct whatever the count', () => {
-    for (const n of [1, 2, 3]) expect(new Set(ringRadii(n, 9.5)).size).toBe(n)
+  it('cuts the dot in slices of the same size, none of them a large arc for two or more triads', () => {
+    for (const n of [2, 3]) {
+      for (let k = 0; k < n; k++) expect(sectorPath(0, 0, 9, k, n)).toMatch(/A9 9 0 0 1/)
+    }
   })
 })
 

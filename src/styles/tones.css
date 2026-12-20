@@ -127,6 +127,10 @@
   --neck-nut: #3d3a35;
   --neck-string: #8d8475;
   --guitar-barre: #d9d6cc;
+  /* A note drawn without an outline: the share of its ink behind a quiet note (outside the scale, muted, passing), and the
+     share of its fill in the halo of a root note. */
+  --dot-soft: 0.2;
+  --dot-halo: 0.3;
   --guitar-fret: #aaaaaa;
   --guitar-string: #555555;
   --tab-beat: #e4e4ec;

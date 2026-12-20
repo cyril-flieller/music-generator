@@ -35,21 +35,22 @@ svg.guitar {
 }
 
 .open-string {
-  fill: none;
-  stroke: var(--tone-edge);
-  stroke-width: 2;
+  fill: var(--tone-fill);
 }
 
 .dot {
   fill: var(--tone-fill);
-  stroke: var(--tone-edge);
-  stroke-width: 1;
+}
+
+g[data-tone='out'] .open-string,
+g[data-tone='out'] .dot {
+  fill: var(--tone-ink);
+  fill-opacity: var(--dot-soft);
 }
 
 .dot-root {
-  fill: none;
-  stroke: var(--tone-edge);
-  stroke-width: 1.5;
+  fill: var(--tone-fill);
+  fill-opacity: var(--dot-halo);
 }
 
 .dot-label {

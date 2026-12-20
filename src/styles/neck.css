@@ -39,13 +39,14 @@ svg.neck {
 
 .neck-dot {
   fill: var(--tone-fill);
-  stroke: var(--tone-edge);
-  stroke-width: 1.5;
 }
 
+/* A note outside the scale, a muted one and a passing one have no fill of their own: a quiet wash of their ink. */
 g[data-tone='out'] .neck-dot,
-g[data-art='ghost'] .neck-dot {
-  fill: transparent;
+g[data-art='ghost'] .neck-dot,
+g[data-art='approach'] .neck-dot {
+  fill: var(--tone-ink);
+  fill-opacity: var(--dot-soft);
 }
 
 .neck-label {
@@ -57,15 +58,13 @@ g[data-art='ghost'] .neck-dot {
 }
 
 .neck-root {
-  fill: none;
-  stroke: var(--tone-edge);
-  stroke-width: 1.5;
+  fill: var(--tone-fill);
+  fill-opacity: var(--dot-halo);
 }
 
 .neck-playing {
-  fill: none;
-  stroke: var(--state-playing);
-  stroke-width: 2.5;
+  fill: var(--state-playing);
+  fill-opacity: 0.4;
 }
 
 .fade-scale,
@@ -77,12 +76,15 @@ g[data-art='ghost'] .neck-dot {
   opacity: 0.12;
 }
 
-/* A pushed-back note keeps no hue: a light outline and its name, so it only marks where the scale is. */
-.fade-scale .neck-dot,
-.fade-parent .neck-dot {
-  fill: none;
-  stroke: var(--text-dimmed);
-  stroke-width: 1;
+/* A pushed-back note keeps no hue: a gray disc and its name, so it only marks where the scale is. */
+g.fade-scale .neck-dot,
+g.fade-parent .neck-dot {
+  fill: var(--text-dimmed);
+  fill-opacity: 0.5;
+}
+
+g.fade-parent .neck-dot {
+  fill-opacity: 1;
 }
 
 .fade-scale .neck-label,
@@ -90,9 +92,7 @@ g[data-art='ghost'] .neck-dot {
   fill: var(--text-body);
 }
 
-.fade-scale .neck-target,
 .fade-scale .neck-root,
-.fade-parent .neck-target,
 .fade-parent .neck-root {
   display: none;
 }
@@ -121,21 +121,13 @@ g[data-art='ghost'] .neck-dot {
   transform: scale(1.25);
 }
 
-.neck-target {
-  fill: none;
-  stroke: var(--text-dimmed);
-  stroke-width: 1.25;
-}
-
 .neck-shape.solid {
   stroke: var(--tone-edge);
   stroke-width: 2.4;
 }
 
 .neck-ring {
-  fill: none;
-  stroke: var(--tone-edge);
-  stroke-width: 1.8;
+  fill: var(--tone-fill);
 }
 
 .neck-shape.strong {

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/cyril-flieller/music-generator/compare/v0.3.0...v0.4.0) (2026-12-20)
+
+
+### Features
+
+* dark mode, violet for current selection and an envelope filter effect ([97cff9e](https://github.com/cyril-flieller/music-generator/commit/97cff9e35ed71086f630a1d014b8d298753e2adf))
+* instrument icons, flat chord chips and cards, more effects, inline rename and clearer piano roll ([c927295](https://github.com/cyril-flieller/music-generator/commit/c92729538a2299743306e4284a170f51bb303c52))
+
 ## [0.3.0](https://github.com/cyril-flieller/music-generator/compare/v0.2.0...v0.3.0) (2026-12-19)
 
 

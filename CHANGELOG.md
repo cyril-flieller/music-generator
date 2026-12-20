@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.6.0](https://github.com/cyril-flieller/music-generator/compare/v0.5.0...v0.6.0) (2026-12-20)
+
+
+### Features
+
+* a mix of levels, pans and effects for every demo ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* a tempo per part, editable on the part card and the scene page, song format v5 ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* bass-then-chords and held-chord-on-two rhythms, and one chord per beat ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* colored note chips for bass, tracks and drone, drum voice abbreviations ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* compact modules on two lines with the same height, playing or stopped ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* demo songs, time signatures and chords outside the key ([#9](https://github.com/cyril-flieller/music-generator/issues/9)) ([4dc26aa](https://github.com/cyril-flieller/music-generator/commit/4dc26aaa1bd5cf5bba6680c07542006d8ae047ae))
+* filter decay and key tracking in the sound engine ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* flat dots without outlines on the guitar, improv and bass necks ([#6](https://github.com/cyril-flieller/music-generator/issues/6)) ([4091e2b](https://github.com/cyril-flieller/music-generator/commit/4091e2bbf3c827a520433d264d47dfc07404569a))
+* Gnossienne No. 1, Eine kleine Nachtmusik and Promenade demos ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* Greensleeves demo in 6/8, replacing House of the Rising Sun ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* La jument de Michao demo, transcribed from a published flute score ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* oboe, clarinet, bassoon and horn sounds ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* piano, harpsichord, organ, bombarde and bagpipe sounds ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* stopped chord and note chips that shrink, then stack, and rise on hover ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* Symphony No. 40 demo with strings, winds and horns ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* the compact drone strip reveals its notes as it plays ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* The Four Seasons demo, two parts per season at the written tempos ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* the tempo-synced delay follows the part tempo during song playback ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* up to 16 chords per scene, wrapped in rows of 8 on bar lines while playing ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* violin, fast-bowed violin, cello, tutti and spiccato string sounds ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+
+
+### Bug Fixes
+
+* another preset no longer fails when no preset has the chord count ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* chord chips are no longer cut when the line has room ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* demo melodies re-transcribed from published scores ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* Gymnopedie harmony, bass line and piano accompaniment ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+* the chord count follows the loaded part ([b7a5484](https://github.com/cyril-flieller/music-generator/commit/b7a548485ac76480e6ba4dfc3043814518e523a3))
+
 ## [0.5.0](https://github.com/cyril-flieller/music-generator/compare/v0.4.0...v0.5.0) (2026-12-20)
 
 

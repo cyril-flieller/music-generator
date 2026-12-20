@@ -49,6 +49,7 @@ function Section({ playing, changes = 'bar' }: { playing: number | null; changes
           rhythmOverrides={chords.map(() => null)}
           onChordRhythm={noop}
           onChordDynamic={noop}
+          onChordTie={noop}
           guitar={{
             tuning: [40, 45, 50, 55, 59, 64],
             shapes: chords.map(() => null),

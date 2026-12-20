@@ -243,3 +243,44 @@
   outline-offset: 2px;
   border-radius: 3px;
 }
+
+/* The dynamic and the tie of a chord are drawn in the padding of its card, so a card is the same size with or without
+   them: a level bar along the bottom edge, as long as the dynamic, and the curve of a tie on the right edge. */
+.card-level {
+  position: absolute;
+  inset: auto var(--card-padding) 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--tone-ink) 22%, transparent);
+}
+
+.card-level::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--level) * 100%);
+  border-radius: inherit;
+  background: var(--tone-ink);
+}
+
+.card-tie {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  width: calc(var(--card-padding) - 4px);
+  height: auto;
+  color: var(--tone-ink);
+  transform: translateY(-50%) rotate(-90deg);
+  pointer-events: none;
+}
+
+.opt-dynamic {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--input-height-xs);
+}
+
+.opt-marking {
+  min-width: 2ch;
+}

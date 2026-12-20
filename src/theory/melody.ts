@@ -46,6 +46,15 @@ export function untilSamePitch(notes: MelodyNote[], note: MelodyNote): number {
   return (next - note.step) / STEPS_PER_BEAT
 }
 
+// The silence in steps between the end of a note and the start of the next note of its track, whatever its pitch. Zero
+// when the next note is already there, comes later than the cap or does not exist.
+export function gapToNext(notes: MelodyNote[], note: MelodyNote, cap: number): number {
+  let next = Infinity
+  for (const n of notes) if (n.step > note.step && n.step < next) next = n.step
+  const gap = next - (note.step + note.length)
+  return gap > 0 && gap <= cap ? gap : 0
+}
+
 export type NextNote = (
   chordIndex: number,
   step: number,

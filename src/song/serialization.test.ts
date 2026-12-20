@@ -273,6 +273,25 @@ describe('bounds and fallbacks', () => {
     expect(Object.keys(json.scenes[song.parts[0].sceneId].chords.slots[0])).not.toContain('dynamic')
   })
 
+  it('keeps the tie of a chord through a round trip and drops one that is not true', () => {
+    const song = songWith([[1]])
+    const slots = song.scenes[song.parts[0].sceneId].chords.slots
+    slots[0] = { ...slots[0], tie: true }
+    expect(parsed(serializeSong(song))).toEqual(song)
+    const json = JSON.parse(serializeSong(song))
+    const written = json.scenes[song.parts[0].sceneId].chords.slots
+    expect(written[0].tie).toBe(true)
+    expect(Object.keys(written[1])).not.toContain('tie')
+    const read = edit((_, scene) => {
+      const { slots: list } = scene.chords
+      list[0] = { ...list[0], tie: false }
+      list[1] = { ...list[1], tie: 'yes' as never }
+      list[2] = { ...list[2], tie: true }
+    })
+    const tied = Object.values(read.scenes)[0].chords.slots.map((s) => s.tie)
+    expect(tied.slice(0, 3)).toEqual([undefined, undefined, true])
+  })
+
   it('clamps the dynamic of a chord and drops a full or unreadable one', () => {
     const song = edit((_, scene) => {
       const { slots } = scene.chords

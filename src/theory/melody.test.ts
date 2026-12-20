@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { IMPROV_RHYTHMS, rhythmLength } from './improvLine'
 import {
+  gapToNext,
   generateMelody,
   noteGate,
   rollRange,
@@ -112,5 +113,29 @@ describe('melody', () => {
     ]
     expect(untilSamePitch(notes, notes[0])).toBe(1.5)
     expect(untilSamePitch(notes, notes[1])).toBe(Infinity)
+  })
+
+  it('measures the silence from a note to the next note of its track, whatever its pitch', () => {
+    const notes: MelodyNote[] = [
+      { step: 0, length: 2, midi: 60 },
+      { step: 4, length: 2, midi: 67 },
+      { step: 6, length: 2, midi: 62 },
+      { step: 12, length: 2, midi: 64 },
+    ]
+    expect(gapToNext(notes, notes[0], 16)).toBe(2)
+    expect(gapToNext(notes, notes[1], 16)).toBe(0)
+    expect(gapToNext(notes, notes[2], 16)).toBe(4)
+    expect(gapToNext(notes, notes[3], 16)).toBe(0)
+  })
+
+  it('draws no link over a silence longer than the cap or a note that overlaps the next one', () => {
+    const notes: MelodyNote[] = [
+      { step: 0, length: 2, midi: 60 },
+      { step: 10, length: 2, midi: 64 },
+      { step: 11, length: 4, midi: 65 },
+    ]
+    expect(gapToNext(notes, notes[0], 4)).toBe(0)
+    expect(gapToNext(notes, notes[0], 8)).toBe(8)
+    expect(gapToNext(notes, notes[1], 8)).toBe(0)
   })
 })

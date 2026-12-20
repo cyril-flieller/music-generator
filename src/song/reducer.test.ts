@@ -836,3 +836,41 @@ describe('the dynamic of a chord', () => {
     })
   })
 })
+
+describe('the tie of a chord', () => {
+  const ties = (s: EditorState) => chordsState(s).slots.map((slot) => slot.tie)
+
+  it('ties one chord to the next and drops the field when it is untied', () => {
+    const s = act(start(), { type: 'chords/tieAt', index: 1, tie: true })
+    expect(ties(s)).toEqual([undefined, true, ...Array(s.length - 2).fill(undefined)])
+    const untied = reducer(s, { type: 'chords/tieAt', index: 1, tie: false })
+    expect(ties(untied)).toEqual(Array(s.length).fill(undefined))
+    expect(Object.keys(chordsState(untied).slots[1])).not.toContain('tie')
+  })
+
+  it('leaves the chord, its dynamic and the progression as they were', () => {
+    const s = act(start(), { type: 'chords/dynamicAt', index: 0, dynamic: 0.3 })
+    const next = reducer(s, { type: 'chords/tieAt', index: 0, tie: true })
+    expect(chordsState(next).slots[0]).toEqual({ ...chordsState(s).slots[0], tie: true })
+    expect(chordsState(next).modified).toBe(chordsState(s).modified)
+    expect(chordsState(next).slots.slice(1)).toEqual(chordsState(s).slots.slice(1))
+  })
+
+  it('keeps the tie through the edits of the chord and a swap', () => {
+    const s = act(start(), { type: 'chords/tieAt', index: 0, tie: true })
+    expect(ties(reducer(s, { type: 'progression/setType', index: 0, chordType: '7' }))[0]).toBe(true)
+    expect(ties(reducer(s, { type: 'progression/setType', index: 1, chordType: '7' }))[0]).toBe(true)
+    expect(ties(reducer(s, { type: 'progression/swap', from: 0, to: 1 })).slice(0, 2)).toEqual([undefined, true])
+  })
+
+  it('is one undoable step with a label of its own', () => {
+    expect(describeAction({ type: 'chords/tieAt', index: 2, tie: true }, start())).toMatchObject({
+      kind: 'record',
+      label: 'Tie chord to the next',
+    })
+    expect(describeAction({ type: 'chords/tieAt', index: 2, tie: false }, start())).toMatchObject({
+      kind: 'record',
+      label: 'Untie chord',
+    })
+  })
+})

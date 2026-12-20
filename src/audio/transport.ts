@@ -1,6 +1,6 @@
 import type { BassNote } from '../theory/bass'
 import type { Chord } from '../theory/chords'
-import { CHORD_RHYTHMS, compHits, compNotes, fitToLength, type Stroke } from '../theory/comping'
+import { CHORD_RHYTHMS, compHits, compNotes, fitToLength, type ChordSpan, type Stroke } from '../theory/comping'
 import { DRUM_VOICES, velocity, type DrumVoice, type Hit } from '../theory/drums'
 import {
   DEFAULT_IMPROV_RHYTHM,
@@ -74,6 +74,8 @@ export interface PlaybackInputs {
   chordRhythms?: string[]
   // The level of each chord, a factor on the velocity of its hits. Absent plays at full level.
   chordLevels?: (number | undefined)[]
+  // Whether each chord is tied into the next one. Absent, or false, re-strikes every chord.
+  chordTies?: (boolean | undefined)[]
   changes?: string
   meter?: Meter
   chords: Chord[]
@@ -161,6 +163,41 @@ function carrier(notes: BassNote[], length: number, cycle: number): Carrier | un
   }
 }
 
+// A note a tie keeps ringing across a chord change: how long, in beats from the start of the chord it rings from, to
+// the end of the first hit of the next chord (or of the chord after it, when that one holds the note on as well).
+export interface HeldNote {
+  midi: number
+  through: number
+}
+
+const compOf = (inputs: PlaybackInputs, index: number) =>
+  CHORD_RHYTHMS[inputs.chordRhythms?.[index] ?? inputs.chordRhythm] ?? CHORD_RHYTHMS.sustain
+
+function hitsOf(inputs: PlaybackInputs, index: number, span: ChordSpan) {
+  const comp = compOf(inputs, index)
+  const hits = compHits(comp, span.start, span.length, barBeats(inputs.meter))
+  return { hits, voiced: compNotes(hits, inputs.voicingFor(index).midi, comp.arpeggio) }
+}
+
+// The notes the last hit of a tied chord shares with the chord after it. Those the next chord holds on as well, because
+// it is tied too and strikes once, ring through its own tie.
+export function chordTie(inputs: PlaybackInputs, index: number, spans: ChordSpan[]): HeldNote[] {
+  if (inputs.chordTies?.[index] !== true || !spans[index] || !spans[index + 1] || index + 1 >= inputs.chords.length)
+    return []
+  const { hits, voiced } = hitsOf(inputs, index, spans[index])
+  const next = hitsOf(inputs, index + 1, spans[index + 1])
+  if (hits.length === 0 || next.hits.length === 0) return []
+  const nextMidi = inputs.voicingFor(index + 1).midi
+  const shift = spans[index + 1].start - spans[index].start
+  const onward = next.hits.length === 1 ? chordTie(inputs, index + 1, spans) : []
+  return voiced[hits.length - 1]
+    .filter((n) => nextMidi.includes(n))
+    .map((midi) => ({
+      midi,
+      through: shift + (onward.find((o) => o.midi === midi)?.through ?? next.hits[0].beat + next.hits[0].beats),
+    }))
+}
+
 export const tiesIntoNext = (inputs: PlaybackInputs, index: number, length: number) =>
   inputs.withBass &&
   index + 1 < inputs.chords.length &&
@@ -177,15 +214,30 @@ export function scheduleChord(
   offset = index * barBeats(inputs.meter),
   link: BassLink = { tiedIn: true, tieOut: false },
   heard?: (note: Omit<HeardNote, 'loop'> & { delay: number }) => void,
+  tie: { held?: HeldNote[]; out?: HeldNote[] } = {},
 ) {
-  const { midi } = inputs.voicingFor(index)
-  const comp = CHORD_RHYTHMS[inputs.chordRhythms?.[index] ?? inputs.chordRhythm] ?? CHORD_RHYTHMS.sustain
+  const comp = compOf(inputs, index)
   const hits = compHits(comp, offset, length, barBeats(inputs.meter))
-  const voiced = compNotes(hits, midi, comp.arpeggio)
+  const voiced = compNotes(hits, inputs.voicingFor(index).midi, comp.arpeggio)
   const level = inputs.chordLevels?.[index] ?? 1
   hits.forEach((h, k) => {
     const stroke = h.kind === 'down' || h.kind === 'up' ? h.kind : undefined
-    sink.playChord(voiced[k], h.beats * beat, delay + h.beat * beat, inputs.chordSound, h.velocity * level, stroke)
+    const play = (midis: number[], beats: number) => {
+      if (midis.length > 0)
+        sink.playChord(midis, beats * beat, delay + h.beat * beat, inputs.chordSound, h.velocity * level, stroke)
+    }
+    const struck = k === 0 ? voiced[k].filter((n) => !tie.held?.some((t) => t.midi === n)) : voiced[k]
+    const out = k === hits.length - 1 ? (tie.out ?? []) : []
+    play(
+      struck.filter((n) => !out.some((t) => t.midi === n)),
+      h.beats,
+    )
+    for (const through of new Set(out.map((t) => t.through))) {
+      play(
+        struck.filter((n) => out.some((t) => t.midi === n && t.through === through)),
+        Math.max(h.beats, through - h.beat),
+      )
+    }
   })
   if (inputs.withBass) {
     const bass = inputs.bass[index] ?? []
@@ -571,7 +623,8 @@ export function createTransport({
           tieOut: tiesIntoNext(current, i, span.length),
         }
         const loop = pass
-        scheduleChord(followed(r), current, i, start - now, beat, span.length, span.start, link, (n) => {
+        const held = i > 0 && i !== r.firstIndex ? chordTie(current, i - 1, spans) : undefined
+        const heard = (n: Omit<HeardNote, 'loop'> & { delay: number }) => {
           if (late(n.delay)) return
           later(n.delay, () =>
             live.current.onBassNote?.({
@@ -583,6 +636,10 @@ export function createTransport({
               articulation: n.articulation,
             }),
           )
+        }
+        scheduleChord(followed(r), current, i, start - now, beat, span.length, span.start, link, heard, {
+          held,
+          out: chordTie(current, i, spans),
         })
         scheduleMelodies(player, current, r.chordTime - now, beat, starts[i], nominal, total)
       }

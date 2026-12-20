@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 
 test('a note of a piano roll takes a velocity and an articulation', async ({ page }) => {
@@ -22,17 +23,36 @@ test('a note of a piano roll takes a velocity and an articulation', async ({ pag
   await velocity.fill('60')
   await velocity.press('Enter')
   await expect(notes.first()).toHaveAttribute('data-velocity', '0.6')
+  const plain = (await notes.first().boundingBox())!
+  const mark = (note: Locator) =>
+    note.evaluate((el) => {
+      const after = getComputedStyle(el, '::after')
+      return { content: after.content, width: after.width, height: after.height, radius: after.borderTopLeftRadius }
+    })
+  await expect.poll(() => mark(notes.first())).toMatchObject({ content: 'none' })
 
   await articulation.getByText('Staccato', { exact: true }).click()
   await expect(articulation.getByRole('radio', { name: 'Staccato' })).toBeChecked()
   await expect(notes.first()).toHaveAttribute('data-articulation', 'staccato')
   await expect(notes.first()).toHaveAttribute('data-velocity', '0.6')
+  expect(await mark(notes.first())).toEqual({ content: '""', width: '4px', height: '4px', radius: '50%' })
+  await expect(roll.locator('.roll-link')).toHaveCount(0)
+  expect(await notes.first().boundingBox()).toEqual(plain)
 
   await articulation.getByText('Legato', { exact: true }).click()
   await expect(notes.first()).toHaveAttribute('data-articulation', 'legato')
+  expect(await mark(notes.first())).toMatchObject({ content: '""', height: '2px' })
+  expect(await notes.first().boundingBox()).toEqual(plain)
+  await expect(roll.locator('.roll-link')).toHaveCount(0)
 
   await roll.getByRole('gridcell').nth(8).click()
   await expect(notes).toHaveCount(2)
+  const link = roll.locator('.roll-link')
+  await expect(link).toHaveCount(1)
+  const [from, to, joint] = await Promise.all([notes.first(), notes.nth(1), link].map((l) => l.boundingBox()))
+  expect(Math.abs(joint!.x - (from!.x + from!.width))).toBeLessThan(1)
+  expect(joint!.x + joint!.width).toBeLessThanOrEqual(to!.x)
+  expect(joint!.height).toBeLessThanOrEqual(4)
   await expect(notes.nth(1)).toHaveClass(/picked/)
   await expect(notes.first()).not.toHaveClass(/picked/)
   await expect(velocity).toHaveValue('100%')
@@ -49,4 +69,6 @@ test('a note of a piano roll takes a velocity and an articulation', async ({ pag
   await velocity.press('Enter')
   await expect(notes.first()).not.toHaveAttribute('data-articulation', /.+/)
   await expect(notes.first()).not.toHaveAttribute('data-velocity', /.+/)
+  await expect(link).toHaveCount(0)
+  await expect.poll(() => mark(notes.first())).toMatchObject({ content: 'none' })
 })

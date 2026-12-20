@@ -10,7 +10,7 @@ import type { Position } from '../types'
 import { MELODY_SOUNDS, playMelody, trackBus } from '../audio'
 import type { MelodyTrack } from '../hooks/usePlayback'
 import type { Chord } from '../theory/chords'
-import { rollRange, STEPS_PER_BEAT, toggleNote, type Articulation, type MelodyNote } from '../theory/melody'
+import { gapToNext, rollRange, STEPS_PER_BEAT, toggleNote, type Articulation, type MelodyNote } from '../theory/melody'
 import { mod, type SpelledNote } from '../theory/notes'
 import { startsOf } from '../theory/timeline'
 import { pitchName, rollNotes, type RollNote } from './rollTones'
@@ -270,6 +270,18 @@ function PianoRoll({
           activeCol={roving.active.col}
           onCell={toggle}
         />
+        {sounding.map((n, k) => {
+          const gap = n.articulation === 'legato' ? gapToNext(sounding, n, bar * STEPS_PER_BEAT) : 0
+          return gap === 0 || n.midi < lo || n.midi > hi ? null : (
+            <i
+              key={`l${k}`}
+              className="roll-link"
+              aria-hidden="true"
+              data-tone={heard[k]?.tone}
+              style={{ gridRow: hi - n.midi + 2, gridColumn: `${n.step + n.length + 2} / span ${gap}` }}
+            />
+          )
+        })}
         {sounding.map((n, k) =>
           n.midi < lo || n.midi > hi ? null : (
             <button

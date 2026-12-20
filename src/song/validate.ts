@@ -162,6 +162,7 @@ function validateChords(raw: unknown, path: string): SceneChords {
       type: CHORD_TYPES.find((t) => t === slot.type) ?? 'triad',
       locked: flag(slot.locked, `${at}.locked`, false),
       ...(dynamic < 1 ? { dynamic } : {}),
+      ...(slot.tie === true ? { tie: true } : {}),
       ...(quality ? { quality } : {}),
       ...(alter ? { alter } : {}),
       ...(seventh ? { seventh } : {}),

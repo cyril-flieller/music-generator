@@ -230,7 +230,11 @@ export default function App() {
             showRhythm,
             onShowRhythm: setShowRhythm,
           }}
-          file={{ onExport: () => exportSong(persistence.exportSong()), onImport: pages.importSong }}
+          file={{
+            onExport: () => exportSong(persistence.exportSong()),
+            onImport: pages.importSong,
+            onDemo: pages.loadDemo,
+          }}
         />
 
         <MixerPanel

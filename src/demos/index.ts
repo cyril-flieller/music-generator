@@ -1,0 +1,17 @@
+import type { Song } from '../song/types'
+import { canon } from './canon'
+import { korobeiniki } from './korobeiniki'
+import { mountainKing } from './mountainKing'
+
+export interface Demo {
+  id: string
+  name: string
+  build: () => Song
+}
+
+// Public domain tunes, arranged as full songs to load and take apart.
+export const DEMOS: Demo[] = [
+  { id: 'korobeiniki', name: 'Korobeiniki', build: korobeiniki },
+  { id: 'mountain-king', name: 'In the Hall of the Mountain King', build: mountainKing },
+  { id: 'canon', name: 'Canon in D', build: canon },
+]

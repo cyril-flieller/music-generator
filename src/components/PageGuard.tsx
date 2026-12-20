@@ -45,7 +45,7 @@ export function PageGuard({ editor, pages, partName }: Props) {
         title="Replace the song?"
         confirmLabel="Replace song"
       >
-        Importing replaces your song and the open scene. Unsaved changes are lost.
+        This replaces your song and the open scene. Unsaved changes are lost.
       </ConfirmModal>
     </>
   )

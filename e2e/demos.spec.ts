@@ -89,3 +89,21 @@ test('a demo for a full orchestra loads and plays', async ({ page }) => {
   await page.getByRole('button', { name: 'Stop' }).first().click()
   await expect(page.getByRole('button', { name: 'Play song' })).toBeVisible()
 })
+
+test('a spooky demo with a drone under a solo violin loads and plays', async ({ page }) => {
+  await page.goto('/')
+  await openSettings(page)
+  await page.getByRole('button', { name: 'Load demo' }).click()
+  await page.getByRole('menuitem', { name: 'Danse macabre' }).click()
+
+  const parts = page.getByRole('list', { name: /^Parts, / })
+  await expect(parts).toHaveAccessibleName('Parts, 114 bars')
+  await expect(parts.getByRole('button', { name: /^Rename / })).toHaveCount(7)
+  await expect(parts.getByRole('button', { name: 'Rename Midnight' })).toBeVisible()
+  await expect(parts.getByRole('button', { name: 'Rename Dies irae' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Play song' }).click()
+  await expect(page.getByRole('status').filter({ hasText: /^Playing / })).toHaveText(/^Playing Midnight/)
+  await page.getByRole('button', { name: 'Stop' }).first().click()
+  await expect(page.getByRole('button', { name: 'Play song' })).toBeVisible()
+})

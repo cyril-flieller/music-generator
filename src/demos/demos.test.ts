@@ -11,6 +11,7 @@ import { CHANGE_PATTERNS, CHORD_RHYTHMS } from '../theory/comping'
 import { DRUM_PATTERNS } from '../theory/drums'
 import { fitsMeter } from '../theory/time'
 import { at, DYNAMICS, doubleTime, line } from './build'
+import { danseMacabre } from './danseMacabre'
 import { fourSeasons } from './fourSeasons'
 import { greensleeves } from './greensleeves'
 import { gymnopedie } from './gymnopedie'
@@ -274,6 +275,76 @@ describe('The Four Seasons', () => {
         .chords.map((c) => c.symbol)
         .slice(0, 4),
     ).toEqual(['E♭', 'B♭', 'B♭7', 'E♭'])
+  })
+})
+
+describe('Danse macabre', () => {
+  const song = danseMacabre()
+  const scenes = Object.values(song.scenes)
+  const find = (scene: (typeof scenes)[number], name: string) => scene.tracks.find((t) => t.name === name)!.notes
+
+  it('strikes twelve f harp D strokes, then plays the tritone chords of the solo violin, in seven parts of 3/4', () => {
+    expect(scenes).toHaveLength(7)
+    expect(scenes.every((s) => s.meter === '3/4')).toBe(true)
+    const harp = find(scenes[0], 'Harp')
+    expect(harp).toHaveLength(12)
+    expect(harp.every((n) => n.midi === 62 && n.velocity === DYNAMICS.f)).toBe(true)
+    const fiddle = find(scenes[0], 'Solo violin')
+    expect(fiddle[0]).toMatchObject({ midi: 69, velocity: DYNAMICS.f })
+    expect(fiddle.some((n) => n.midi === 75)).toBe(true)
+    expect(find(scenes[0], 'Cellos and basses').map((n) => n.midi)).toEqual([50, 57, 48, 54, 45, 48, 51, 50])
+    expect(song.parts.find((p) => p.bpm !== undefined)?.name).toBe('Second theme')
+  })
+
+  it('quotes the Dies irae in the flutes and bassoons two octaves apart, p, over the held E of the tuba', () => {
+    const dies = scenes[song.parts.findIndex((p) => p.name === 'Dies irae')]
+    const bassoons = find(dies, 'Bassoons')
+    expect(bassoons).toHaveLength(35)
+    expect(bassoons.slice(0, 5).map((n) => n.midi)).toEqual([64, 61, 59, 61, 57])
+    expect(find(dies, 'Flutes').map((n) => n.midi)).toEqual(bassoons.map((n) => n.midi + 24))
+    expect(find(dies, 'Flutes').every((n) => n.velocity === DYNAMICS.p && n.articulation === 'staccato')).toBe(true)
+    expect(find(dies, 'Tuba').map((n) => n.midi)).toEqual([40, 40])
+  })
+
+  it('ends on the fingered tremolo of D and E flat, in sixteenths', () => {
+    const fiddle = find(scenes[6], 'Solo violin')
+    expect(fiddle).toHaveLength(37)
+    expect(fiddle.slice(0, 4).map((n) => [n.midi, n.length])).toEqual([
+      [62, 1],
+      [63, 1],
+      [62, 1],
+      [63, 1],
+    ])
+  })
+
+  it('keeps one drone, one pad and the same effects on a voice in every part', () => {
+    expect(new Set(scenes.map((s) => s.drone?.preset))).toEqual(new Set(['Bowed metal']))
+    expect(new Set(scenes.map((s) => s.chords.sound)).size).toBe(1)
+    expect(new Set(scenes.flatMap((s) => s.chords.slots.map((c) => c.dynamic))).size).toBe(1)
+    const fx = new Map<string, string>()
+    for (const t of scenes.flatMap((s) => s.tracks)) {
+      const slots = JSON.stringify(song.mix.channels[trackBus(t.id)]!.fx.map(({ type, params }) => ({ type, params })))
+      expect(fx.get(t.name) ?? slots).toBe(slots)
+      fx.set(t.name, slots)
+    }
+  })
+
+  it('balances the voices sounding together, so no part is louder than another for its arrangement', () => {
+    const power = scenes.map((scene) => {
+      const steps = sceneBeats(scene) * STEPS_PER_BEAT
+      const sounding = new Array<number>(steps).fill(0)
+      for (const t of scene.tracks) {
+        const volume = song.mix.channels[trackBus(t.id)]!.volume
+        const on = new Array<boolean>(steps).fill(false)
+        for (const n of t.notes) for (let i = n.step; i < n.step + n.length; i++) on[i] = true
+        on.forEach((v, i) => {
+          if (v) sounding[i] += volume ** 2
+        })
+      }
+      const active = sounding.filter((p) => p > 0)
+      return active.reduce((a, b) => a + b, 0) / active.length
+    })
+    for (const p of power) expect(10 * Math.log10(p / Math.min(...power))).toBeLessThan(1.5)
   })
 })
 

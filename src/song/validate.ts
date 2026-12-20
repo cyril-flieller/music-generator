@@ -50,6 +50,7 @@ import {
   type SceneDrone,
 } from '../theory/droneTypes'
 import { IMPROV_RHYTHMS } from '../theory/improvLine'
+import { ARTICULATIONS } from '../theory/melody'
 import { STRING_SETS } from '../theory/neck'
 import { PRESETS, settled, type Slot } from '../theory/presets'
 import { RANDOM } from '../theory/progression'
@@ -155,10 +156,12 @@ function validateChords(raw: unknown, path: string): SceneChords {
     const quality = QUALITY_IDS.find((q) => q === slot.quality)
     const alter = slot.alter === -1 || slot.alter === 1 ? slot.alter : undefined
     const seventh = SEVENTH_IDS.find((x) => x === slot.seventh)
+    const dynamic = loose(slot.dynamic, 0, 1, 1)
     return settled({
       degree: whole(slot.degree, `${at}.degree`, 0, 6),
       type: CHORD_TYPES.find((t) => t === slot.type) ?? 'triad',
       locked: flag(slot.locked, `${at}.locked`, false),
+      ...(dynamic < 1 ? { dynamic } : {}),
       ...(quality ? { quality } : {}),
       ...(alter ? { alter } : {}),
       ...(seventh ? { seventh } : {}),
@@ -391,10 +394,14 @@ function validateTrack(raw: unknown, path: string): MelodyTrack {
     notes: list(t.notes, `${path}.notes`, MAX_NOTES).map((n, i) => {
       const at = `${path}.notes[${i}]`
       const note = obj(n, at)
+      const velocity = loose(note.velocity, 0, 1, 1)
+      const articulation = ARTICULATIONS.find((a) => a === note.articulation)
       return {
         step: whole(note.step, `${at}.step`, 0, MAX_STEP),
         length: whole(note.length, `${at}.length`, 1, MAX_STEP),
         midi: whole(note.midi, `${at}.midi`, 0, 127),
+        ...(velocity < 1 && { velocity }),
+        ...(articulation && { articulation }),
       }
     }),
     sound: known(t.sound, MELODY_SOUNDS, defaultMelody().sound),

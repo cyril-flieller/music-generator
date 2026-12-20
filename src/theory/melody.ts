@@ -5,10 +5,45 @@ import { isStrongOnset, startsOf } from './timeline'
 
 export const STEPS_PER_BEAT = 4
 
+export type Articulation = 'legato' | 'staccato'
+
+export const ARTICULATIONS: readonly Articulation[] = ['legato', 'staccato']
+
+// A note with neither optional field plays as it always did: full level, the usual gap before the next note.
 export interface MelodyNote {
   step: number
   length: number
   midi: number
+  // 0 to 1, absent is 1.
+  velocity?: number
+  articulation?: Articulation
+}
+
+// Share of a staccato note's usual gate that sounds, and the shortest gate it is cut to, in beats.
+export const STACCATO_SHARE = 0.5
+export const STACCATO_MIN_BEATS = 0.125
+
+// How long a written note sounds, in seconds. beats is its length capped at the end of the part and beat the length of a
+// beat. A legato note holds to its written length, but stops where the same pitch is struck again.
+export function noteGate(
+  note: MelodyNote,
+  beats: number,
+  beat: number,
+  usual: number,
+  untilSamePitch = Infinity,
+): number {
+  if (note.articulation === 'legato') return Math.min(beats, untilSamePitch) * beat
+  const gate = beats * beat * usual
+  if (note.articulation === 'staccato')
+    return Math.min(gate, Math.max(gate * STACCATO_SHARE, STACCATO_MIN_BEATS * beat))
+  return gate
+}
+
+// The distance in beats from a note to the next onset of the same pitch on its track, Infinity when there is none.
+export function untilSamePitch(notes: MelodyNote[], note: MelodyNote): number {
+  let next = Infinity
+  for (const n of notes) if (n.midi === note.midi && n.step > note.step && n.step < next) next = n.step
+  return (next - note.step) / STEPS_PER_BEAT
 }
 
 export type NextNote = (

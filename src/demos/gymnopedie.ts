@@ -3,19 +3,27 @@ import { demoSong, line, type FxEntry, type SceneSpec, type TrackSpec } from './
 // Satie, Gymnopedie No. 1, after the Mutopia edition (https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_1/gymnopedie_1.ly).
 // A low bass note on the first beat, the chord on the second held through the third. The bass is the score's, so the
 // pedal D stays under the chords of the third phrase. The piece is played twice, with its two endings.
-const ROCK = '4:7 1:7 4:7 1:7 4:7 1:7 4:7 1:7'
+const ROCK = '4:7 1:7 4:7 1:7 f 4:7 1:7 4:7 1:7'
 
-const FIRST = line('r:4 F#5:4 A5:4   G5:4 F#5:4 C#5:4   B4:4 C#5:4 D5:4   A4:12   F#4:48')
+// The melody carries the markings of the top staff: pp, the hairpins and the slurs. The staff marks no dynamic at the
+// start of the second phrase and after it, so pp stays in force and is restated there. The chords carry those of the
+// inner voice: f at bar 9, pp at bar 13 and p at bar 22 of the score, the last holding through the endings. The bars
+// before the f are unmarked. The bass staff has no markings.
+const FIRST = line('r:4 pp ( < F#5:4 A5:4 G5:4 F#5:4 C#5:4 B4:4 ! C#5:4 > D5:4 A4:12 ! F#4:48 )')
 
-const SECOND = line('r:4 F#5:4 A5:4   G5:4 F#5:4 C#5:4   B4:4 C#5:4 D5:4   A4:12   C#5:12   F#5:12   E4:36')
+const SECOND = line('r:4 pp ( < F#5:4 A5:4 G5:4 F#5:4 C#5:4 B4:4 C#5:4 ! D5:4 > A4:12 C#5:12 F#5:12 ! E4:36 )')
 
 const THIRD = line(`
-  A4:4 B4:4 C5:4   E5:4 D5:4 B4:4   D5:4 C5:4 B4:4   D5:20 D5:4
-  E5:4 F5:4 G5:4   A5:4 C5:4 D5:4   E5:4 D5:4 B4:4   D5:20 D5:4
+  pp ( < A4:4 B4:4 C5:4   E5:4 D5:4 B4:4   D5:4 C5:4 ! B4:4   > D5:20 ! ) ( < D5:4
+  E5:4 F5:4 G5:4   A5:4 C5:4 ! D5:4   > E5:4 D5:4 B4:4   ! D5:20 ) D5:4
 `)
 
-const END_ONE = line('G5:12   F#5:12   B4:4 A4:4 B4:4   C#5:4 D5:4 E5:4   C#5:4 D5:4 E5:4   F#4:12   C5:12   D5:12')
-const END_TWO = line('G5:12   F5:12   B4:4 C5:4 F5:4   E5:4 D5:4 C5:4   E5:4 D5:4 C5:4   F4:12   C5:12   D5:12')
+const END_ONE = line(
+  'pp ( < G5:12 ! F#5:12   B4:4 A4:4 B4:4   C#5:4 D5:4 E5:4   C#5:4 > D5:4 E5:4   F#4:12   ! C5:12 )   D5:12',
+)
+const END_TWO = line(
+  'pp ( < G5:12 ! F5:12   B4:4 C5:4 F5:4   E5:4 D5:4 C5:4   E5:4 D5:4 > C5:4   F4:12   C5:12   ! D5:12 )',
+)
 
 const bars = (pitches: string) =>
   line(
@@ -57,18 +65,18 @@ const intro: SceneSpec = { ...piano, chords: '4:7 1:7 4:7 1:7', tracks: tracks(n
 const first: SceneSpec = { ...piano, chords: ROCK, tracks: tracks(FIRST, BASS.rock) }
 const second: SceneSpec = {
   ...piano,
-  chords: '4:7 1:7 4:7 1:7 3 6 2 2:7 1:min',
+  chords: 'pp 4:7 1:7 4:7 1:7 3 6 2 2:7 1:min',
   tracks: tracks(SECOND, BASS.second),
 }
 const third: SceneSpec = {
   ...piano,
-  chords: '5:min 2:7 2:7 5:min 1:maj:dom7 1:min:dom7 5:min 2:7 5:min 1:maj:dom7',
+  chords: 'p 5:min 2:7 2:7 5:min 1:maj:dom7 1:min:dom7 5:min 2:7 5:min 1:maj:dom7',
   tracks: tracks(THIRD, BASS.third),
 }
-const endOne: SceneSpec = { ...piano, chords: '2 3 6 5 3 2:7 5:min:7 1', tracks: tracks(END_ONE, BASS.endOne) }
+const endOne: SceneSpec = { ...piano, chords: 'p 2 3 6 5 3 2:7 5:min:7 1', tracks: tracks(END_ONE, BASS.endOne) }
 const endTwo: SceneSpec = {
   ...piano,
-  chords: '2 1:min b3:maj 5:min b3:maj 2:7 5:min:7 1:min',
+  chords: 'p 2 1:min b3:maj 5:min b3:maj 2:7 5:min:7 1:min',
   tracks: tracks(END_TWO, BASS.endTwo),
 }
 

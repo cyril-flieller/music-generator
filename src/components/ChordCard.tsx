@@ -52,6 +52,7 @@ interface Props {
   rhythm: string | null
   meter?: Meter
   onRhythm: (rhythm: string | null) => void
+  onDynamic: (level: number | null) => void
   drag: ReorderDrag
 }
 
@@ -177,6 +178,7 @@ export function ChordCard(props: Props) {
             onSetSeventh={props.onSetSeventh}
             onSetDegree={props.onSetDegree}
             onRhythm={props.onRhythm}
+            onDynamic={props.onDynamic}
             onSelectOpen={setSelectOpen}
           />
         ) : (

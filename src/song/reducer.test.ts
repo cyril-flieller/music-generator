@@ -24,6 +24,7 @@ import { forcedOf } from '../voicing/choices'
 import { TUNINGS, findShapes, voiceGuitar } from '../voicing/guitar'
 import { pianoVoicings, voicePiano } from '../voicing/piano'
 import type { Action } from './actions'
+import { describeAction } from './describe'
 import { chordsOf, sceneBassLine, sceneChords, sceneScale } from './derive'
 import { initEditor, reducer, type EditorState } from './reducer'
 import { DEFAULT_MIX } from '../audio'
@@ -794,5 +795,44 @@ describe.each(['3/4', '6/8'] as const)('grooves in a %s scene', (meter) => {
     const next = reducer(s, { type: 'drums/toggle', voice: 'closedHat', step: 1 })
     expect(next.editor.draft.drums!.edits!.closedHat).toHaveLength(12)
     expect(next.editor.draft.drums!.edits!.closedHat[0]).toBe('X')
+  })
+})
+
+describe('the dynamic of a chord', () => {
+  const levels = (s: EditorState) => chordsState(s).slots.map((slot) => slot.dynamic)
+
+  it('sets the level of one chord and clears it at full level or with null', () => {
+    const s = act(start(), { type: 'chords/dynamicAt', index: 1, dynamic: 0.456 })
+    expect(levels(s)).toEqual([undefined, 0.46, ...Array(s.length - 2).fill(undefined)])
+    expect(Object.keys(chordsState(s).slots[1])).toContain('dynamic')
+    expect(levels(reducer(s, { type: 'chords/dynamicAt', index: 1, dynamic: 1 }))).toEqual(
+      Array(s.length).fill(undefined),
+    )
+    expect(levels(reducer(s, { type: 'chords/dynamicAt', index: 1, dynamic: null }))).toEqual(
+      Array(s.length).fill(undefined),
+    )
+  })
+
+  it('leaves the chord, its lock and the progression as they were', () => {
+    const s = act(start(), { type: 'progression/toggleLock', index: 0 })
+    const next = reducer(s, { type: 'chords/dynamicAt', index: 0, dynamic: 0.3 })
+    expect(chordsState(next).slots[0]).toEqual({ ...chordsState(s).slots[0], dynamic: 0.3 })
+    expect(chordsState(next).modified).toBe(chordsState(s).modified)
+    expect(chordsState(next).slots.slice(1)).toEqual(chordsState(s).slots.slice(1))
+  })
+
+  it('keeps the level through the edits of the chord and a swap', () => {
+    const s = act(start(), { type: 'chords/dynamicAt', index: 0, dynamic: 0.3 })
+    expect(levels(reducer(s, { type: 'progression/setType', index: 0, chordType: '7' }))[0]).toBe(0.3)
+    expect(levels(reducer(s, { type: 'progression/setType', index: 1, chordType: '7' }))[0]).toBe(0.3)
+    expect(levels(reducer(s, { type: 'progression/swap', from: 0, to: 1 })).slice(0, 2)).toEqual([undefined, 0.3])
+  })
+
+  it('is one undoable step with a label of its own', () => {
+    expect(describeAction({ type: 'chords/dynamicAt', index: 2, dynamic: 0.5 }, start())).toEqual({
+      kind: 'record',
+      label: 'Change chord dynamic',
+      key: 'chord-dynamic:2',
+    })
   })
 })

@@ -233,6 +233,57 @@ describe('bounds and fallbacks', () => {
     expect(song.mix.channels.bass.pan).toBe(-1)
   })
 
+  it('keeps the velocity and articulation of a note through a round trip', () => {
+    const song = songWith([[1]])
+    const notes = song.scenes[song.parts[0].sceneId].tracks[0].notes
+    notes[0] = { ...notes[0], velocity: 0.35, articulation: 'staccato' }
+    notes[1] = { ...notes[1], articulation: 'legato' }
+    expect(parsed(serializeSong(song))).toEqual(song)
+  })
+
+  it('writes a note without expression the way it always was', () => {
+    const song = songWith([[1]])
+    const json = JSON.parse(serializeSong(song))
+    expect(Object.keys(json.scenes[song.parts[0].sceneId].tracks[0].notes[0])).toEqual(['step', 'length', 'midi'])
+    expect(parsed(JSON.stringify(json))).toEqual(song)
+  })
+
+  it('clamps a velocity and drops an unknown articulation or a full velocity', () => {
+    const song = edit((_, scene) => {
+      scene.tracks[0].notes[0] = { step: 0, length: 1, midi: 60, velocity: 4, articulation: 'marcato' as never }
+      scene.tracks[0].notes[1] = { step: 1, length: 1, midi: 60, velocity: -2, articulation: 'legato' }
+      scene.tracks[0].notes[2] = { step: 2, length: 1, midi: 60, velocity: 'loud' as never }
+    })
+    expect(Object.values(song.scenes)[0].tracks[0].notes.slice(0, 3)).toEqual([
+      { step: 0, length: 1, midi: 60 },
+      { step: 1, length: 1, midi: 60, velocity: 0, articulation: 'legato' },
+      { step: 2, length: 1, midi: 60 },
+    ])
+  })
+
+  it('keeps the dynamic of a chord through a round trip and writes a chord without one the way it was', () => {
+    const song = songWith([[1]])
+    const slots = song.scenes[song.parts[0].sceneId].chords.slots
+    slots[0] = { ...slots[0], dynamic: 0.3 }
+    expect(parsed(serializeSong(song))).toEqual(song)
+    const json = JSON.parse(serializeSong(songWith([[1]])))
+    expect(Object.keys(json.scenes[song.parts[0].sceneId].chords.slots[1])).toEqual(
+      Object.keys(songWith([[1]]).scenes[song.parts[0].sceneId].chords.slots[1]),
+    )
+    expect(Object.keys(json.scenes[song.parts[0].sceneId].chords.slots[0])).not.toContain('dynamic')
+  })
+
+  it('clamps the dynamic of a chord and drops a full or unreadable one', () => {
+    const song = edit((_, scene) => {
+      const { slots } = scene.chords
+      slots[0] = { ...slots[0], dynamic: -2 }
+      slots[1] = { ...slots[1], dynamic: 4 }
+      slots[2] = { ...slots[2], dynamic: 'loud' as never }
+      slots[3] = { ...slots[3], dynamic: 0.5 }
+    })
+    expect(Object.values(song.scenes)[0].chords.slots.map((s) => s.dynamic)).toEqual([0, undefined, undefined, 0.5])
+  })
+
   it('falls back to defaults for unknown catalog ids', () => {
     const song = edit((_, scene) => {
       Object.assign(scene.chords, {

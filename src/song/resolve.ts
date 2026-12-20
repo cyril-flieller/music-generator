@@ -24,6 +24,7 @@ export function resolveScene(scene: Scene, bpm: number, derived: DerivedScene = 
   return {
     chordRhythm: c.rhythm,
     chordRhythms,
+    chordLevels: chords.map((_, i) => c.slots[i]?.dynamic),
     changes: c.changes,
     meter: scene.meter,
     chords,

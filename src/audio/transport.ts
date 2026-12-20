@@ -9,7 +9,7 @@ import {
   type ImprovRhythm,
   type LineNote,
 } from '../theory/improvLine'
-import { STEPS_PER_BEAT, type MelodyNote, type NextNote } from '../theory/melody'
+import { noteGate, STEPS_PER_BEAT, untilSamePitch, type MelodyNote, type NextNote } from '../theory/melody'
 import { EPS, LEGATO_IMPROV, LEGATO_WRITTEN, barBeats, type Meter } from '../theory/time'
 import { isOnBeat, isStrongOnset, timelineOf, type ChordTimeline } from '../theory/timeline'
 import type { SceneDrone } from '../theory/droneTypes'
@@ -72,6 +72,8 @@ export type DroneEvent =
 export interface PlaybackInputs {
   chordRhythm: string
   chordRhythms?: string[]
+  // The level of each chord, a factor on the velocity of its hits. Absent plays at full level.
+  chordLevels?: (number | undefined)[]
   changes?: string
   meter?: Meter
   chords: Chord[]
@@ -180,9 +182,10 @@ export function scheduleChord(
   const comp = CHORD_RHYTHMS[inputs.chordRhythms?.[index] ?? inputs.chordRhythm] ?? CHORD_RHYTHMS.sustain
   const hits = compHits(comp, offset, length, barBeats(inputs.meter))
   const voiced = compNotes(hits, midi, comp.arpeggio)
+  const level = inputs.chordLevels?.[index] ?? 1
   hits.forEach((h, k) => {
     const stroke = h.kind === 'down' || h.kind === 'up' ? h.kind : undefined
-    sink.playChord(voiced[k], h.beats * beat, delay + h.beat * beat, inputs.chordSound, h.velocity, stroke)
+    sink.playChord(voiced[k], h.beats * beat, delay + h.beat * beat, inputs.chordSound, h.velocity * level, stroke)
   })
   if (inputs.withBass) {
     const bass = inputs.bass[index] ?? []
@@ -229,10 +232,16 @@ function scheduleMelodies(
       const beats = Math.min(n.length / STEPS_PER_BEAT, end - onset)
       sink.playMelody(
         n.midi + track.transpose,
-        beats * beat * LEGATO_WRITTEN,
+        noteGate(
+          n,
+          beats,
+          beat,
+          LEGATO_WRITTEN,
+          n.articulation === 'legato' ? untilSamePitch(track.notes, n) : Infinity,
+        ),
         delay + at * beat,
         track.sound,
-        1,
+        n.velocity ?? 1,
         sink.trackBus(track.id),
       )
     }

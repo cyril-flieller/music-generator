@@ -267,3 +267,24 @@ describe('the demo grammar for chords outside the key', () => {
     expect(sceneChords(scene.chords).map((c) => c.roman)).toEqual(['I', '♭VII', '♭VImaj7', 'V7'])
   })
 })
+
+describe('the demo grammar for the dynamic of a chord', () => {
+  const levels = (chords: string) => slotsOf(chords).map((s) => s.dynamic)
+
+  it('keeps a dynamic marking in force until the next one', () => {
+    expect(levels('1 pp 5 6 f 4 1')).toEqual([undefined, 0.3, 0.3, 0.85, 0.85])
+  })
+
+  it('reads ff as the level of a chord without a dynamic', () => {
+    expect(levels('p 1 ff 5')).toEqual([0.45, undefined])
+    expect(slotsOf('p 1 ff 5')[1]).not.toHaveProperty('dynamic')
+  })
+
+  it('leaves the other parts of a chord as they were', () => {
+    expect(slotsOf('mp 5:maj:7')).toEqual([slot(4, { quality: 'major', type: '7', dynamic: 0.6 })])
+  })
+
+  it('does not count a marking as a chord', () => {
+    expect(slotsOf('p 1 5 f 1 4')).toHaveLength(4)
+  })
+})

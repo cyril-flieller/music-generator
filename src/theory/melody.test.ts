@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { IMPROV_RHYTHMS, rhythmLength } from './improvLine'
-import { generateMelody, rollRange, toggleNote, type NextNote } from './melody'
+import {
+  generateMelody,
+  noteGate,
+  rollRange,
+  toggleNote,
+  untilSamePitch,
+  type MelodyNote,
+  type NextNote,
+} from './melody'
 
 describe('melody', () => {
   it('writes the line on the sixteenth grid for the whole progression', () => {
@@ -63,5 +71,46 @@ describe('melody', () => {
     const [lo, hi] = rollRange([{ step: 0, length: 1, midi: 64 }])
     expect(hi - lo).toBeGreaterThanOrEqual(24)
     expect(lo).toBeLessThanOrEqual(62)
+  })
+
+  it('keeps the expression of a note when its length changes', () => {
+    const notes: MelodyNote[] = [{ step: 4, length: 2, midi: 62, velocity: 0.5, articulation: 'legato' }]
+    expect(toggleNote(notes, 4, 62, 4)).toEqual([
+      { step: 4, length: 4, midi: 62, velocity: 0.5, articulation: 'legato' },
+    ])
+  })
+
+  describe('note gate', () => {
+    const note = (articulation?: MelodyNote['articulation']): MelodyNote => ({
+      step: 0,
+      length: 4,
+      midi: 60,
+      articulation,
+    })
+
+    it('leaves a plain note with the usual gap', () => {
+      expect(noteGate(note(), 2, 0.5, 0.95)).toBe(2 * 0.5 * 0.95)
+    })
+
+    it('holds a legato note to its full length and stops it at the same pitch struck again', () => {
+      expect(noteGate(note('legato'), 2, 0.5, 0.95)).toBe(1)
+      expect(noteGate(note('legato'), 2, 0.5, 0.95, 1.5)).toBe(0.75)
+    })
+
+    it('halves a staccato note and keeps a minimum', () => {
+      expect(noteGate(note('staccato'), 2, 0.5, 0.95)).toBeCloseTo(0.475)
+      expect(noteGate(note('staccato'), 0.25, 0.5, 0.95)).toBeCloseTo(0.5 * 0.125)
+      expect(noteGate(note('staccato'), 0.1, 0.5, 0.95)).toBeCloseTo(0.1 * 0.5 * 0.95)
+    })
+  })
+
+  it('measures the distance to the next onset of the same pitch', () => {
+    const notes: MelodyNote[] = [
+      { step: 0, length: 8, midi: 60 },
+      { step: 2, length: 2, midi: 64 },
+      { step: 6, length: 2, midi: 60 },
+    ]
+    expect(untilSamePitch(notes, notes[0])).toBe(1.5)
+    expect(untilSamePitch(notes, notes[1])).toBe(Infinity)
   })
 })

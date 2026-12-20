@@ -10,7 +10,7 @@ import type { Position } from '../types'
 import { MELODY_SOUNDS, playMelody, trackBus } from '../audio'
 import type { MelodyTrack } from '../hooks/usePlayback'
 import type { Chord } from '../theory/chords'
-import { rollRange, STEPS_PER_BEAT, toggleNote } from '../theory/melody'
+import { rollRange, STEPS_PER_BEAT, toggleNote, type Articulation, type MelodyNote } from '../theory/melody'
 import { mod, type SpelledNote } from '../theory/notes'
 import { startsOf } from '../theory/timeline'
 import { pitchName, rollNotes, type RollNote } from './rollTones'
@@ -20,6 +20,7 @@ import { TrackSummary } from './compact/TrackSummary'
 import { trackLabel } from '../song/names'
 import { barsLabel } from './song/format'
 import { trackKey } from './moduleLayout'
+import { DraftNumberInput } from './DraftInputs'
 import { OptionSelect } from './OptionSelect'
 import { namedOptions } from './selectData'
 import { useScene } from './sceneContext'
@@ -52,6 +53,24 @@ interface Sounding {
   length: number
   midi: number
 }
+
+// A note is picked by where it is written, so a transpose does not lose it.
+interface Picked {
+  step: number
+  midi: number
+}
+
+const isPicked = (n: MelodyNote, picked: Picked | null) =>
+  picked !== null && n.step === picked.step && n.midi === picked.midi
+
+const ARTICULATION_CHOICES: [Articulation | 'normal', string][] = [
+  ['normal', 'Normal'],
+  ['legato', 'Legato'],
+  ['staccato', 'Staccato'],
+]
+
+// The softest a note is drawn, so a quiet note stays readable.
+const quietest = 0.45
 
 // The grid itself never changes while a note plays, so it is memoised apart from the notes.
 const RollCells = memo(function RollCells({
@@ -160,6 +179,8 @@ interface RollProps {
   scale: SpelledNote[]
   playing: number | null
   heard: RollNote[]
+  picked: Picked | null
+  onPick: (picked: Picked | null) => void
   onChange: (track: MelodyTrack) => void
 }
 
@@ -174,6 +195,8 @@ function PianoRoll({
   scale,
   playing,
   heard,
+  picked,
+  onPick,
   onChange,
 }: RollProps) {
   const live = useRef<HTMLDivElement | null>(null)
@@ -188,16 +211,20 @@ function PianoRoll({
   const starts = useMemo(() => startsOf(lengths).map((beats) => beats * STEPS_PER_BEAT), [lengths])
   const toggle = useCallback(
     (step: number, midi: number) => {
-      const notes = toggleNote(track.notes, step, midi - track.transpose, noteLength)
+      const written = midi - track.transpose
+      const notes = toggleNote(track.notes, step, written, noteLength)
       if (notes.length > track.notes.length) playMelody(midi, 0.4, 0, track.sound, 1, trackBus(track.id))
       onChange({ ...track, notes })
+      const hit = notes.find((n) => n.midi === written && step >= n.step && step < n.step + n.length)
+      onPick(hit ? { step: hit.step, midi: hit.midi } : null)
     },
-    [track, noteLength, onChange],
+    [track, noteLength, onChange, onPick],
   )
   const remove = ({ row, col }: Cell) => {
     const midi = TOP - row - track.transpose
     const notes = track.notes.filter((n) => !(n.midi === midi && col >= n.step && col < n.step + n.length))
     if (notes.length !== track.notes.length) onChange({ ...track, notes })
+    if (track.notes.some((n) => isPicked(n, picked) && !notes.includes(n))) onPick(null)
   }
   const roving = useRovingGrid({
     bounds: { rowMin: TOP - hi, rowMax: TOP - lo, colMin: 0, colMax: steps - 1 },
@@ -248,16 +275,24 @@ function PianoRoll({
             <button
               key={k}
               type="button"
-              className="roll-note"
+              className={clsx('roll-note', isPicked(track.notes[k], picked) && 'picked')}
               data-tone={heard[k]?.tone}
+              data-velocity={n.velocity}
+              data-articulation={n.articulation}
               data-start={n.step / STEPS_PER_BEAT}
               data-end={(n.step + n.length) / STEPS_PER_BEAT}
               title={heard[k]?.title ?? pitchName(n.midi, scale)}
               tabIndex={-1}
               aria-hidden="true"
               onMouseDown={(e) => e.preventDefault()}
-              style={{ gridRow: hi - n.midi + 2, gridColumn: `${n.step + 2} / span ${n.length}` }}
-              onClick={() => toggle(n.step, n.midi)}
+              style={{
+                gridRow: hi - n.midi + 2,
+                gridColumn: `${n.step + 2} / span ${n.length}`,
+                opacity: n.velocity === undefined ? undefined : quietest + (1 - quietest) * n.velocity,
+              }}
+              onClick={(e) =>
+                e.shiftKey ? onPick({ step: n.step, midi: track.notes[k].midi }) : toggle(n.step, n.midi)
+              }
             />
           ),
         )}
@@ -276,6 +311,24 @@ export function TrackModule({ track, onChange }: Props) {
   const { chords, scale, chordLengths: lengths, derived, bar, mainPlaying: playing, position } = useScene()
   const total = derived.timeline.total
   const [noteLength, setNoteLength] = useState(2)
+  const [picked, setPicked] = useState<Picked | null>(null)
+  const note = track.notes.find((n) => isPicked(n, picked))
+  const edit = (patch: Pick<MelodyNote, 'velocity' | 'articulation'>) => {
+    if (!note) return
+    const { velocity, articulation, ...rest } = { ...note, ...patch }
+    onChange({
+      ...track,
+      notes: track.notes.map((n) =>
+        n === note
+          ? {
+              ...rest,
+              ...(velocity !== undefined && velocity < 1 && { velocity }),
+              ...(articulation && { articulation }),
+            }
+          : n,
+      ),
+    })
+  }
   const { noteColors } = usePrefs()
   const heard = useMemo(
     () =>
@@ -371,12 +424,38 @@ export function TrackModule({ track, onChange }: Props) {
               multiline
               w={240}
               withArrow
-              label="Click an empty cell to add a note of this length. Click a note to give it this length, click it again to remove it. With the keyboard, Tab to the grid, move with the arrow keys, press Enter to add or change a note and Delete to remove it."
+              label="Click an empty cell to add a note of this length. Click a note to give it this length, click it again to remove it. The note you added or changed last is the one picked for its level and articulation, Shift-click a note to pick it without changing it. With the keyboard, Tab to the grid, move with the arrow keys, press Enter to add or change a note and Delete to remove it."
             >
               <span className="info-icon">
                 <IconInfoCircle size={14} />
               </span>
             </Tooltip>
+          </div>
+          <div className="track-control">
+            <span className="track-control-label">Picked note</span>
+            <DraftNumberInput
+              w={84}
+              size="xs"
+              aria-label="Note velocity"
+              suffix="%"
+              min={1}
+              max={100}
+              step={5}
+              allowDecimal={false}
+              allowNegative={false}
+              disabled={!note}
+              value={note ? Math.round((note.velocity ?? 1) * 100) : ''}
+              onCommit={(v) => edit({ velocity: v / 100 })}
+            />
+            <SegmentedControl
+              size="xs"
+              radius="sm"
+              aria-label="Note articulation"
+              disabled={!note}
+              value={note?.articulation ?? 'normal'}
+              onChange={(v) => edit({ articulation: v === 'normal' ? undefined : (v as Articulation) })}
+              data={ARTICULATION_CHOICES.map(([value, label]) => ({ value, label }))}
+            />
           </div>
           <MoreMenu width={260}>
             <TextInput
@@ -409,6 +488,8 @@ export function TrackModule({ track, onChange }: Props) {
           scale={scale}
           playing={playing}
           heard={heard}
+          picked={picked}
+          onPick={setPicked}
           onChange={onChange}
         />
       </Stack>

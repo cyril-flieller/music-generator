@@ -132,6 +132,14 @@
   filter: brightness(0.9);
 }
 
+.roll-note.picked {
+  box-shadow:
+    var(--ring),
+    var(--edge),
+    0 0 0 2px var(--text-body);
+  z-index: 2;
+}
+
 .roll-note.playing {
   --ring: var(--ring-playing-out);
   z-index: 2;

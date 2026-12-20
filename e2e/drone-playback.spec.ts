@@ -1,8 +1,8 @@
-import { expect, test } from './fixtures.ts'
+import { expect, openSettings, test } from './fixtures.ts'
 
 test('the compact drone fills in as the playhead advances, like the tracks next to it', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await openSettings(page)
   await page.getByRole('button', { name: 'Load demo' }).click()
   await page.getByRole('menuitem', { name: 'La jument de Michao' }).click()
   await page.getByRole('button', { name: 'Replace song' }).click()

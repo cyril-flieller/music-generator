@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures.ts'
+import { expect, openSettings, test } from './fixtures.ts'
 
 const SCENES = [
   ['La jument de Michao', 'Winter'],
@@ -11,7 +11,7 @@ const ABBREVIATIONS = ['BD', 'SD', 'CP', 'RS', 'TM', 'CH', 'OH', 'RD', 'CR']
 
 async function load(page: Page, demo: string, part: string) {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await openSettings(page)
   await page.getByRole('button', { name: 'Load demo' }).click()
   await page.getByRole('menuitem', { name: demo }).click()
   await page.getByRole('button', { name: 'Replace song' }).click()

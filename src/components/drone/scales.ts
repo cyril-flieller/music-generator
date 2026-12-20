@@ -36,3 +36,49 @@ export function formatBars(bars: number, none = 'None') {
 }
 
 export const formatPercent = (v: number) => `${Math.round(v)}%`
+
+// A slider over a range that is heard as ratios, such as seconds or milliseconds. Every step multiplies the value by the
+// same factor. Values keep one decimal below ten and are whole numbers above.
+export function ratioScale(lo: number, hi: number, step = 1.12): Scale {
+  const round = (v: number) => clamp(v < 10 ? Math.round(v * 10) / 10 : Math.round(v), lo, hi)
+  const span = Math.log(hi / lo)
+  return {
+    min: lo,
+    max: hi,
+    reset: lo,
+    toPos: (v) => clamp(Math.log(clamp(v, lo, hi) / lo) / span, 0, 1),
+    fromPos: (pos) => round(lo * Math.exp(clamp(pos, 0, 1) * span)),
+    next: (v, dir, size) => {
+      const k = size === 'page' ? step ** 4 : size === 'fine' ? step ** 0.4 : step
+      const next = dir > 0 ? v * k : v / k
+      const moved = round(next)
+      if (moved !== round(v)) return moved
+      return clamp(round(v) + dir * (v < 10 ? 0.1 : 1), lo, hi)
+    },
+  }
+}
+
+// The amount of a route, -100 to +100. A pointer that lands near zero snaps to it, a key never does.
+export const amountScale: Scale = {
+  min: -100,
+  max: 100,
+  reset: 0,
+  toPos: (v) => (clamp(v, -100, 100) + 100) / 200,
+  fromPos: (pos) => Math.round(clamp(pos, 0, 1) * 200 - 100),
+  next: (v, dir, size) => clamp(Math.round(v) + dir * (size === 'page' ? 20 : size === 'fine' ? 1 : 5), -100, 100),
+  snap: { value: 0, radius: 0.03 },
+}
+
+// The same for the list of a modulator, where zero is not a route: a key steps over it.
+export const activeAmountScale: Scale = {
+  ...amountScale,
+  next: (v, dir, size) => {
+    const next = amountScale.next(v, dir, size)
+    return next === 0 ? dir * (size === 'fine' ? 1 : 5) : next
+  },
+}
+
+export const formatAmount = (v: number) => (v > 0 ? `+${Math.round(v)}` : String(Math.round(v)))
+
+export const formatSeconds = (s: number) => `${s < 10 ? s.toFixed(1) : Math.round(s)} s`
+export const formatMs = (ms: number) => `${Math.round(ms)} ms`

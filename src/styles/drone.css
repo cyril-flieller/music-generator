@@ -28,7 +28,8 @@
   align-items: start;
 }
 
-.drone-zones > .drone-sound {
+.drone-zones > .drone-sound,
+.drone-zones > .drone-motion {
   grid-column: 1 / -1;
 }
 
@@ -516,6 +517,264 @@
   fill: var(--tool-action-on-bg);
 }
 
+/* Locks: a small toggle in the head of a layer or a zone, pushed to the right. */
+.drone-lock {
+  margin-left: auto;
+}
+
+/* The lock of a zone head sits after the zone's own controls. */
+.drone-zone-head > .drone-lock {
+  margin-left: 0;
+}
+
+/* The shapes that stand in for a stroke, and the way back to Orbit. */
+.drone-shapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.drone-pad-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* The header button that varies everything unlocked. */
+.drone-vary.mantine-Button-root,
+.drone-vary.tool-btn {
+  flex: none;
+}
+
+/* Motion: one card per modulator, then a table of every route. */
+.drone-motion-hint {
+  flex: 1 1 14rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.drone-mods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--mantine-spacing-lg);
+}
+
+.drone-mod {
+  min-width: 0;
+}
+
+.drone-mod[data-mod='1'] {
+  --mod: var(--mod-1);
+}
+
+.drone-mod[data-mod='2'] {
+  --mod: var(--mod-2);
+}
+
+.drone-mod[data-mod='3'] {
+  --mod: var(--mod-3);
+}
+
+.drone-mod[data-mod='4'] {
+  --mod: var(--mod-4);
+}
+
+.drone-mod-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  margin-bottom: 6px;
+}
+
+.drone-mod-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.drone-mod-count {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.drone-mod-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--mod-1);
+  color: var(--mod-on);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.drone-mod-badge[data-mod='2'] {
+  background: var(--mod-2);
+}
+
+.drone-mod-badge[data-mod='3'] {
+  background: var(--mod-3);
+}
+
+.drone-mod-badge[data-mod='4'] {
+  background: var(--mod-4);
+}
+
+.drone-mod-canvas {
+  display: block;
+  width: 100%;
+  height: 56px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--surface-sunken);
+}
+
+.drone-mod-settings {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.drone-mod .drone-route .mx-fill {
+  background: var(--mod);
+}
+
+/* The routes of one modulator. */
+.drone-routes {
+  margin-top: 10px;
+}
+
+.drone-route-list {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.drone-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 6px;
+}
+
+.drone-routes-empty {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* A modulator range on the rail of the slider it moves, and the value heard now, which the loop shows and hides. */
+.drone .mx-live:not([data-heard]) {
+  display: none;
+}
+
+.drone-matrix {
+  margin-top: var(--mantine-spacing-lg);
+}
+
+.drone-matrix > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.drone-matrix > summary:focus-visible {
+  outline: 2px solid var(--state-focus);
+  outline-offset: 2px;
+}
+
+.drone-matrix-scroll {
+  margin-top: 8px;
+  overflow-x: auto;
+}
+
+.drone-matrix-grid {
+  display: grid;
+  grid-template-columns: 9rem repeat(10, minmax(4.75rem, 1fr));
+  align-items: end;
+  column-gap: 10px;
+  row-gap: 6px;
+  min-width: 62rem;
+}
+
+.drone-matrix-row {
+  display: contents;
+}
+
+.drone-matrix-dest {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.drone-matrix-mod {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.drone-matrix-cell .drone-param-head {
+  justify-content: center;
+}
+
+.drone-matrix-cell .mx-fill {
+  background: var(--mod-range);
+}
+
+/* The menu of destinations and the modulator chips of the phone layout. */
+.drone-menu-item.mantine-Menu-item {
+  font-size: 14px;
+}
+
+.drone-modchip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.drone-modchip-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.drone-modchip-count {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.drone-modchip-name {
+  font-size: 12px;
+}
+
+.drone-mini-mod {
+  fill: none;
+  stroke: var(--mod-1);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+
 /* Tabs of the phone layout. */
 .drone-tabs .mantine-Tabs-list {
   margin-bottom: var(--mantine-spacing-md);
@@ -558,6 +817,12 @@
     height: 120px;
   }
 
+  .drone-layer-chips .mantine-SegmentedControl-label,
+  .drone-mod-chips .mantine-SegmentedControl-label {
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+
   .drone-sliders {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -598,6 +863,19 @@
   }
 
   .drone-select.mantine-Select-input {
+    min-height: var(--touch);
+  }
+
+  .drone .drone-shape,
+  .drone .drone-add-route,
+  .drone-vary.mantine-Button-root,
+  .drone-vary.tool-btn {
+    min-width: var(--touch);
+    min-height: var(--touch);
+  }
+
+  .drone-menu-item.mantine-Menu-item,
+  .drone-matrix > summary {
     min-height: var(--touch);
   }
 }

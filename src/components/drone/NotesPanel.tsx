@@ -13,6 +13,7 @@ import {
 import { useScene } from '../sceneContext'
 import { ToolButton } from '../ToolButton'
 import { useDrone } from './context'
+import { LockButton } from './LockButton'
 import { ParamSlider } from './ParamSlider'
 import { discreteScale, formatBars } from './scales'
 import { ValueSlider } from './ValueSlider'
@@ -53,6 +54,7 @@ export function NotesPanel({ title }: { title?: string }) {
           onChange={(follow) => setNotes({ follow: follow as DroneFollow })}
           data={DRONE_FOLLOWS.map((f) => ({ value: f, label: FOLLOW_LABELS[f] }))}
         />
+        <LockButton lock="notes" />
       </div>
       <VoiceLanes
         voicings={voicings}

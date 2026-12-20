@@ -338,6 +338,50 @@ describe.each(SCHEMES)('%s scheme', (scheme: Scheme) => {
       }
     })
 
+    describe('the four drone modulators', () => {
+      const MODS = ['--mod-1', '--mod-2', '--mod-3', '--mod-4']
+      const colors = MODS.map(hex)
+      const taken = [
+        '--state-playing',
+        '--state-lock',
+        '--tool-action-on-bg',
+        '--drum-kick',
+        '--drum-snare',
+        '--drum-metal',
+        '--drum-other',
+      ]
+
+      it('stay away from the playing violet, the action blue and every drum voice', () => {
+        for (const [i, mod] of colors.entries())
+          for (const name of taken)
+            expect(distance(mod, hex(name), 'normal'), `${MODS[i]} against ${name}`).toBeGreaterThanOrEqual(15)
+      })
+
+      it('stay away from the reds kept for danger and clipping', () => {
+        const reds = ['#ff6b6b', '#fa5252', '#f03e3e', '#e03131'].map((hexa) => toLab(rgbOf(hexa)))
+        for (const [i, mod] of colors.entries())
+          expect(Math.min(...reds.map((red) => deltaE2000(toLab(mod), red))), MODS[i]).toBeGreaterThan(15)
+      })
+
+      it('are told apart from each other in color, and their number does the rest for the other visions', () => {
+        for (let a = 0; a < 4; a++)
+          for (let b = a + 1; b < 4; b++)
+            expect(distance(colors[a], colors[b], 'normal'), `${MODS[a]} and ${MODS[b]}`).toBeGreaterThanOrEqual(20)
+      })
+
+      it('read as a line or a range, 3:1, on the page surface and on the sunken one of a curve', () => {
+        for (const [i, mod] of colors.entries()) {
+          expect(contrast(mod, S.base), `${MODS[i]} on the surface`).toBeGreaterThanOrEqual(3)
+          expect(contrast(mod, hex('--surface-sunken')), `${MODS[i]} on the sunken surface`).toBeGreaterThanOrEqual(3)
+        }
+      })
+
+      it('carry the number of the modulator at 4.5:1', () => {
+        for (const [i, mod] of colors.entries())
+          expect(contrast(hex('--mod-on'), mod), `${MODS[i]} badge`).toBeGreaterThanOrEqual(4.5)
+      })
+    })
+
     it('sets names the strip can read: a lock color for the roman numerals and the upcoming chords', () => {
       expect(hex('--state-lock')).toBeTruthy()
     })

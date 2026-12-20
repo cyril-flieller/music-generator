@@ -7,7 +7,7 @@ import { renderDrone } from '../../test/droneView'
 import { PartialsEditor } from './PartialsEditor'
 
 vi.mock('../../audio', () => ({ sendDrone: vi.fn() }))
-vi.mock('./useLoop', () => ({ useLoopCanvas: () => {} }))
+vi.mock('./useLoop', () => ({ useLoopCanvas: () => {}, useLoopEffect: () => {} }))
 
 let frames: FrameRequestCallback[] = []
 const runFrame = () => {

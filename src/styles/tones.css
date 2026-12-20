@@ -79,6 +79,14 @@
   --drum-metal: #5b6b7c;
   --drum-other: #7a5c4a;
 
+  /* The four drone modulators: green, gold, magenta and teal. None is violet (what plays), blue (the tools), red (danger) or
+     a drum voice. Their number is always written next to the color. */
+  --mod-1: #11803a;
+  --mod-2: #806e10;
+  --mod-3: #8f1466;
+  --mod-4: #118080;
+  --mod-on: #ffffff;
+
   /* Violet means current: what plays, and what is selected while nothing plays. A selected item is the tint, a playing one
      the wash. They are the only violet of the app, and blue is left to the action tools. */
   --state-playing: #5f3dc4;
@@ -199,6 +207,12 @@
   --drum-snare: #b39ae0;
   --drum-metal: #9db0c4;
   --drum-other: #d1a68a;
+
+  --mod-1: #7be08c;
+  --mod-2: #e0cf7b;
+  --mod-3: #e07bbe;
+  --mod-4: #7be0e0;
+  --mod-on: #14121c;
 
   --state-playing: #a78bfa;
   --state-playing-tint: #2d2650;

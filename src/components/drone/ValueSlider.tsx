@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import type { SceneDrone } from '../../theory/droneTypes'
 import { clsx } from '../../util/clsx'
 import { TrackSlider } from '../mixer/TrackSlider'
 import type { Scale } from '../mixer/scales'
 import { useDrone } from './context'
+import type { Clock, ModIndex } from './motion'
+import { useLoopEffect } from './useLoop'
 
 interface Props {
   // The visible name, and the accessible one when `name` is not given.
@@ -16,8 +18,15 @@ interface Props {
   valueText?: (value: number) => string
   onCommit: (value: number) => void
   onReset?: () => void
+  // The span a modulator sweeps the value over, in the color of the one that moves it most.
   range?: { from: number; to: number }
-  live?: number
+  mod?: ModIndex | null
+  // The value heard at this clock, for the marker on the rail. The loop moves it, a render never does.
+  liveOf?: (clock: Clock) => number | null
+  // Where the filled part of the rail starts: at the left end, or at zero for a value that goes both ways.
+  fill?: 'start' | 'center'
+  // Only the value over the rail, for a cell of a table that names it already.
+  compact?: boolean
   // The whole patch with this value in it. Given, a drag is heard while the scene plays, before it is stored.
   toPatch?: (value: number) => SceneDrone
   className?: string
@@ -34,17 +43,34 @@ export function ValueSlider({
   onCommit,
   onReset,
   range,
-  live,
+  mod,
+  liveOf,
+  compact,
+  fill = 'start',
   toPatch,
   className,
 }: Props) {
-  const { preview: heard } = useDrone()
+  const { preview: heard, canvases, clock } = useDrone()
+  const root = useRef<HTMLDivElement>(null)
   const [preview, setPreview] = useState<number | null>(null)
   const shown = preview ?? value
+  useLoopEffect(canvases, () => {
+    if (!liveOf) return
+    const marker = root.current?.querySelector<HTMLElement>('.mx-live')
+    if (!marker) return
+    const now = clock()
+    const at = now ? liveOf(now) : null
+    if (at === null) marker.removeAttribute('data-heard')
+    else {
+      marker.setAttribute('data-heard', '')
+      marker.style.setProperty('--at', String(scale.toPos(at)))
+    }
+  })
+  const style = mod == null ? undefined : ({ '--mod-range': `var(--mod-${mod + 1})` } as CSSProperties)
   return (
-    <div className={clsx('drone-param', className)}>
+    <div ref={root} className={clsx('drone-param', compact && 'compact', className)} style={style}>
       <div className="drone-param-head">
-        <span>{label}</span>
+        {!compact && <span>{label}</span>}
         <span className="drone-param-value">{format(shown)}</span>
       </div>
       <TrackSlider
@@ -52,9 +78,9 @@ export function ValueSlider({
         value={shown}
         label={name ?? label}
         valueText={(valueText ?? format)(shown)}
-        fill="start"
+        fill={fill}
         range={range}
-        live={live}
+        live={liveOf ? shown : undefined}
         className="drone-slider"
         onChange={(v, drag) => {
           if (!drag) return

@@ -1,10 +1,11 @@
 import { SegmentedControl, Switch } from '@mantine/core'
 import { useRef, useState, type ReactNode } from 'react'
 import { usePhone } from '../../hooks/usePhone'
-import { FILTER_TYPES, type DroneLayer, type FilterType } from '../../theory/droneTypes'
+import { FILTER_TYPES, type DroneLayer, type FilterType, type GrainSource } from '../../theory/droneTypes'
 import { OptionSelect } from '../OptionSelect'
-import { drawAir, drawFilter, drawSwarm, type LayerFrame } from './canvas'
+import { drawAir, drawFilter, drawGrain, drawSwarm, type LayerFrame } from './canvas'
 import { useDrone } from './context'
+import { LockButton } from './LockButton'
 import { ParamSlider } from './ParamSlider'
 import { PartialsEditor } from './PartialsEditor'
 import { useLoopCanvas } from './useLoop'
@@ -53,6 +54,7 @@ function LayerCard({ layer, title, draw, children }: CardProps) {
             send({ type: 'drone/patch', patch: { layers: { ...drone.layers, [layer]: e.currentTarget.checked } } })
           }
         />
+        <LockButton lock={layer} />
       </div>
       {draw && <Picture draw={draw} on={on} />}
       <div className="drone-sliders drone-layer-sliders">{children}</div>
@@ -60,9 +62,17 @@ function LayerCard({ layer, title, draw, children }: CardProps) {
   )
 }
 
+const TRACK_PREFIX = 'track:'
+const FIXED_SOURCES: { value: string; label: string }[] = [
+  { value: 'harmonics', label: 'Harmonics' },
+  { value: 'swarm', label: 'Swarm' },
+  { value: 'chords', label: 'Chords module' },
+]
+
 const LAYER_TITLES = [
   ['swarm', 'Swarm'],
   ['harmonics', 'Harmonics'],
+  ['grain', 'Grain'],
   ['air', 'Air'],
   ['filter', 'Filter'],
 ] as const
@@ -70,9 +80,25 @@ const LAYER_TITLES = [
 type Shown = (typeof LAYER_TITLES)[number][0]
 
 export function SoundPanel({ title }: { title?: string }) {
-  const { drone, send } = useDrone()
+  const { drone, send, tracks } = useDrone()
   const phone = usePhone()
   const [shown, setShown] = useState<Shown>('swarm')
+
+  const sources = [
+    ...FIXED_SOURCES,
+    ...tracks.map((t) => ({ value: `${TRACK_PREFIX}${t.id}`, label: `Track: ${t.name}` })),
+  ]
+  const { source, track } = drone.grain
+  const current = source === 'track' && track !== null ? `${TRACK_PREFIX}${track}` : source
+  const setSource = (value: string) =>
+    send({
+      type: 'drone/patch',
+      patch: {
+        grain: value.startsWith(TRACK_PREFIX)
+          ? { source: 'track', track: Number(value.slice(TRACK_PREFIX.length)) }
+          : { source: value as GrainSource, track: null },
+      },
+    })
 
   const cards: Record<Shown, ReactNode> = {
     swarm: (
@@ -89,6 +115,22 @@ export function SoundPanel({ title }: { title?: string }) {
         <ParamSlider param="hLevel" group="Harmonics" />
         <ParamSlider param="hTilt" group="Harmonics" />
         <ParamSlider param="hStretch" group="Harmonics" />
+      </LayerCard>
+    ),
+    grain: (
+      <LayerCard key="grain" layer="grain" title="Grain" draw={drawGrain}>
+        <OptionSelect
+          size="xs"
+          aria-label="Grain source"
+          classNames={{ input: 'drone-select' }}
+          data={sources}
+          value={sources.some((o) => o.value === current) ? current : 'harmonics'}
+          onChange={setSource}
+        />
+        <ParamSlider param="gLevel" group="Grain" />
+        <ParamSlider param="gSize" group="Grain" />
+        <ParamSlider param="gDensity" group="Grain" />
+        <ParamSlider param="gScatter" group="Grain" />
       </LayerCard>
     ),
     air: (

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sendDrone } from '../../audio'
 import { defaultDrone } from '../../song/scene'
 import type { DroneAction } from '../../song/actions'
+import type { SceneDrone } from '../../song/types'
 import { renderUi } from '../../test/dom'
 import { DroneContext, type DroneView } from './context'
 import { DronePad } from './DronePad'
@@ -29,20 +30,22 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
-function setup(puck: [number, number] = [0.5, 0.5], playing = false) {
+function setup(puck: [number, number] = [0.5, 0.5], playing = false, over: Partial<SceneDrone> = {}) {
   const sent: DroneAction[] = []
-  const drone = { ...defaultDrone(), puck }
+  const drone = { ...defaultDrone(), puck, ...over }
   const view: DroneView = {
     drone,
     send: (a) => sent.push(a),
     corners: ['Calm', 'Glass', 'Swarm', 'Storm'],
     bars: () => (playing ? 3 : null),
+    clock: () => (playing ? { bars: 3, seconds: 7, bpm: 100 } : null),
     canvases: { loop: new DroneLoop(), palette: () => ({}) as never, forgetPalette: () => {} },
     preview: new Preview(
       () => drone,
       () => playing,
     ),
     voicings: [],
+    tracks: [],
   }
   renderUi(
     <DroneContext.Provider value={view}>
@@ -98,6 +101,55 @@ describe('DronePad pointer', () => {
     pointer(pad, 'pointercancel', 150, 75)
     expect(sent).toEqual([])
     expect(screen.getByRole('slider', { name: 'Pad X, left to right' }).getAttribute('aria-valuenow')).toBe('50')
+  })
+})
+
+describe('DronePad draw', () => {
+  const draw = (): Partial<SceneDrone> => ({ path: { ...defaultDrone().path, mode: 'draw', drawn: null } })
+
+  it('records a stroke and stores the path and its center once, on release', () => {
+    const { pad, sent } = setup([0.5, 0.5], false, draw())
+    pointer(pad, 'pointerdown', 40, 20)
+    pointer(pad, 'pointermove', 120, 20)
+    pointer(pad, 'pointermove', 120, 60)
+    expect(sent).toEqual([])
+    pointer(pad, 'pointerup', 40, 60)
+    expect(sent).toHaveLength(1)
+    const action = sent[0] as { type: string; patch: { path: SceneDrone['path']; puck: [number, number] } }
+    expect(action.type).toBe('drone/patch')
+    expect(action.patch.path.mode).toBe('draw')
+    expect(action.patch.path.drawn).toHaveLength(64)
+    for (const [x, y] of action.patch.path.drawn!) {
+      expect(x).toBeGreaterThanOrEqual(0.2)
+      expect(x).toBeLessThanOrEqual(0.6)
+      expect(y).toBeGreaterThanOrEqual(0.2)
+      expect(y).toBeLessThanOrEqual(0.6)
+    }
+    expect(action.patch.puck[0]).toBeCloseTo(0.4, 1)
+    expect(action.patch.puck[1]).toBeCloseTo(0.4, 1)
+  })
+
+  it('does not move the home point while it draws', () => {
+    const { pad } = setup([0.5, 0.5], false, draw())
+    pointer(pad, 'pointerdown', 40, 20)
+    pointer(pad, 'pointermove', 150, 75)
+    expect(screen.getByRole('slider', { name: 'Pad X, left to right' }).getAttribute('aria-valuenow')).toBe('50')
+  })
+
+  it('keeps nothing from a tap or a stroke that is cancelled', () => {
+    const { pad, sent } = setup([0.5, 0.5], false, draw())
+    pointer(pad, 'pointerdown', 40, 20)
+    pointer(pad, 'pointerup', 41, 20)
+    pointer(pad, 'pointerdown', 40, 20)
+    pointer(pad, 'pointermove', 150, 75)
+    pointer(pad, 'pointercancel', 150, 75)
+    expect(sent).toEqual([])
+  })
+
+  it('says how to draw, and offers the keyboard a way through the shapes', () => {
+    setup([0.5, 0.5], false, draw())
+    expect(screen.getByText('Draw a path here')).toBeTruthy()
+    expect(document.body.textContent).toContain('pick a shape below')
   })
 })
 

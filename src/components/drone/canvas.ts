@@ -2,6 +2,7 @@ import { hash } from '../../theory/drone/noise'
 import { paramAt } from '../../theory/drone/patch'
 import { puckAt } from '../../theory/drone/path'
 import type { DroneParam, FilterType, Point, SceneDrone } from '../../theory/droneTypes'
+import { STILL, modAt, type Clock, type ModIndex } from './motion'
 
 // The canvas colors are custom properties of the module (drone.css), resolved by the browser at draw time, so a scheme
 // change only needs them read again.
@@ -16,6 +17,10 @@ const TOKENS = {
   waveSoft: '--drone-wave-soft',
   fill: '--drone-fill',
   axis: '--drone-axis',
+  mod1: '--mod-1',
+  mod2: '--mod-2',
+  mod3: '--mod-3',
+  mod4: '--mod-4',
 } as const
 
 export type Palette = Record<keyof typeof TOKENS, string>
@@ -55,6 +60,8 @@ export interface PadFrame {
   // Drone clock in bars, or null when nothing sounds.
   bars: number | null
   palette: Palette
+  // The stroke being drawn, which stands in for the path until the hand lifts.
+  stroke?: Point[] | null
 }
 
 // The point that sounds at this frame, or null while nothing plays.
@@ -103,7 +110,7 @@ export function drawPad(ctx: CanvasRenderingContext2D, w: number, h: number, tim
   }
   ctx.globalAlpha = 1
 
-  const line = pathPoints(drone, home)
+  const line = frame.stroke ? frame.stroke : pathPoints(drone, home)
   if (line.length > 1) {
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
@@ -163,6 +170,29 @@ export function drawSwarm(ctx: CanvasRenderingContext2D, w: number, h: number, t
     }
     ctx.globalAlpha = (frame.on ? 0.3 : 0.12) + (frame.on ? 0.5 : 0.1) * (1 - Math.abs(o))
     ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+}
+
+// Grain: small clouds drifting across, as many as the density, as wide as the size, as scattered as the scatter.
+export function drawGrain(ctx: CanvasRenderingContext2D, w: number, h: number, time: number, frame: LayerFrame) {
+  const { drone, palette } = frame
+  const live = soundingPoint(drone, frame.home, frame.bars) ?? frame.home
+  const level = (param: DroneParam) => paramAt(drone, param, live) / 100
+  const count = Math.round(6 + level('gDensity') * 70)
+  const size = 3 + level('gSize') * (w * 0.2 - 3)
+  const scatter = level('gScatter')
+  const t = frame.bars === null ? 0 : time
+  ctx.fillStyle = palette.wave
+  for (let i = 0; i < count; i++) {
+    const u = (hash(i) + t / 12) % 1
+    const lap = Math.floor(hash(i) + t / 12)
+    const x = (1 - u) * (w + size) - size / 2
+    const y = h / 2 + (hash(i * 7 + lap) - 0.5) * scatter * h * 0.95
+    ctx.globalAlpha = (frame.on ? 0.3 : 0.12) + hash(i + 3) * (frame.on ? 0.6 : 0.2)
+    ctx.beginPath()
+    ctx.ellipse(x, y, size / 2, 2.6, 0, 0, Math.PI * 2)
+    ctx.fill()
   }
   ctx.globalAlpha = 1
 }
@@ -233,4 +263,66 @@ export function drawFilter(ctx: CanvasRenderingContext2D, w: number, h: number, 
   ctx.strokeStyle = palette.wave
   ctx.stroke()
   ctx.globalAlpha = 1
+}
+
+export const modColor = (palette: Palette, index: ModIndex) =>
+  [palette.mod1, palette.mod2, palette.mod3, palette.mod4][index]
+
+export interface ModFrame {
+  drone: SceneDrone
+  index: ModIndex
+  // The clock as heard now, or null while nothing sounds: the curve is drawn from the start of its cycle.
+  clock: Clock | null
+  palette: Palette
+}
+
+// Where the "now" mark sits across a curve: more room for what is coming than for what has been.
+const NOW = 0.72
+
+// How far a curve reaches, in seconds: two cycles, or two bars of the beat for a follow.
+export function modSpan(drone: SceneDrone, index: ModIndex, bpm: number) {
+  if (index === 3) return (2 * 240) / bpm
+  const c = index === 2 ? drone.mods.drift : drone.mods.waves[index]
+  return 2 * (c.sync ? (c.bars * 240) / bpm : c.seconds)
+}
+
+// A modulator over time: the past in full color, the coming part fainter, and a dot where it is now.
+export function drawMod(ctx: CanvasRenderingContext2D, w: number, h: number, _time: number, frame: ModFrame) {
+  const { drone, index, palette } = frame
+  const clock = frame.clock ?? STILL
+  const span = modSpan(drone, index, clock.bpm)
+  const unipolar = index === 3
+  const base = unipolar ? h - 6 : h / 2
+  const y = (v: number) => (unipolar ? h - 6 - v * (h - 12) : h / 2 - v * (h / 2 - 6))
+  const valueAt = (x: number) => modAt(drone, index, clock, (x / w - NOW) * span)
+
+  ctx.lineWidth = 1
+  ctx.strokeStyle = palette.axis
+  ctx.beginPath()
+  ctx.moveTo(0, base)
+  ctx.lineTo(w, base)
+  ctx.stroke()
+
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = 2
+  ctx.strokeStyle = modColor(palette, index)
+  for (const [from, to, alpha] of [
+    [0, NOW, 1],
+    [NOW, 1, 0.4],
+  ] as const) {
+    ctx.globalAlpha = alpha
+    ctx.beginPath()
+    ctx.moveTo(from * w, y(valueAt(from * w)))
+    for (let x = from * w + 1.5; x <= to * w; x += 1.5) ctx.lineTo(x, y(valueAt(x)))
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+
+  ctx.beginPath()
+  ctx.arc(NOW * w, y(valueAt(NOW * w)), 4.5, 0, Math.PI * 2)
+  ctx.fillStyle = frame.clock ? palette.sound : palette.wave
+  ctx.fill()
+  ctx.lineWidth = 2
+  ctx.strokeStyle = palette.soundRing
+  ctx.stroke()
 }

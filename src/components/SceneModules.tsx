@@ -152,7 +152,15 @@ export function SceneModules({ editor, prog, melody, playback, chordRhythms, lin
         />
       )}
 
-      {draft.drone && <DroneSection drone={draft.drone} send={dispatch} bars={playback.transport.droneBars} />}
+      {draft.drone && (
+        <DroneSection
+          drone={draft.drone}
+          send={dispatch}
+          bars={playback.transport.droneBars}
+          bpm={editor.song.bpm}
+          tracks={melody.tracks}
+        />
+      )}
 
       {melody.tracks.map((track) => (
         <TrackModule key={track.id} track={track} onChange={melody.update} />

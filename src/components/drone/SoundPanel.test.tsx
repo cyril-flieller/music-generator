@@ -3,12 +3,13 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sendDrone } from '../../audio'
 import { defaultDrone } from '../../song/scene'
+import type { SceneDrone } from '../../song/types'
 import { offsetFor } from '../../theory/drone/patch'
 import { renderDrone } from '../../test/droneView'
 import { SoundPanel } from './SoundPanel'
 
 vi.mock('../../audio', () => ({ sendDrone: vi.fn() }))
-vi.mock('./useLoop', () => ({ useLoopCanvas: () => {} }))
+vi.mock('./useLoop', () => ({ useLoopCanvas: () => {}, useLoopEffect: () => {} }))
 
 let frames: FrameRequestCallback[] = []
 const runFrame = () => {
@@ -117,5 +118,101 @@ describe('SoundPanel audible preview', () => {
     runFrame()
     pointer(el, 'pointerup', 70)
     expect(sendDrone).not.toHaveBeenCalled()
+  })
+})
+
+describe('SoundPanel grain', () => {
+  const tracks = [
+    { id: 4, name: 'Lead' },
+    { id: 7, name: 'Pad line' },
+  ]
+
+  it('has a Grain card with its switch, lock and four sliders in the units of the catalog', () => {
+    renderDrone(<SoundPanel />)
+    expect(screen.getByRole('group', { name: 'Grain' })).toBeTruthy()
+    expect((screen.getByRole('switch', { name: 'Grain' }) as HTMLInputElement).checked).toBe(true)
+    expect(slider('Grain size').getAttribute('aria-valuetext')).toMatch(/^\d+ ms$/)
+    expect(slider('Grain density').getAttribute('aria-valuetext')).toMatch(/^\d+ \/s$/)
+    expect(slider('Grain scatter').getAttribute('aria-valuetext')).toMatch(/^\d+ st$/)
+    expect(slider('Grain level').getAttribute('aria-valuetext')).toMatch(/^\d+%$/)
+  })
+
+  it('offers Harmonics, Swarm, Chords module and one entry per track of the scene', () => {
+    renderDrone(<SoundPanel />, { tracks })
+    fireEvent.click(screen.getByRole('combobox', { name: 'Grain source' }))
+    const options = within(screen.getByRole('listbox')).getAllByRole('option')
+    expect(options.map((o) => o.textContent)).toEqual([
+      'Harmonics',
+      'Swarm',
+      'Chords module',
+      'Track: Lead',
+      'Track: Pad line',
+    ])
+  })
+
+  it('stores a track source with its id, and a fixed one without', () => {
+    const { sent } = renderDrone(<SoundPanel />, { tracks })
+    fireEvent.click(screen.getByRole('combobox', { name: 'Grain source' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Track: Pad line' }))
+    expect(sent).toEqual([{ type: 'drone/patch', patch: { grain: { source: 'track', track: 7 } } }])
+    fireEvent.click(screen.getByRole('combobox', { name: 'Grain source' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Chords module' }))
+    expect(sent[1]).toEqual({ type: 'drone/patch', patch: { grain: { source: 'chords', track: null } } })
+  })
+
+  it('shows the track that is stored', () => {
+    renderDrone(<SoundPanel />, { tracks, drone: { ...defaultDrone(), grain: { source: 'track', track: 4 } } })
+    expect((screen.getByRole('combobox', { name: 'Grain source' }) as HTMLInputElement).value).toBe('Track: Lead')
+  })
+})
+
+describe('SoundPanel locks', () => {
+  it('has a lock per layer, named for what Vary keeps in it', () => {
+    renderDrone(<SoundPanel />)
+    expect(
+      screen.getByRole('button', { name: 'Lock Swarm: Vary keeps its level, voices, detune and shape' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'Lock Harmonics: Vary keeps its partials, level, tilt and stretch' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'Lock Grain: Vary keeps its level, size, density and scatter' }),
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Lock Air: Vary keeps its level, color and flutter' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Lock Filter: Vary keeps its cutoff, resonance and drive' })).toBeTruthy()
+  })
+
+  it('writes the locks as one patch, and shows a locked layer as pressed', () => {
+    const { sent, drone } = renderDrone(<SoundPanel />)
+    fireEvent.click(screen.getByRole('button', { name: /^Lock Air/ }))
+    expect(sent).toEqual([{ type: 'drone/patch', patch: { locks: { ...drone.locks, air: true } } }])
+  })
+
+  it('shows a locked layer as pressed', () => {
+    const base = defaultDrone()
+    renderDrone(<SoundPanel />, { drone: { ...base, locks: { ...base.locks, filter: true } } })
+    expect(screen.getByRole('button', { name: /^Lock Filter/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: /^Lock Swarm/ }).getAttribute('aria-pressed')).toBe('false')
+  })
+})
+
+describe('SoundPanel modulated sliders', () => {
+  const base = defaultDrone()
+  const moved: SceneDrone = { ...base, routes: [{ cutoff: 60 }, {}, {}, { cutoff: -20, res: 10 }] }
+
+  it('draws the swept range of a slider in the color of the modulator that moves it most', () => {
+    const { container } = renderDrone(<SoundPanel />, { drone: moved })
+    const param = slider('Filter cutoff').closest('.drone-param') as HTMLElement
+    expect(param.querySelector('.mx-range')).not.toBeNull()
+    expect(param.style.getPropertyValue('--mod-range')).toBe('var(--mod-1)')
+    const res = slider('Filter resonance').closest('.drone-param') as HTMLElement
+    expect(res.style.getPropertyValue('--mod-range')).toBe('var(--mod-4)')
+    expect((slider('Swarm level').closest('.drone-param') as HTMLElement).querySelector('.mx-range')).toBeNull()
+    expect(container.querySelectorAll('.mx-live')).toHaveLength(2)
+  })
+
+  it('has no range and no marker on a slider nothing moves', () => {
+    const { container } = renderDrone(<SoundPanel />)
+    expect(container.querySelector('.mx-range, .mx-live')).toBeNull()
   })
 })

@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 
-type Zone = 'Texture' | 'Notes' | 'Sound'
+type Zone = 'Texture' | 'Notes' | 'Sound' | 'Motion'
 
 async function addDrone(page: Page) {
   await page.goto('/')
@@ -15,7 +15,8 @@ async function show(page: Page, isMobile: boolean, zone: Zone) {
   if (isMobile) await page.getByRole('tab', { name: zone }).click()
 }
 
-type Layer = 'Swarm' | 'Harmonics' | 'Air' | 'Filter'
+type Layer = 'Swarm' | 'Harmonics' | 'Grain' | 'Air' | 'Filter'
+const LAYERS: Layer[] = ['Swarm', 'Harmonics', 'Grain', 'Air', 'Filter']
 
 // On a phone the Sound zone shows one layer at a time, picked with the chips.
 async function layer(page: Page, isMobile: boolean, name: Layer) {
@@ -96,6 +97,13 @@ test('the settings come back after a reload', async ({ page, isMobile }) => {
   await layer(page, isMobile, 'Filter')
   await page.getByRole('combobox', { name: 'Filter type' }).click()
   await page.getByRole('option', { name: 'Comb' }).click()
+  await show(page, isMobile, 'Motion')
+  await page.getByRole('button', { name: 'Add route to Wave 1' }).click()
+  await page.getByRole('menuitem', { name: 'Cutoff' }).click()
+  await expect(slider(page, 'Wave 1 to Cutoff')).toBeFocused()
+  await expect(slider(page, 'Wave 1 to Cutoff')).toHaveAttribute('aria-valuenow', '30')
+  await page.keyboard.press('ArrowRight')
+  await expect(slider(page, 'Wave 1 to Cutoff')).toHaveAttribute('aria-valuenow', '35')
 
   await page.reload()
   await page.getByRole('button', { name: 'Expand Drone' }).click()
@@ -113,6 +121,10 @@ test('the settings come back after a reload', async ({ page, isMobile }) => {
   await expect(page.getByRole('switch', { name: 'Air' })).not.toBeChecked()
   await layer(page, isMobile, 'Filter')
   await expect(page.getByRole('combobox', { name: 'Filter type' })).toHaveValue('Comb')
+  await expect(page.locator('.drone-param', { has: slider(page, 'Filter cutoff') }).locator('.mx-range')).toHaveCount(1)
+  await show(page, isMobile, 'Motion')
+  await expect(slider(page, 'Wave 1 to Cutoff')).toHaveAttribute('aria-valuenow', '35')
+  await expect(page.getByRole('group', { name: 'Wave 1' }).getByText('1 route', { exact: true })).toBeVisible()
 })
 
 test('dragging the pad is one undo step', async ({ page, isMobile }) => {
@@ -157,6 +169,10 @@ test('the sound sliders show their units and the filter offers four types', asyn
   await expect(slider(page, 'Harmonics tilt')).toHaveAttribute('aria-valuetext', /^[+-]\d+ dB\/oct$/)
   await expect(slider(page, 'Harmonics stretch')).toHaveAttribute('aria-valuetext', /^\d+%$/)
   await expect(page.getByRole('group', { name: 'Partials' }).getByRole('slider')).toHaveCount(16)
+  await layer(page, isMobile, 'Grain')
+  await expect(slider(page, 'Grain size')).toHaveAttribute('aria-valuetext', /^\d+ ms$/)
+  await expect(slider(page, 'Grain density')).toHaveAttribute('aria-valuetext', /^\d+ \/s$/)
+  await expect(slider(page, 'Grain scatter')).toHaveAttribute('aria-valuetext', /^\d+ st$/)
   await layer(page, isMobile, 'Air')
   await expect(slider(page, 'Air color')).toHaveAttribute('aria-valuetext', /^\d+(\.\d)? (kHz|Hz)$/)
   await expect(slider(page, 'Air flutter')).toHaveAttribute('aria-valuetext', /^\d+%$/)
@@ -201,11 +217,11 @@ test('on a phone a partial is edited with the slider under the bars', async ({ p
   await expect(slider(page, 'Partial 2')).toHaveAttribute('aria-valuenow', String(before + 2))
 })
 
-test('path controls show Still and Orbit only', async ({ page, isMobile }) => {
+test('path controls show Still, Orbit, Wander and Draw', async ({ page, isMobile }) => {
   await addDrone(page)
   await show(page, isMobile, 'Texture')
   const path = page.getByRole('radiogroup', { name: 'Path' })
-  await expect(path.getByRole('radio')).toHaveCount(2)
+  await expect(path.getByRole('radio')).toHaveCount(4)
   await path.getByText('Still', { exact: true }).click()
   await expect(path.getByRole('radio', { name: 'Still' })).toBeChecked()
   await path.getByText('Orbit', { exact: true }).click()
@@ -213,6 +229,168 @@ test('path controls show Still and Orbit only', async ({ page, isMobile }) => {
   await slider(page, 'Path length').focus()
   await page.keyboard.press('ArrowRight')
   await expect(slider(page, 'Path length')).toHaveAttribute('aria-valuetext', '12 bars')
+  await path.getByText('Wander', { exact: true }).click()
+  await expect(path.getByRole('radio', { name: 'Wander' })).toBeChecked()
+  await expect(slider(page, 'Path length')).toHaveAttribute('aria-valuetext', '12 bars')
+})
+
+test('draw a path with the mouse, set one from the keyboard and clear it', async ({ page, isMobile }) => {
+  await addDrone(page)
+  await show(page, isMobile, 'Texture')
+  const path = page.getByRole('radiogroup', { name: 'Path' })
+  await path.getByText('Draw', { exact: true }).click()
+  await expect(page.getByText('Draw a path here')).toBeVisible()
+  const homeX = await slider(page, 'Pad X, left to right').getAttribute('aria-valuenow')
+
+  const pad = page.getByRole('application', { name: 'Texture pad' })
+  const box = (await pad.boundingBox())!
+  const at = (x: number, y: number) => [box.x + box.width * x, box.y + box.height * y] as const
+  await page.mouse.move(...at(0.6, 0.2))
+  await page.mouse.down()
+  await page.mouse.move(...at(0.8, 0.2), { steps: 5 })
+  await page.mouse.move(...at(0.8, 0.4), { steps: 5 })
+  await page.mouse.move(...at(0.6, 0.4), { steps: 5 })
+  await page.mouse.up()
+  await expect(page.getByText('Draw a path here')).toHaveCount(0)
+  await expect(path.getByRole('radio', { name: 'Draw' })).toBeChecked()
+  const x = Number(await slider(page, 'Pad X, left to right').getAttribute('aria-valuenow'))
+  const y = Number(await slider(page, 'Pad Y, top to bottom').getAttribute('aria-valuenow'))
+  expect(Math.abs(x - 70)).toBeLessThanOrEqual(4)
+  expect(Math.abs(y - 30)).toBeLessThanOrEqual(4)
+
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(slider(page, 'Pad X, left to right')).toHaveAttribute('aria-valuenow', homeX!)
+  await expect(page.getByText('Draw a path here')).toBeVisible()
+
+  const shapes = page.getByRole('group', { name: 'Drawn path' })
+  await shapes.getByRole('button', { name: 'Figure eight' }).click()
+  await expect(page.getByText('Draw a path here')).toHaveCount(0)
+  await expect(slider(page, 'Pad X, left to right')).toHaveAttribute('aria-valuenow', homeX!)
+  await shapes.getByRole('button', { name: 'Clear' }).click()
+  await expect(path.getByRole('radio', { name: 'Orbit' })).toBeChecked()
+  await expect(shapes).toHaveCount(0)
+})
+
+test('Vary changes what is unlocked and keeps a locked layer as it was', async ({ page, isMobile }) => {
+  await addDrone(page)
+  await show(page, isMobile, 'Sound')
+  const read = async (names: string[]) =>
+    Promise.all(names.map((name) => slider(page, name).getAttribute('aria-valuenow')))
+  const swarm = ['Swarm level', 'Swarm voices', 'Swarm detune', 'Swarm shape']
+  const filter = ['Filter cutoff', 'Filter resonance', 'Filter drive']
+
+  await layer(page, isMobile, 'Filter')
+  const lock = page.getByRole('button', { name: /^Lock Filter: Vary keeps its cutoff, resonance and drive$/ })
+  await expect(lock).toHaveAttribute('aria-pressed', 'false')
+  await lock.click()
+  await expect(lock).toHaveAttribute('aria-pressed', 'true')
+  const filterBefore = await read(filter)
+  await layer(page, isMobile, 'Swarm')
+  const swarmBefore = await read(swarm)
+
+  await page.getByRole('button', { name: 'Vary unlocked in Drone' }).click()
+  await expect.poll(() => read(swarm)).not.toEqual(swarmBefore)
+  await layer(page, isMobile, 'Filter')
+  expect(await read(filter)).toEqual(filterBefore)
+  await expect(lock).toHaveAttribute('aria-pressed', 'true')
+
+  await page.getByRole('button', { name: 'Vary unlocked in Drone' }).focus()
+  await page.keyboard.press('ControlOrMeta+z')
+  await layer(page, isMobile, 'Swarm')
+  await expect.poll(() => read(swarm)).toEqual(swarmBefore)
+})
+
+test('the grain listens to a track of the scene', async ({ page, isMobile }) => {
+  await addDrone(page)
+  await page.getByRole('button', { name: 'Module' }).click()
+  await page.getByRole('menuitem', { name: 'Add Track' }).click()
+  await show(page, isMobile, 'Sound')
+  await layer(page, isMobile, 'Grain')
+  const source = page.getByRole('combobox', { name: 'Grain source' })
+  await expect(source).toHaveValue('Harmonics')
+  await source.click()
+  await expect(page.getByRole('option')).toHaveText(['Harmonics', 'Swarm', 'Chords module', /^Track: /])
+  await page.getByRole('option', { name: /^Track: / }).click()
+  await expect(source).toHaveValue(/^Track: /)
+  await page.getByRole('combobox', { name: 'Grain source' }).click()
+  await page.getByRole('option', { name: 'Swarm' }).click()
+  await expect(source).toHaveValue('Swarm')
+})
+
+test('a modulator shows its settings and its curve, and a route can be added and taken away', async ({
+  page,
+  isMobile,
+}) => {
+  await addDrone(page)
+  await show(page, isMobile, 'Motion')
+  const card = page.getByRole('group', { name: 'Wave 1' })
+  await expect(page.getByRole('img', { name: 'Wave 1 over time' })).toBeVisible()
+  await expect(card.getByRole('radiogroup', { name: 'Wave 1 shape' }).getByRole('radio')).toHaveCount(3)
+  await expect(slider(page, 'Wave 1 cycle')).toHaveAttribute('aria-valuetext', '4 bars')
+  await card.getByRole('radiogroup', { name: 'Wave 1 timing' }).getByText('Seconds', { exact: true }).click()
+  await expect(slider(page, 'Wave 1 cycle')).toHaveAttribute('aria-valuetext', '8.0 s')
+
+  await card.getByRole('button', { name: 'Add route to Wave 1' }).click()
+  await page.getByRole('menuitem', { name: 'Pitch' }).click()
+  await page.getByRole('button', { name: 'Add route to Wave 1' }).click()
+  await page.getByRole('menuitem', { name: 'Width' }).click()
+  await expect(card.getByRole('listitem')).toHaveCount(2)
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Expand Drone' }).click()
+  await show(page, isMobile, 'Motion')
+  await page.getByRole('button', { name: 'Remove Wave 1 to Pitch' }).click()
+  await expect(slider(page, 'Wave 1 to Width')).toBeFocused()
+  await expect(card.getByRole('listitem')).toHaveCount(1)
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(slider(page, 'Wave 1 to Pitch')).toBeVisible()
+  await page.getByRole('button', { name: 'Remove Wave 1 to Pitch' }).click()
+  await page.getByRole('button', { name: 'Remove Wave 1 to Width' }).click()
+  await expect(page.getByRole('button', { name: 'Add route to Wave 1' })).toBeFocused()
+  await expect(card.getByText('No route yet.')).toBeVisible()
+})
+
+test('the amount of a route snaps to zero under the pointer and never under the keys', async ({ page, isMobile }) => {
+  await addDrone(page)
+  await show(page, isMobile, 'Motion')
+  await page.getByRole('button', { name: 'Add route to Wave 1' }).click()
+  await page.getByRole('menuitem', { name: 'Cutoff' }).click()
+  const amount = slider(page, 'Wave 1 to Cutoff')
+  await amount.focus()
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft')
+  await expect(amount).toHaveAttribute('aria-valuenow', '-5')
+  await page.keyboard.press('Home')
+  await expect(amount).toHaveAttribute('aria-valuenow', '-100')
+
+  await drag(page, amount.locator('.mx-rail'), 0.1, 0.5)
+  await expect(slider(page, 'Wave 1 to Cutoff')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Add route to Wave 1' })).toBeFocused()
+})
+
+test('every route is in a table on a wide screen', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the table is for a wide screen')
+  await addDrone(page)
+  await expect(page.getByRole('slider', { name: /\(all routes\)$/ })).toHaveCount(0)
+  await page.getByText('All routes', { exact: true }).click()
+  await expect(page.getByRole('slider', { name: /\(all routes\)$/ })).toHaveCount(40)
+  const cell = slider(page, 'Drift 3 to Resonance (all routes)')
+  await cell.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(cell).toHaveAttribute('aria-valuenow', '5')
+  await expect(slider(page, 'Drift 3 to Resonance')).toHaveAttribute('aria-valuenow', '5')
+  await page.keyboard.press('ArrowLeft')
+  await expect(cell).toHaveAttribute('aria-valuenow', '0')
+  await expect(slider(page, 'Drift 3 to Resonance')).toHaveCount(0)
+})
+
+test('the collapsed drone shows its routes and the curve of the first modulator', async ({ page, isMobile }) => {
+  await addDrone(page)
+  await show(page, isMobile, 'Motion')
+  await page.getByRole('button', { name: 'Add route to Wave 1' }).click()
+  await page.getByRole('menuitem', { name: 'Level' }).click()
+  await page.getByRole('button', { name: 'Collapse Drone' }).click()
+  await expect(page.locator('.cs-opt', { hasText: 'Routes' }).locator('.cs-opt-value')).toHaveText('1')
+  await expect(page.getByRole('img', { name: 'Wave 1 curve' })).toBeVisible()
 })
 
 test('the notes lanes show the chords and the held notes', async ({ page, isMobile }) => {
@@ -302,16 +480,22 @@ test('on a phone every zone fits at 375 and every control is at least 44px', asy
   test.skip(info.project.name !== 'dark-375', 'phone width only')
   await addDrone(page)
   const tabs = page.getByRole('tablist', { name: 'Drone zones' })
-  await expect(tabs.getByRole('tab')).toHaveText(['Texture', 'Notes', 'Sound'])
+  await expect(tabs.getByRole('tab')).toHaveText(['Texture', 'Notes', 'Sound', 'Motion'])
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
-  for (const name of ['Texture', 'Notes', 'Sound'] as const) {
+  for (const name of ['Texture', 'Notes', 'Sound', 'Motion'] as const) {
     await tabs.getByRole('tab', { name }).click()
     await expect(tabs.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true')
     expect(await fits(), name).toBe(true)
   }
-  for (const name of ['Swarm', 'Harmonics', 'Air', 'Filter'] as const) {
+  await tabs.getByRole('tab', { name: 'Sound' }).click()
+  for (const name of LAYERS) {
     await layer(page, true, name)
     expect(await fits(), name).toBe(true)
+  }
+  await tabs.getByRole('tab', { name: 'Motion' }).click()
+  for (const index of [0, 1, 2, 3]) {
+    await page.getByRole('radiogroup', { name: 'Modulator' }).locator('label').nth(index).click()
+    expect(await fits(), `modulator ${index + 1}`).toBe(true)
   }
   const tall = async (locator: Locator) => {
     for (const item of await locator.all()) {
@@ -321,30 +505,59 @@ test('on a phone every zone fits at 375 and every control is at least 44px', asy
   }
   await tall(tabs.getByRole('tab'))
   await tall(page.getByRole('combobox', { name: 'Drone preset' }))
+  await tall(page.getByRole('button', { name: 'Vary unlocked in Drone' }))
   await tabs.getByRole('tab', { name: 'Texture' }).click()
   await tall(page.getByRole('slider', { name: /^(Path length|Path size|Pad X.*|Pad Y.*)$/ }))
   expect((await page.getByRole('application', { name: 'Texture pad' }).boundingBox())!.height).toBeGreaterThanOrEqual(
     44,
   )
   await tall(page.getByRole('radiogroup', { name: 'Path' }).locator('label'))
+  await page.getByRole('radiogroup', { name: 'Path' }).getByText('Draw', { exact: true }).click()
+  await tall(page.getByRole('group', { name: 'Drawn path' }).getByRole('button'))
   await tabs.getByRole('tab', { name: 'Notes' }).click()
   await tall(page.locator('.drone-zone .mantine-Switch-body'))
   await tall(page.getByRole('radiogroup', { name: 'Follow' }).locator('label'))
   await tall(page.getByRole('button', { name: /^Octave (up|down)$/ }))
   await tall(page.getByRole('slider', { name: /^(Drone width|Glide|Fade in|Fade out)$/ }))
+  await tall(page.getByRole('button', { name: /^Lock Notes/ }))
   await tabs.getByRole('tab', { name: 'Sound' }).click()
   await tall(page.getByRole('radiogroup', { name: 'Layer' }).locator('label'))
-  for (const name of ['Swarm', 'Harmonics', 'Air', 'Filter'] as const) {
+  const clipped = await page
+    .getByRole('radiogroup', { name: 'Layer' })
+    .locator('label')
+    .evaluateAll((labels) => labels.filter((l) => l.scrollWidth > l.clientWidth).map((l) => l.textContent))
+  expect(clipped, 'a layer chip is cut off').toEqual([])
+  for (const name of LAYERS) {
     await layer(page, true, name)
     await tall(page.getByRole('slider', { name: new RegExp(`^${name} `) }))
     await tall(page.locator('.drone-zone .mantine-Switch-body'))
+    await tall(page.getByRole('button', { name: new RegExp(`^Lock ${name}`) }))
   }
+  await layer(page, true, 'Grain')
+  await tall(page.getByRole('combobox', { name: 'Grain source' }))
   await layer(page, true, 'Harmonics')
   await tall(page.getByRole('slider', { name: /^Edit partial / }))
   await tall(page.getByRole('button', { name: /^(Previous|Next) partial$/ }))
   expect((await page.getByRole('group', { name: 'Partials' }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
   await layer(page, true, 'Filter')
   await tall(page.getByRole('combobox', { name: 'Filter type' }))
+  await tabs.getByRole('tab', { name: 'Motion' }).click()
+  const chips = page.getByRole('radiogroup', { name: 'Modulator' })
+  await tall(chips.locator('label'))
+  await tall(page.getByRole('button', { name: /^Lock Motion/ }))
+  const crowded = await chips
+    .locator('label')
+    .evaluateAll((labels) => labels.filter((l) => l.scrollWidth > l.clientWidth).map((l) => l.textContent))
+  expect(crowded, 'a modulator chip is cut off').toEqual([])
+  await page.getByRole('button', { name: 'Add route to Wave 1' }).click()
+  await tall(page.getByRole('menuitem'))
+  await page.getByRole('menuitem', { name: 'Cutoff' }).click()
+  await tall(page.getByRole('slider', { name: /^Wave 1 / }))
+  await tall(page.getByRole('radiogroup', { name: /^Wave 1 (shape|timing)$/ }).locator('label'))
+  await tall(page.getByRole('button', { name: /^(Remove Wave 1 to|Add route to Wave 1)/ }))
+  await chips.getByText('Follow', { exact: true }).click()
+  await tall(page.getByRole('combobox', { name: 'Follow 4 source' }))
+  await tall(page.getByRole('slider', { name: /^Follow 4 / }))
 })
 
 test('the pad shows a focus ring', async ({ page, isMobile }) => {

@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { useLatest } from '../../hooks/useLatest'
-import { DroneLoop } from './loop'
+import { DroneLoop, type Frame } from './loop'
 import { fitCanvas, readPalette, type Palette } from './canvas'
 
 export interface DroneCanvases {
@@ -109,4 +109,12 @@ export function useLoopCanvas(
 
   // A render means something the canvas shows may have changed: one still frame, when nothing animates it.
   useEffect(() => loop.redraw())
+}
+
+// Runs `update` on every frame of the loop for something that is not a canvas, such as a marker on a slider. It moves the
+// element itself: a render per frame is never needed.
+export function useLoopEffect(canvases: DroneCanvases, update: (frame: Frame) => void) {
+  const { loop } = canvases
+  const latest = useLatest(update)
+  useEffect(() => loop.add((frame) => latest.current(frame)), [loop, latest])
 }

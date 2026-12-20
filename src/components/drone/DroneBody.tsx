@@ -1,11 +1,15 @@
 import { Tabs } from '@mantine/core'
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { audioTime } from '../../audio'
+import { useLatest } from '../../hooks/useLatest'
 import { usePhone } from '../../hooks/usePhone'
 import type { DroneAction } from '../../song/actions'
 import type { SceneDrone } from '../../song/types'
 import { presetByName } from '../../song/dronePresets'
 import { useScene } from '../sceneContext'
 import { DroneContext, type DroneView } from './context'
+import { MotionPanel } from './MotionPanel'
+import type { Clock } from './motion'
 import { NotesPanel } from './NotesPanel'
 import { SoundPanel } from './SoundPanel'
 import { TexturePanel } from './TexturePanel'
@@ -17,6 +21,8 @@ interface Props {
   send: (action: DroneAction) => void
   bars: () => number | null
   voicings: number[][]
+  bpm: number
+  tracks: DroneView['tracks']
 }
 
 const FALLBACK_CORNERS = ['Top left', 'Top right', 'Bottom left', 'Bottom right']
@@ -24,21 +30,27 @@ const TABS = [
   { value: 'texture', label: 'Texture' },
   { value: 'notes', label: 'Notes' },
   { value: 'sound', label: 'Sound' },
+  { value: 'motion', label: 'Motion' },
 ] as const
 type TabName = (typeof TABS)[number]['value']
 
 // The open module: all three zones side by side, or one at a time under tabs on a phone.
-export function DroneBody({ drone, send, bars, voicings }: Props) {
+export function DroneBody({ drone, send, bars, voicings, bpm, tracks }: Props) {
   const phone = usePhone()
   const { playing } = useScene()
   const root = useRef<HTMLDivElement>(null)
   const canvases = useDroneLoop(root, playing !== null)
   const preview = usePreview(drone, bars)
+  const latest = useLatest({ bars, bpm })
+  const clock = useCallback((): Clock | null => {
+    const now = latest.current.bars()
+    return now === null ? null : { bars: now, seconds: audioTime(), bpm: latest.current.bpm }
+  }, [latest])
   const [tab, setTab] = useState<TabName>('texture')
   const corners = presetByName(drone.preset)?.corners ?? FALLBACK_CORNERS
   const view = useMemo<DroneView>(
-    () => ({ drone, send, corners, bars, canvases, preview, voicings }),
-    [drone, send, corners, bars, canvases, preview, voicings],
+    () => ({ drone, send, corners, bars, clock, canvases, preview, voicings, tracks }),
+    [drone, send, corners, bars, clock, canvases, preview, voicings, tracks],
   )
   return (
     <DroneContext.Provider value={view}>
@@ -66,12 +78,16 @@ export function DroneBody({ drone, send, bars, voicings }: Props) {
             <Tabs.Panel value="sound">
               <SoundPanel />
             </Tabs.Panel>
+            <Tabs.Panel value="motion">
+              <MotionPanel />
+            </Tabs.Panel>
           </Tabs>
         ) : (
           <div className="drone-zones">
             <TexturePanel title="Texture" />
             <NotesPanel title="Notes" />
             <SoundPanel title="Sound" />
+            <MotionPanel title="Motion" />
           </div>
         )}
       </div>

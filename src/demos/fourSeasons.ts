@@ -455,14 +455,14 @@ interface Voices {
 
 type Lines = Partial<Record<'lead' | 'violinOne' | 'violinTwo' | 'viola' | 'cello', ReturnType<typeof line>>>
 
-const orchestra = (notes: Lines, sounds: Voices, space = 0.22): TrackSpec[] => {
+const orchestra = (notes: Lines, sounds: Voices, space = 0.22, gain = 1): TrackSpec[] => {
   const fx: FxEntry[] = [{ type: 'reverb', space: 'hall', level: space }]
   return [
-    { name: 'Solo violin', sound: sounds.lead, notes: notes.lead, channel: { volume: 0.9, pan: -0.1, fx } },
-    { name: 'Violin I', sound: sounds.second, notes: notes.violinOne, channel: { volume: 0.6, pan: -0.45, fx } },
-    { name: 'Violin II', sound: sounds.second, notes: notes.violinTwo, channel: { volume: 0.6, pan: -0.3, fx } },
-    { name: 'Viola', sound: sounds.viola, notes: notes.viola, channel: { volume: 0.55, pan: 0.3, fx } },
-    { name: 'Cello', sound: sounds.cello, notes: notes.cello, channel: { volume: 0.75, pan: 0.5, fx } },
+    { name: 'Solo violin', sound: sounds.lead, notes: notes.lead, channel: { volume: 0.9 * gain, pan: -0.1, fx } },
+    { name: 'Violin I', sound: sounds.second, notes: notes.violinOne, channel: { volume: 0.6 * gain, pan: -0.45, fx } },
+    { name: 'Violin II', sound: sounds.second, notes: notes.violinTwo, channel: { volume: 0.6 * gain, pan: -0.3, fx } },
+    { name: 'Viola', sound: sounds.viola, notes: notes.viola, channel: { volume: 0.55 * gain, pan: 0.3, fx } },
+    { name: 'Cello', sound: sounds.cello, notes: notes.cello, channel: { volume: 0.75 * gain, pan: 0.5, fx } },
   ].flatMap(({ notes: lines, ...track }) => (lines ? [{ ...track, notes: lines }] : []))
 }
 
@@ -487,7 +487,7 @@ const summer: SceneSpec = {
   chords: '1 1 1 1 1 5:maj:7 5:maj:7 5:maj:7 5:maj:7 5:maj:7 1 1 4 4 6 6',
   rhythm: 'waltz34',
   sound: 'harpsichord',
-  tracks: orchestra(SUMMER, driving),
+  tracks: orchestra(SUMMER, driving, 0.22, 0.45),
 }
 
 const autumn: SceneSpec = {
@@ -497,7 +497,7 @@ const autumn: SceneSpec = {
   changes: 'half',
   rhythm: 'quarters',
   sound: 'harpsichord',
-  tracks: orchestra(AUTUMN, singing),
+  tracks: orchestra(AUTUMN, singing, 0.22, 0.85),
 }
 
 // The cold chords over the F pedal: G diminished, E diminished, F7, G7, F# diminished and G major.
@@ -516,7 +516,7 @@ const birds: SceneSpec = {
   chords: 'p 1 1 1 1 1 6 6 1 6:7 6:7 6:7 6:7 1 1',
   rhythm: 'sustain',
   sound: 'harpsichord',
-  tracks: orchestra(BIRDS, singing),
+  tracks: orchestra(BIRDS, singing, 0.22, 1.5),
 }
 
 const summerStorm: SceneSpec = {
@@ -526,7 +526,7 @@ const summerStorm: SceneSpec = {
   chords: '1 1 1 1 5:maj:7 5:maj:7 1 5:maj:7 5:maj:7 5:maj:7 1 5:maj:7 1 1 1 1',
   rhythm: 'waltz34',
   sound: 'harpsichord',
-  tracks: orchestra(STORM, driving, 0.15),
+  tracks: orchestra(STORM, driving, 0.15, 0.45),
 }
 
 const drunkard: SceneSpec = {

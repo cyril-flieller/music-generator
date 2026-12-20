@@ -17,10 +17,13 @@ import {
   toneScope,
   tonesCss,
   toolsCss,
+  token,
   type Scheme,
   type ToneName,
 } from '../test/tokens'
 import songCss from '../styles/song.css?raw'
+import neckCss from '../styles/neck.css?raw'
+import guitarCss from '../styles/guitar.css?raw'
 import { SLOTS, toneOfRole } from './tones'
 
 const OKABE_ITO = ['#d55e00', '#e69f00', '#56b4e9', '#009e73', '#f0e442', '#0072b2', '#cc79a7']
@@ -218,6 +221,31 @@ describe.each(SCHEMES)('%s scheme', (scheme: Scheme) => {
       expect(contrast(hex('--text-muted'), color(resolve('var(--state-playing-wash)', scope)))).toBeGreaterThanOrEqual(
         4.5,
       )
+    })
+
+    describe('a dot of a neck or a chord diagram, drawn without an outline', () => {
+      const soft = Number.parseFloat(token('--dot-soft', scope))
+
+      it('keeps the name of a quiet dot, 4.5:1, on the wash of its ink over every surface', () => {
+        const body = hex('--text-body')
+        for (const tone of TONES)
+          for (const [name, surface] of surfaces) {
+            const { ink } = solid(tone)
+            expect(contrast(body, over(ink, soft, surface)), `${tone} on ${name}`).toBeGreaterThanOrEqual(4.5)
+          }
+      })
+
+      it('keeps the name on the full fill of a dot, 4.5:1, for the tones that are filled', () => {
+        for (const tone of [...SLOTS, 'scale' as const])
+          expect(contrast(solid(tone).on, solid(tone).fill), tone).toBeGreaterThanOrEqual(4.5)
+      })
+
+      it('draws no stroke on a dot, a halo or a slice, in the neck and in the diagram', () => {
+        for (const sel of ['.neck-dot', '.neck-root', '.neck-playing', '.neck-ring'])
+          expect(block(neckCss, sel), sel).not.toMatch(/stroke/)
+        for (const sel of ['.dot', '.dot-root', '.open-string'])
+          expect(block(guitarCss, sel), sel).not.toMatch(/stroke/)
+      })
     })
 
     describe('the outline of a piano key', () => {

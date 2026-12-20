@@ -1,11 +1,12 @@
-g[data-tone='out'] .neck-dot,
-g[data-art='approach'] .neck-dot {
-  stroke-dasharray: 3 2;
+g[data-tone='out'] > .key-label,
+g[data-art='ghost'] > .key-label {
+  fill: var(--tone-ink);
 }
 
-g[data-tone='out'] > .key-label,
-g[data-art='ghost'] > .key-label,
+/* The name on a quiet dot is the body text: the wash behind it is a share of the ink, which is not always 4.5:1 with itself. */
 g[data-tone='out'] .neck-label,
-g[data-art='ghost'] .neck-label {
-  fill: var(--tone-ink);
+g[data-art='ghost'] .neck-label,
+g[data-art='approach'] .neck-label,
+g[data-tone='out'] .dot-label {
+  fill: var(--text-body);
 }

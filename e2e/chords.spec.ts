@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.ts'
+import { expect, openSettings, test } from './fixtures.ts'
 
 test('a progression takes up to 16 chords', async ({ page }) => {
   await page.goto('/')
@@ -13,7 +13,7 @@ test('a progression takes up to 16 chords', async ({ page }) => {
 
 test('the chord count follows the part that is opened', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await openSettings(page)
   await page.getByRole('button', { name: 'Load demo' }).click()
   await page.getByRole('menuitem', { name: 'La jument de Michao' }).click()
   await page.getByRole('button', { name: 'Replace song' }).click()

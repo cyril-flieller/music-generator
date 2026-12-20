@@ -1,8 +1,8 @@
-import { expect, test } from './fixtures.ts'
+import { expect, openSettings, test } from './fixtures.ts'
 
 test('load a demo song, then replace it with another one', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await openSettings(page)
   await page.getByRole('button', { name: 'Load demo' }).click()
   await page.getByRole('menuitem', { name: 'Canon in D' }).click()
   // The app opens on a fresh random scene, which counts as unsaved work.
@@ -30,7 +30,7 @@ test('load a demo song, then replace it with another one', async ({ page }) => {
 
 test('a demo in 3/4 loads and plays', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await openSettings(page)
   await page.getByRole('button', { name: 'Load demo' }).click()
   await page.getByRole('menuitem', { name: 'Gymnopedie No. 1' }).click()
   await page.getByRole('button', { name: 'Replace song' }).click()
@@ -47,7 +47,7 @@ test('a demo in 3/4 loads and plays', async ({ page }) => {
 
 test('a demo in 6/8 with borrowed chords loads and plays', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await openSettings(page)
   await page.getByRole('button', { name: 'Load demo' }).click()
   await page.getByRole('menuitem', { name: 'Greensleeves' }).click()
   await page.getByRole('button', { name: 'Replace song' }).click()
@@ -64,7 +64,7 @@ test('a demo in 6/8 with borrowed chords loads and plays', async ({ page }) => {
 
 test('a demo with a string orchestra in two meters loads and plays', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await openSettings(page)
   await page.getByRole('button', { name: 'Load demo' }).click()
   await page.getByRole('menuitem', { name: 'The Four Seasons' }).click()
   await page.getByRole('button', { name: 'Replace song' }).click()
@@ -81,7 +81,7 @@ test('a demo with a string orchestra in two meters loads and plays', async ({ pa
 
 test('a demo for a full orchestra loads and plays', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await openSettings(page)
   await page.getByRole('button', { name: 'Load demo' }).click()
   await page.getByRole('menuitem', { name: 'Symphony No. 40' }).click()
   await page.getByRole('button', { name: 'Replace song' }).click()

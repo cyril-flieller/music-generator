@@ -1,4 +1,4 @@
-import { expect, test as base } from '@playwright/test'
+import { expect, test as base, type Page } from '@playwright/test'
 
 // Messages that are known and accepted. Empty on purpose: add an entry only with the reason next to it.
 const ALLOWED: RegExp[] = []
@@ -26,3 +26,10 @@ export const test = base.extend<{ guard: void }>({
 })
 
 export { expect }
+
+// The panel grows in a height transition and its content is clipped meanwhile. Acting before it
+// ends makes Playwright scroll the clipped container, and the content then slides back from under the pointer.
+export async function openSettings(page: Page) {
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.locator('.toolbar-panel > :has(.settings-panel)')).not.toHaveAttribute('style', /height/)
+}

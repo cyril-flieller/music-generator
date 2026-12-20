@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.ts'
+import { expect, openSettings, test } from './fixtures.ts'
 
 const seconds = (text: string) => {
   const [, m, s] = /(\d+):(\d{2})/.exec(text) ?? []
@@ -70,7 +70,7 @@ test('the toolbar tempo is the default tempo on the song page, the tempo of the 
 
 test.describe('with a demo whose parts have their own tempo', () => {
   test.beforeEach(async ({ page }) => {
-    await page.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(page)
     await page.getByRole('button', { name: 'Load demo' }).click()
     await page.getByRole('menuitem', { name: 'The Four Seasons' }).click()
     await page.getByRole('button', { name: 'Replace song' }).click()

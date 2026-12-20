@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, test } from './fixtures.ts'
+import { expect, openSettings, test } from './fixtures.ts'
 
 interface Box {
   left: number
@@ -23,7 +23,7 @@ const lefts = (found: Box[]) => found.map((b) => Math.round(b.left))
 
 async function loadMichao(page: Page, part: string) {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await openSettings(page)
   await page.getByRole('button', { name: 'Load demo' }).click()
   await page.getByRole('menuitem', { name: 'La jument de Michao' }).click()
   await page.getByRole('button', { name: 'Replace song' }).click()
@@ -55,7 +55,7 @@ async function insideViewport(page: Page, found: Box[]) {
 
 test('a part card wraps 16 chords into two rows of whole bars', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await openSettings(page)
   await page.getByRole('button', { name: 'Load demo' }).click()
   await page.getByRole('menuitem', { name: 'La jument de Michao' }).click()
   await page.getByRole('button', { name: 'Replace song' }).click()

@@ -26,7 +26,6 @@ async function loadMichao(page: Page, part: string) {
   await openSettings(page)
   await page.getByRole('button', { name: 'Load demo' }).click()
   await page.getByRole('menuitem', { name: 'La jument de Michao' }).click()
-  await page.getByRole('button', { name: 'Replace song' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
   await page
     .getByRole('list', { name: /^Parts, / })
@@ -58,7 +57,6 @@ test('a part card wraps 16 chords into two rows of whole bars', async ({ page })
   await openSettings(page)
   await page.getByRole('button', { name: 'Load demo' }).click()
   await page.getByRole('menuitem', { name: 'La jument de Michao' }).click()
-  await page.getByRole('button', { name: 'Replace song' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
 
   const card = page.locator('.part-card', { has: page.getByRole('button', { name: 'Rename Nine years' }) })

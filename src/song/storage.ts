@@ -1,23 +1,19 @@
-import type { Mix } from '../audio/fx'
+import type { StoredDraft } from './entry'
+import { errorText } from './library'
 import { parseSong } from './serialization'
 import { validateDraft } from './validate'
-import type { Editor, PartId, Scene, Song } from './types'
+import type { Song } from './types'
 
 export const SONG_KEY = 'music-generator:song'
 export const DRAFT_KEY = 'music-generator:draft'
+// The write that was still in flight when the page went away. See parkPending in persistence.ts.
+export const PENDING_KEY = 'music-generator:pending'
 
+// The single song and draft the app kept in localStorage before the library. Read once to migrate, never written.
 export const STORE_FORMAT = 'music-generator-store'
 export const STORE_VERSION = 1
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
-
-export interface StoredDraft {
-  scene: Scene
-  partId: PartId | null
-  mix: Mix
-}
-
-export type SaveResult = { ok: true } | { ok: false; error: string }
 
 export type LoadResult<T> =
   { status: 'empty' } | { status: 'ok'; value: T; savedAt: number } | { status: 'invalid'; error: string }
@@ -25,12 +21,6 @@ export type LoadResult<T> =
 type Kind = 'song' | 'draft'
 
 const KEYS: Record<Kind, string> = { song: SONG_KEY, draft: DRAFT_KEY }
-
-// What gets stored apart from the envelope. Two saves of the same content give the same body.
-export const songBody = (song: Song): string => JSON.stringify({ song })
-
-export const draftBody = (editor: Editor, mix: Mix): string =>
-  JSON.stringify({ scene: editor.draft, partId: editor.partId, mix })
 
 // Reading window.localStorage itself throws in some private modes.
 export function defaultStorage(): StorageLike | null {
@@ -41,19 +31,6 @@ export function defaultStorage(): StorageLike | null {
   }
 }
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
-
-function write(kind: Kind, body: string, storage: StorageLike | null, now: number): SaveResult {
-  if (!storage) return { ok: false, error: 'Browser storage is not available, changes are not saved.' }
-  const head = JSON.stringify({ format: STORE_FORMAT, kind, version: STORE_VERSION, savedAt: now })
-  try {
-    storage.setItem(KEYS[kind], `${head.slice(0, -1)},${body.slice(1)}`)
-  } catch (e) {
-    return { ok: false, error: `Could not save to browser storage (${message(e)}). Export the song to keep it.` }
-  }
-  return { ok: true }
-}
-
 type Opened = { ok: true; envelope: Record<string, unknown>; savedAt: number } | { ok: false; error: string } | null
 
 function open(kind: Kind, storage: StorageLike | null): Opened {
@@ -62,7 +39,7 @@ function open(kind: Kind, storage: StorageLike | null): Opened {
   try {
     text = storage.getItem(KEYS[kind])
   } catch (e) {
-    return { ok: false, error: `Could not read browser storage (${message(e)}).` }
+    return { ok: false, error: `Could not read browser storage (${errorText(e)}).` }
   }
   if (text === null) return null
   const label = kind === 'song' ? 'saved song' : 'saved draft'
@@ -93,10 +70,6 @@ function open(kind: Kind, storage: StorageLike | null): Opened {
   return { ok: true, envelope, savedAt }
 }
 
-export function saveSong(song: Song, storage: StorageLike | null = defaultStorage(), now = Date.now()): SaveResult {
-  return write('song', songBody(song), storage, now)
-}
-
 export function loadSong(storage: StorageLike | null = defaultStorage()): LoadResult<Song> {
   const opened = open('song', storage)
   if (!opened) return { status: 'empty' }
@@ -105,15 +78,6 @@ export function loadSong(storage: StorageLike | null = defaultStorage()): LoadRe
   return parsed.ok
     ? { status: 'ok', value: parsed.song, savedAt: opened.savedAt }
     : { status: 'invalid', error: `The saved song was ignored. ${parsed.error}` }
-}
-
-export function saveDraft(
-  editor: Editor,
-  mix: Mix,
-  storage: StorageLike | null = defaultStorage(),
-  now = Date.now(),
-): SaveResult {
-  return write('draft', draftBody(editor, mix), storage, now)
 }
 
 export function loadDraft(storage: StorageLike | null = defaultStorage()): LoadResult<StoredDraft> {
@@ -125,4 +89,14 @@ export function loadDraft(storage: StorageLike | null = defaultStorage()): LoadR
   return valid.ok
     ? { status: 'ok', value: { scene: valid.scene, partId: valid.partId, mix: valid.mix }, savedAt: opened.savedAt }
     : { status: 'invalid', error: `The saved draft was ignored. ${valid.error}` }
+}
+
+export function clearLegacy(storage: StorageLike): void {
+  for (const key of [SONG_KEY, DRAFT_KEY]) {
+    try {
+      storage.removeItem(key)
+    } catch {
+      // The migrated entry is found by its id next time, so a key left behind is not imported twice.
+    }
+  }
 }

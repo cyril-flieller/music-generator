@@ -5,7 +5,6 @@ test('the compact drone fills in as the playhead advances, like the tracks next 
   await openSettings(page)
   await page.getByRole('button', { name: 'Load demo' }).click()
   await page.getByRole('menuitem', { name: 'La jument de Michao' }).click()
-  await page.getByRole('button', { name: 'Replace song' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
   await page
     .getByRole('list', { name: /^Parts, / })

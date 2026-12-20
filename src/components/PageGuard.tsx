@@ -1,6 +1,5 @@
 import type { SongEditor } from '../hooks/useSongEditor'
 import type { useSongPages } from '../hooks/useSongPages'
-import { ConfirmModal } from './ConfirmModal'
 import { UnsavedModal } from './song/UnsavedModal'
 
 interface Props {
@@ -10,7 +9,7 @@ interface Props {
   partName: string | null
 }
 
-// The questions the page changes ask: keep the scene, drop it, or replace the whole song.
+// The questions the page changes ask: keep the scene or drop it.
 export function PageGuard({ editor, pages, partName }: Props) {
   const { guard, dismissGuard } = pages
   const finish = (revert: boolean) => {
@@ -38,15 +37,6 @@ export function PageGuard({ editor, pages, partName }: Props) {
           onCancel={dismissGuard}
         />
       )}
-      <ConfirmModal
-        opened={guard?.kind === 'import'}
-        onClose={dismissGuard}
-        onConfirm={() => guard?.run()}
-        title="Replace the song?"
-        confirmLabel="Replace song"
-      >
-        This replaces your song and the open scene. Unsaved changes are lost.
-      </ConfirmModal>
     </>
   )
 }

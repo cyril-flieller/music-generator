@@ -3,7 +3,7 @@ import type { EditorState } from '../song/reducer'
 import { usePersistence } from './usePersistence'
 
 const fake = vi.hoisted(() => ({
-  deps: null as null | { report: (source: string, message: string | null) => void },
+  deps: null as null | { report: (source: string, message: string | null) => void; changed: () => void },
   created: 0,
   start: vi.fn(),
   stopStart: vi.fn(),
@@ -11,11 +11,11 @@ const fake = vi.hoisted(() => ({
   schedule: vi.fn(),
   syncMix: vi.fn(),
   exportSong: vi.fn(),
-  importSong: vi.fn(),
+  library: {},
 }))
 
 vi.mock('../song/persistence', () => ({
-  createPersistence: (deps: { report: (source: string, message: string | null) => void }) => {
+  createPersistence: (deps: { report: (source: string, message: string | null) => void; changed: () => void }) => {
     fake.deps = deps
     fake.created++
     return {
@@ -27,7 +27,7 @@ vi.mock('../song/persistence', () => ({
       schedule: fake.schedule,
       syncMix: fake.syncMix,
       exportSong: fake.exportSong,
-      importSong: fake.importSong,
+      library: fake.library,
     }
   },
 }))
@@ -107,6 +107,7 @@ beforeEach(() => {
   rt.slots = []
   fake.created = 0
   Object.values(fake).forEach((v) => typeof v === 'function' && 'mockClear' in v && v.mockClear())
+  fake.load.mockResolvedValue(undefined)
 })
 
 describe('usePersistence', () => {
@@ -172,9 +173,35 @@ describe('usePersistence', () => {
     expect(session.latest.error).toBeNull()
   })
 
-  it('hands export and import through', () => {
+  it('hands export and the library through', () => {
     render(stateOf(1))
     expect(session.latest.exportSong).toBe(fake.exportSong)
-    expect(session.latest.importSong).toBe(fake.importSong)
+    expect(session.latest.library).toBe(fake.library)
+  })
+
+  it('is ready once the stored workspace has been read', async () => {
+    render(stateOf(1))
+    expect(session.latest.ready).toBe(false)
+    await Promise.resolve()
+    render(stateOf(1))
+    expect(session.latest.ready).toBe(true)
+  })
+
+  it('is ready, with the error, when the load fails', async () => {
+    fake.load.mockRejectedValue(new Error('boom'))
+    render(stateOf(1))
+    await Promise.resolve()
+    await Promise.resolve()
+    render(stateOf(1))
+    expect(session.latest.ready).toBe(true)
+    expect(session.latest.error).toContain('boom')
+  })
+
+  it('moves the revision on when the library changes', () => {
+    render(stateOf(1))
+    expect(session.latest.revision).toBe(0)
+    fake.deps!.changed()
+    render(stateOf(1))
+    expect(session.latest.revision).toBe(1)
   })
 })

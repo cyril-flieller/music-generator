@@ -36,6 +36,8 @@ export default defineConfig({
     { name: 'light-1280', use: { viewport: { width: 1280, height: 900 }, colorScheme: 'light' } },
     {
       name: 'dark-375',
+      // Audio only, the viewport does not matter: one project is enough.
+      testIgnore: /demo-levels\.spec\.ts/,
       use: { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, colorScheme: 'dark' },
     },
   ],

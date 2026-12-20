@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.7.0](https://github.com/cyril-flieller/music-generator/compare/v0.6.0...v0.7.0) (2026-12-20)
+
+
+### Features
+
+* a song library in IndexedDB, demos open as copies ([#15](https://github.com/cyril-flieller/music-generator/issues/15)) ([2ff71c2](https://github.com/cyril-flieller/music-generator/commit/2ff71c2478c6d2978edd3c01533f7346e1922163))
+* call written chords Custom and make random an explicit action ([#13](https://github.com/cyril-flieller/music-generator/issues/13)) ([e8f6c84](https://github.com/cyril-flieller/music-generator/commit/e8f6c84b20bf647c41c99049ba1751ad1ef9811c))
+* dynamics and articulation on notes and chords, marked from the scores in every demo ([#16](https://github.com/cyril-flieller/music-generator/issues/16)) ([938fb2f](https://github.com/cyril-flieller/music-generator/commit/938fb2f750fd56f438ae01daf5a09acbe5601fbc))
+* more drum patterns in 3/4 and 6/8 ([#14](https://github.com/cyril-flieller/music-generator/issues/14)) ([eaa0a22](https://github.com/cyril-flieller/music-generator/commit/eaa0a223260b52f05a1506e268996eb361623328))
+
+
+### Bug Fixes
+
+* keep the song list from showing a song twice after a delete ([#17](https://github.com/cyril-flieller/music-generator/issues/17)) ([5a59389](https://github.com/cyril-flieller/music-generator/commit/5a59389d728e1451921df2c96adf00d41fa5d435))
+* wait for the settings panel to open before using it in e2e ([#11](https://github.com/cyril-flieller/music-generator/issues/11)) ([b1d3d3a](https://github.com/cyril-flieller/music-generator/commit/b1d3d3a15665907bca45cbdfc5c81768a0baa4b4))
+
 ## [0.6.0](https://github.com/cyril-flieller/music-generator/compare/v0.5.0...v0.6.0) (2026-12-20)
 
 

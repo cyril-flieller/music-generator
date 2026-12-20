@@ -524,27 +524,6 @@
   color: var(--tone-ink);
 }
 
-.drone-mini {
-  flex: none;
-  width: 44px;
-  height: 22px;
-  border-radius: 6px;
-  background: var(--surface-sunken);
-  overflow: visible;
-}
-
-.drone-mini-path {
-  fill: none;
-  stroke: var(--text-muted);
-  stroke-width: 1.5;
-  vector-effect: non-scaling-stroke;
-  stroke-linejoin: round;
-}
-
-.drone-mini-puck {
-  fill: var(--tool-action-on-bg);
-}
-
 /* Locks: a small toggle in the head of a layer or a zone, pushed to the right. */
 .drone-lock {
   margin-left: auto;
@@ -793,14 +772,6 @@
 
 .drone-modchip-name {
   font-size: 12px;
-}
-
-.drone-mini-mod {
-  fill: none;
-  stroke: var(--mod-1);
-  stroke-width: 1.5;
-  vector-effect: non-scaling-stroke;
-  stroke-linejoin: round;
 }
 
 /* Tabs of the phone layout. */

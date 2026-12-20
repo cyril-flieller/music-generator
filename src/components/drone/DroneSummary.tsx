@@ -3,47 +3,17 @@ import { toneOfNote } from '../../display/tones'
 import { useLiveHighlight } from '../../hooks/useLiveHighlight'
 import { usePrefs } from '../../hooks/usePrefs'
 import { nameOfNote } from '../../theory/noteNames'
-import { puckAt } from '../../theory/drone/path'
 import type { SceneDrone } from '../../song/types'
 import { chordColumns } from '../compact/columns'
 import { OptionsLine } from '../compact/OptionsLine'
 import { buildLanes } from './lanes'
 import { useScene } from '../sceneContext'
-import { STILL, modAt, routeCount } from './motion'
-import { modSpan } from './canvas'
 
-const SAMPLES = 64
+const FOLLOW_NAMES: Record<SceneDrone['notes']['follow'], string> = { key: 'Key', shared: 'Shared', root: 'Root' }
 
-// The path at rest, small: the same curve as the pad, one unit square wide.
-function MiniPath({ drone }: { drone: SceneDrone }) {
-  const { path, puck } = drone
-  const points =
-    path.mode === 'still'
-      ? []
-      : Array.from({ length: SAMPLES + 1 }, (_, i) => puckAt(path, puck, (path.bars * i) / SAMPLES))
-  return (
-    <svg className="drone-mini" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden>
-      {points.length > 1 && (
-        <polyline className="drone-mini-path" points={points.map(([x, y]) => `${x},${y}`).join(' ')} />
-      )}
-      <circle className="drone-mini-puck" cx={puck[0]} cy={puck[1]} r={0.07} />
-    </svg>
-  )
-}
-
-// The first modulator at rest, over two of its cycles: the curve of the Motion zone, small.
-function MiniMod({ drone }: { drone: SceneDrone }) {
-  const span = modSpan(drone, 0, STILL.bpm)
-  const points = Array.from({ length: SAMPLES + 1 }, (_, i) => {
-    const x = i / SAMPLES
-    return `${x},${0.5 - modAt(drone, 0, STILL, x * span) * 0.42}`
-  })
-  return (
-    <svg className="drone-mini" viewBox="0 0 1 1" preserveAspectRatio="none" role="img" aria-label="Wave 1 curve">
-      <polyline className="drone-mini-mod" points={points.join(' ')} />
-    </svg>
-  )
-}
+// How the notes follow the chords, with the octave when it is moved.
+const notesText = ({ follow, octave }: SceneDrone['notes']) =>
+  octave === 0 ? FOLLOW_NAMES[follow] : `${FOLLOW_NAMES[follow]}, ${octave > 0 ? '+' : ''}${octave} oct`
 
 interface Props {
   drone: SceneDrone
@@ -93,7 +63,7 @@ function DroneStrip({ drone, voicings }: Props) {
   )
 }
 
-// Stopped, the collapsed module is one line: the preset, the notes held under the current chord, the path. Playing, it is
+// Stopped, the collapsed module is one line: the preset, how the notes follow, the notes held under the current chord. Playing, it is
 // the held notes on the chords' columns, like the other modules.
 export function DroneSummary({ drone, voicings }: Props) {
   const { chords, scale, active, playing } = useScene()
@@ -110,7 +80,7 @@ export function DroneSummary({ drone, voicings }: Props) {
     <OptionsLine
       items={[
         { label: 'Preset', value: drone.preset },
-        { label: 'Routes', value: routeCount(drone.routes) },
+        { label: 'Notes', value: notesText(drone.notes) },
       ]}
     >
       <span className="drone-held" aria-label={chord ? `Held under ${chord.symbol}` : 'Held notes'}>
@@ -120,8 +90,6 @@ export function DroneSummary({ drone, voicings }: Props) {
           </span>
         ))}
       </span>
-      <MiniPath drone={drone} />
-      <MiniMod drone={drone} />
     </OptionsLine>
   )
 }

@@ -383,14 +383,16 @@ test('every route is in a table on a wide screen', async ({ page, isMobile }) =>
   await expect(slider(page, 'Drift 3 to Resonance')).toHaveCount(0)
 })
 
-test('the collapsed drone shows its routes and the curve of the first modulator', async ({ page, isMobile }) => {
+test('the collapsed drone shows its preset, how its notes follow and the held notes', async ({ page, isMobile }) => {
   await addDrone(page)
-  await show(page, isMobile, 'Motion')
-  await page.getByRole('button', { name: 'Add route to Wave 1' }).click()
-  await page.getByRole('menuitem', { name: 'Level' }).click()
+  await show(page, isMobile, 'Notes')
+  await page.getByRole('radiogroup', { name: 'Follow' }).getByText('Key', { exact: true }).click()
   await page.getByRole('button', { name: 'Collapse Drone' }).click()
-  await expect(page.locator('.cs-opt', { hasText: 'Routes' }).locator('.cs-opt-value')).toHaveText('1')
-  await expect(page.getByRole('img', { name: 'Wave 1 curve' })).toBeVisible()
+  const value = (label: string) => page.locator('.cs-opt', { hasText: label }).locator('.cs-opt-value')
+  await expect(value('Preset')).toHaveText('Slow tide')
+  await expect(value('Notes')).toHaveText('Key')
+  await expect(page.locator('.drone-held-note')).toHaveCount(4)
+  await expect(page.locator('.cs-opt', { hasText: 'Routes' })).toHaveCount(0)
 })
 
 test('the collapsed drone shows its held notes while it plays', async ({ page }) => {

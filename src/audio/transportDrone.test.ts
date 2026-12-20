@@ -51,8 +51,8 @@ describe('drone events', () => {
       { at: T0 + BAR, type: 'notes', voices: VOICINGS[1], glide: base.notes.glide * BAR },
     ])
     expect(ofType('clock')).toEqual([
-      { at: T0, type: 'clock', bars: 0, bpm: 120 },
-      { at: T0 + BAR, type: 'clock', bars: 1, bpm: 120 },
+      { at: T0, type: 'clock', bars: 0, bpm: 120, beats: 4 },
+      { at: T0 + BAR, type: 'clock', bars: 1, bpm: 120, beats: 4 },
     ])
   })
 
@@ -148,6 +148,30 @@ describe('drone events', () => {
     advance(1)
     transport.stop()
     expect(sink.stopAll).toHaveBeenCalled()
+  })
+})
+
+describe('drone clock in 3/4', () => {
+  // 120 bpm: a bar of 3 beats lasts 1.5 s.
+  it('counts one bar per 3 beats and tells the drone the bar length', () => {
+    const { transport } = start({ loop: true, meter: '3/4', changes: 'half' })
+    transport.play()
+    advance(4.6)
+    expect(ofType('clock')).toEqual([
+      { at: T0, type: 'clock', bars: 0, bpm: 120, beats: 3 },
+      { at: T0 + 1, type: 'clock', bars: 2 / 3, bpm: 120, beats: 3 },
+      { at: T0 + 3, type: 'clock', bars: 2, bpm: 120, beats: 3 },
+      { at: T0 + 4, type: 'clock', bars: 8 / 3, bpm: 120, beats: 3 },
+    ])
+  })
+
+  it('reads the clock as heard in bars of 3 beats', () => {
+    const { transport } = start({ loop: true, meter: '3/4' })
+    transport.play()
+    advance(T0 + sink.latency + 0.75)
+    expect(transport.droneBars()).toBeCloseTo(0.5, 1)
+    advance(1.5)
+    expect(transport.droneBars()).toBeCloseTo(1.5, 1)
   })
 })
 

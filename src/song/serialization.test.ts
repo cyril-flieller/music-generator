@@ -39,6 +39,24 @@ describe('round trip', () => {
     expect(parsed(serializeSong(song))).toEqual(song)
   })
 
+  it('keeps the meter of a scene', () => {
+    const song = songWith([[]])
+    const id = song.parts[0].sceneId
+    song.scenes[id].meter = '3/4'
+    expect(parsed(serializeSong(song)).scenes[id].meter).toBe('3/4')
+    song.scenes[id].meter = '6/8'
+    expect(parsed(serializeSong(song)).scenes[id].meter).toBe('6/8')
+  })
+
+  it('reads a missing or unknown meter as 4/4', () => {
+    const raw = clone(songWith([[]]))
+    const id = raw.parts[0].sceneId
+    delete raw.scenes[id].meter
+    expect(parsed(JSON.stringify(raw)).scenes[id].meter).toBe('4/4')
+    raw.scenes[id].meter = '7/8'
+    expect(parsed(JSON.stringify(raw)).scenes[id].meter).toBe('4/4')
+  })
+
   it('is stable after a second round', () => {
     const json = serializeSong(songWith([[1], [2]]))
     expect(serializeSong(parsed(json))).toBe(json)
@@ -354,7 +372,7 @@ describe('mix channels', () => {
       c.compression = 0.2
     }
     const read = parsed(JSON.stringify(song))
-    expect(read.version).toBe(3)
+    expect(read.version).toBe(4)
     expect(read.mix.channels.chords).toEqual(DEFAULT_MIX.channels.chords)
   })
 

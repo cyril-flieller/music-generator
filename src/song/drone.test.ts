@@ -37,7 +37,7 @@ describe('drone persistence', () => {
       for (const scene of Object.values<Record<string, unknown>>(raw.scenes)) delete scene.drone
       delete raw.mix.channels.drone
       const song = parsed(JSON.stringify(raw))
-      expect(song.version).toBe(3)
+      expect(song.version).toBe(4)
       expect(droneOf(song)).toBeNull()
       expect(song.mix.channels.drone).toEqual(DEFAULT_MIX.channels.drone)
     }

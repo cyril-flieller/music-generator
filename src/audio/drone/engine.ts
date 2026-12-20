@@ -14,7 +14,7 @@ import {
 export type DroneMessage =
   | { type: 'patch'; at: number; patch: SceneDrone; fade: number }
   | { type: 'notes'; at: number; voices: number[]; glide: number }
-  | { type: 'clock'; at: number; bars: number; bpm: number }
+  | { type: 'clock'; at: number; bars: number; bpm: number; beats: number }
   | { type: 'release'; at: number; fade: number }
   | { type: 'hit'; at: number; kind: 'drum' | 'bass' | 'chord'; kick: boolean; velocity: number }
   | { type: 'stop' }
@@ -225,6 +225,7 @@ export class DroneEngine {
   private anchorFrame = 0
   private anchorBars = 0
   private bpm = 90
+  private beats = 4
   private at: Point = [0, 0]
 
   constructor(rate: number) {
@@ -357,6 +358,7 @@ export class DroneEngine {
         this.anchorFrame = frame
         this.anchorBars = msg.bars
         this.bpm = msg.bpm
+        this.beats = msg.beats
         return
       case 'release':
         for (let s = 0; s < SLOTS; s++) if (this.patch[s]) this.fadeTo(s, 0, msg.fade, true)
@@ -382,7 +384,7 @@ export class DroneEngine {
   }
 
   private bars(frame: number) {
-    return this.anchorBars + ((frame - this.anchorFrame) / this.rate) * (this.bpm / 240)
+    return this.anchorBars + ((frame - this.anchorFrame) / this.rate) * (this.bpm / (60 * this.beats))
   }
 
   // The four modulators at a frame, in the order of the routes: Wave 1, Wave 2, Drift, Follow.

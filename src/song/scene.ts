@@ -3,6 +3,7 @@ import type { MelodyTrack } from '../audio/transport'
 import { defaultStyleRhythm } from '../theory/bassRhythms'
 import { FEELS, feelOf, presetByName, presetChords, type Feel } from '../theory/presets'
 import { INITIAL_PRESET } from '../theory/progression'
+import { DEFAULT_METER } from '../theory/time'
 import { timelineOf } from '../theory/timeline'
 import { deepEqual } from '../util/deepEqual'
 import {
@@ -96,6 +97,7 @@ export function defaultScene(newId: IdFn = uuid): Scene {
   return {
     id: newId(),
     gen: GENERATOR_VERSION,
+    meter: DEFAULT_METER,
     chords: {
       key: 'C',
       mode: 'major-0',
@@ -132,7 +134,7 @@ export function isDirty(editor: Editor, song: Song): boolean {
 }
 
 export function sceneBeats(scene: Scene): number {
-  return timelineOf(scene.chords.slots.length, scene.chords.changes).total
+  return timelineOf(scene.chords.slots.length, scene.chords.changes, scene.meter).total
 }
 
 export const maxTrackId = (scenes: Iterable<Scene>): number =>

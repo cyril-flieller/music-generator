@@ -327,16 +327,16 @@ export interface ChordSpan {
 
 // Chord lengths for a change pattern. The last chord is stretched to the next bar line so the
 // progression always loops on whole bars and stays in step with the drums.
-export function chordLengths(count: number, pattern: ChangePattern): number[] {
+export function chordLengths(count: number, pattern: ChangePattern, bar = BEATS_PER_BAR): number[] {
   const lengths = Array.from({ length: count }, (_, i) => pattern.lengths[i % pattern.lengths.length])
   const total = lengths.reduce((a, b) => a + b, 0)
-  if (count > 0) lengths[count - 1] += Math.ceil(total / BEATS_PER_BAR) * BEATS_PER_BAR - total
+  if (count > 0) lengths[count - 1] += Math.ceil(total / bar) * bar - total
   return lengths
 }
 
-export function chordSpans(count: number, pattern: ChangePattern): ChordSpan[] {
+export function chordSpans(count: number, pattern: ChangePattern, bar = BEATS_PER_BAR): ChordSpan[] {
   const spans: ChordSpan[] = []
-  const lengths = chordLengths(count, pattern)
+  const lengths = chordLengths(count, pattern, bar)
   let at = 0
   for (let i = 0; i < count; i++) {
     const length = lengths[i]

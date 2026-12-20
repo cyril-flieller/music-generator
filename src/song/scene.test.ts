@@ -14,6 +14,10 @@ describe('defaultScene', () => {
     expect(scene.tracks).toEqual([])
   })
 
+  it('is in 4/4', () => {
+    expect(defaultScene(counter()).meter).toBe('4/4')
+  })
+
   it('does not share state between calls', () => {
     const a = defaultScene(counter())
     const b = defaultScene(counter())
@@ -33,6 +37,13 @@ describe('sceneBeats', () => {
     expect(sceneBeats(withChanges('bar'))).toBe(16)
     expect(sceneBeats(withChanges('half'))).toBe(8)
     expect(sceneBeats(withChanges('tresillo'))).toBe(12)
+  })
+
+  it('rounds up to whole bars of the scene meter', () => {
+    const scene = withChanges('half')
+    scene.chords.slots = scene.chords.slots.slice(0, 2)
+    expect(sceneBeats(scene)).toBe(4)
+    expect(sceneBeats({ ...scene, meter: '3/4' })).toBe(6)
   })
 
   it('falls back to one chord per bar for an unknown pattern', () => {

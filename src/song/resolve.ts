@@ -23,6 +23,7 @@ export function resolveScene(
     chordRhythm: c.rhythm,
     chordRhythms,
     changes: c.changes,
+    meter: scene.meter,
     chords,
     bass: derived.bass,
     bpm: song.bpm,

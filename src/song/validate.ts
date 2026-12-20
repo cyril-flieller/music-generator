@@ -54,6 +54,7 @@ import { STRING_SETS } from '../theory/neck'
 import { PRESETS, type Slot } from '../theory/presets'
 import { RANDOM } from '../theory/progression'
 import { ALL_MODES } from '../theory/scales'
+import { DEFAULT_METER, METER_IDS } from '../theory/time'
 import { TUNINGS } from '../voicing/guitar'
 import { defaultTrackName } from './names'
 import { defaultBass, defaultDrone, defaultDrums, defaultMelody, defaultScene, maxTrackId } from './scene'
@@ -404,6 +405,7 @@ function validateScene(raw: unknown, path: string): Scene {
   return {
     id: ident(s.id, `${path}.id`),
     gen: whole(s.gen, `${path}.gen`, 1, MAX_ID, GENERATOR_VERSION),
+    meter: oneOf(s.meter, METER_IDS, DEFAULT_METER),
     chords: validateChords(s.chords, `${path}.chords`),
     bass: validateBass(s.bass, `${path}.bass`),
     drums: validateDrums(s.drums, `${path}.drums`),

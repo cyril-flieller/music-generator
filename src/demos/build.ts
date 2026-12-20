@@ -6,6 +6,7 @@ import type { ChordType } from '../theory/chords'
 import { parseNote } from '../theory/notes'
 import type { MelodyNote } from '../theory/melody'
 import { RANDOM } from '../theory/progression'
+import { DEFAULT_METER, type Meter } from '../theory/time'
 import { presetByName } from '../song/dronePresets'
 import { defaultScene, uuid } from '../song/scene'
 import { newSong } from '../song/song'
@@ -57,6 +58,7 @@ export interface TrackSpec {
 export interface SceneSpec {
   key: string
   mode: string
+  meter?: Meter
   // Degrees from 1 with an optional chord type, as in the presets: "1 5:7 6 4".
   chords: string
   changes?: string
@@ -106,6 +108,7 @@ export function demoSong(name: string, bpm: number, parts: PartSpec[], newId: Id
     if (spec.drone && !drone) throw new Error(`Unknown drone preset: ${spec.drone}`)
     scenes.push({
       ...base,
+      meter: spec.meter ?? DEFAULT_METER,
       chords: {
         ...base.chords,
         key: spec.key,

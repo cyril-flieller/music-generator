@@ -63,6 +63,17 @@ describe('deriveScene', () => {
     expect(key.drumRows).toBe(before.drumRows)
   })
 
+  it('rebuilds the timeline when the meter changes', () => {
+    const s = scene()
+    s.chords.changes = 'half'
+    s.chords.slots = s.chords.slots.slice(0, 2)
+    const first = deriveScene(s)
+    expect(first.timeline).toMatchObject({ bar: 4, total: 4 })
+    const next = deriveScene({ ...s, meter: '3/4' }, first)
+    expect(next.timeline).toMatchObject({ bar: 3, total: 6, lengths: [2, 4] })
+    expect(resolveScene({ ...s, meter: '3/4' }, newSong(counter())).meter).toBe('3/4')
+  })
+
   it('returns the previous derivation when no module it holds changed', () => {
     const s = scene()
     const before = deriveScene(s)

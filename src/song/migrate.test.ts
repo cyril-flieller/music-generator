@@ -1,12 +1,25 @@
 import { describe, expect, it } from 'vitest'
+import { counter, songWith } from './fixtures'
 import { migrate, migrations, type Migration } from './migrate'
+import { parseSong, serializeSong } from './serialization'
 
 describe('migrate', () => {
-  it('migrates versions 1 and 2 to 3 without touching the data', () => {
-    expect(Object.keys(migrations)).toEqual(['1', '2'])
+  it('migrates versions 1 to 3 to 4 without touching the data', () => {
+    expect(Object.keys(migrations)).toEqual(['1', '2', '3'])
     const raw = { version: 1, name: 'x' }
-    expect(migrate(raw)).toEqual({ ok: true, data: { ...raw, version: 3 } })
-    expect(migrate({ ...raw, version: 2 })).toEqual({ ok: true, data: { ...raw, version: 3 } })
+    expect(migrate(raw)).toEqual({ ok: true, data: { ...raw, version: 4 } })
+    expect(migrate({ ...raw, version: 2 })).toEqual({ ok: true, data: { ...raw, version: 4 } })
+    expect(migrate({ ...raw, version: 3 })).toEqual({ ok: true, data: { ...raw, version: 4 } })
+  })
+
+  it('reads a version 3 scene without a meter as 4/4', () => {
+    const song = songWith([[]], counter('s'))
+    const raw = JSON.parse(serializeSong(song))
+    raw.version = 3
+    for (const scene of Object.values<Record<string, unknown>>(raw.scenes)) delete scene.meter
+    const result = parseSong(JSON.stringify(raw))
+    expect(result.ok && Object.values(result.song.scenes).map((s) => s.meter)).toEqual(['4/4'])
+    expect(result.ok && result.song.version).toBe(4)
   })
 
   it('runs every step in order and stamps the version', () => {

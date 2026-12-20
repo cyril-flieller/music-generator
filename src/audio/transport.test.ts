@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BassNote } from '../theory/bass'
 import { CHORD_RHYTHMS } from '../theory/comping'
-import { DRUM_PATTERNS, patternRows } from '../theory/drums'
+import { DRUM_PATTERNS, DRUM_VOICES, patternRows, type DrumVoice, type Hit } from '../theory/drums'
 import {
   CMAJ,
   advance,
@@ -210,6 +210,35 @@ describe('transport', () => {
     transport.play()
     advance(120)
     expect(transport.pendingTimers()).toBeLessThan(20)
+  })
+
+  describe('in 3/4', () => {
+    const kickOnly = () => {
+      const quiet = () => Array.from({ length: 4 }, () => '.' as const)
+      const rows = Object.fromEntries(DRUM_VOICES.map((v) => [v, quiet()])) as Record<DrumVoice, Hit[]>
+      rows.kick[0] = 'x'
+      return rows
+    }
+    const kicks = () =>
+      only('drum')
+        .filter((e) => e.args[0] === 'kick')
+        .map((e) => e.at)
+
+    it('starts a drum bar every 3 beats', () => {
+      const { transport } = start({ loop: true, withDrums: true, meter: '3/4', drumRows: kickOnly() })
+      transport.play()
+      advance(4.6)
+      // 120 bpm: a bar lasts 1.5 s.
+      expect(kicks()).toEqual([0.08, 1.58, 3.08, 4.58])
+    })
+
+    it('keeps the bars of the drums in place when the run starts part of the way through a bar', () => {
+      const { transport } = start({ loop: true, withDrums: true, meter: '3/4', changes: 'half', drumRows: kickOnly() })
+      transport.play({ startAt: 2 })
+      advance(1)
+      // The second chord starts 2 beats into its bar, so the next bar line is 1 beat in.
+      expect(kicks()).toEqual([0.58])
+    })
   })
 
   describe('after the tab froze', () => {

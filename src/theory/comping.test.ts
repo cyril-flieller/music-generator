@@ -77,6 +77,16 @@ describe('chords in the bar', () => {
     expect(chordLengths(4, CHANGE_PATTERNS.bar)).toEqual([4, 4, 4, 4])
   })
 
+  it('stretches the last chord to a bar of another length', () => {
+    expect(chordLengths(2, CHANGE_PATTERNS.half, 3)).toEqual([2, 4])
+    expect(chordLengths(4, CHANGE_PATTERNS.half, 3)).toEqual([2, 2, 2, 3])
+    expect(chordLengths(2, CHANGE_PATTERNS.half, 4)).toEqual(chordLengths(2, CHANGE_PATTERNS.half))
+    expect(chordSpans(2, CHANGE_PATTERNS.half, 3)).toEqual([
+      { start: 0, length: 2 },
+      { start: 2, length: 4 },
+    ])
+  })
+
   it('lets the rhythm run through the bar when two chords share it', () => {
     const second = compHits(CHORD_RHYTHMS.eighths, 2, 2)
     expect(second.map((h) => h.beat)).toEqual([0, 0.5, 1, 1.5])

@@ -13,13 +13,16 @@ interface Props {
   sounding: Pick<Signal<HeardNote | null>, 'get' | 'subscribe'>
   chords: Chord[]
   lengths: number[]
+  bar?: number
   audible?: ChordSpan[]
   scaleNotes: SpelledNote[]
 }
 
 // Stopped: the options on one slim line. Playing: the notes heard, drawn on the chords' columns.
-export function HeardStrip({ options, active, sounding, chords, lengths, audible, scaleNotes }: Props) {
+export function HeardStrip({ options, active, sounding, chords, lengths, bar, audible, scaleNotes }: Props) {
   const notes = useHeardNotes(sounding, active)
   if (!active) return <OptionsLine items={options} />
-  return <NoteStrip notes={notes} chords={chords} lengths={lengths} audible={audible} scaleNotes={scaleNotes} />
+  return (
+    <NoteStrip notes={notes} chords={chords} lengths={lengths} bar={bar} audible={audible} scaleNotes={scaleNotes} />
+  )
 }

@@ -3,7 +3,7 @@ import type { BassNote } from '../theory/bass'
 import type { Chord } from '../theory/chords'
 import { compHits, compNotes, fitToLength, type ChordRhythm, type ChordSpan } from '../theory/comping'
 import type { ToneContext } from '../theory/marks'
-import { EPS } from '../theory/time'
+import { EPS, barBeats } from '../theory/time'
 import { startsOf } from '../theory/timeline'
 import { shapeNotes, type GuitarShape } from '../voicing/guitar'
 import type { TabBar } from './Tab'
@@ -28,6 +28,7 @@ export function chordTabBars(
   lengths: number[],
   spans: ChordSpan[],
   tones: ToneContext,
+  bar = barBeats(),
 ): TabBar[] {
   const starts = startsOf(lengths)
   const bars: TabBar[] = lengths.map((beats) => ({ notes: [], beats }))
@@ -36,7 +37,7 @@ export function chordTabBars(
     if (!shape) return
     const comp = comps[i]
     const byPitch = shapeNotes(shape).sort((a, b) => a.midi - b.midi)
-    const hits = compHits(comp, spans[i].start, spans[i].length)
+    const hits = compHits(comp, spans[i].start, spans[i].length, bar)
     const picks = compNotes(
       hits,
       byPitch.map((_, k) => k),
@@ -72,6 +73,7 @@ export function bassTabBars(
   locks: boolean[],
   chords: Chord[],
   tones: ToneContext,
+  bar = barBeats(),
 ): TabBar[] {
   const starts = startsOf(lengths)
   const bars: TabBar[] = lengths.map((beats, b) => ({
@@ -80,7 +82,7 @@ export function bassTabBars(
     state: locks[b] ? 'locked' : undefined,
   }))
   lengths.forEach((_, i) => {
-    for (const n of fitToLength(line[i] ?? [], spans[i].length)) {
+    for (const n of fitToLength(line[i] ?? [], spans[i].length, bar)) {
       const { bar, beat, room } = locate(starts, lengths, spans[i].start + n.beat)
       bars[bar].notes.push({
         beat,

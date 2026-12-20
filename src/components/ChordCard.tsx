@@ -6,7 +6,7 @@ import type { ReorderDrag } from '../hooks/useReorder'
 import { clsx } from '../util/clsx'
 import type { View } from './sceneContext'
 import { useToneContext } from '../hooks/usePrefs'
-import type { Chord, ChordType } from '../theory/chords'
+import type { Alter, Chord, ChordType, Quality, Seventh } from '../theory/chords'
 import { CHORD_RHYTHMS } from '../theory/comping'
 import { chordMarks } from '../theory/marks'
 import { noteName, type SpelledNote } from '../theory/notes'
@@ -15,6 +15,7 @@ import type { GuitarShape } from '../voicing/guitar'
 import { GuitarDiagram } from './GuitarDiagram'
 import { Piano } from './Piano'
 import { useOverlay } from '../hooks/useOverlay'
+import type { Meter } from '../theory/time'
 import { ChordOptions } from './ChordOptions'
 
 const PIANO_HEIGHT = 76
@@ -44,8 +45,12 @@ interface Props {
   onToggleLock: () => void
   onReroll: () => void
   onSetType: (type: ChordType) => void
+  onSetQuality: (quality: Quality | null) => void
+  onSetAlter: (alter: Alter | null) => void
+  onSetSeventh: (seventh: Seventh) => void
   onSetDegree: (degree: number) => void
   rhythm: string | null
+  meter?: Meter
   onRhythm: (rhythm: string | null) => void
   drag: ReorderDrag
 }
@@ -162,10 +167,14 @@ export function ChordCard(props: Props) {
             scale={scale}
             rerollHint={props.rerollHint}
             rhythm={props.rhythm}
+            meter={props.meter}
             panel={panel}
             onToggleLock={props.onToggleLock}
             onReroll={props.onReroll}
             onSetType={props.onSetType}
+            onSetQuality={props.onSetQuality}
+            onSetAlter={props.onSetAlter}
+            onSetSeventh={props.onSetSeventh}
             onSetDegree={props.onSetDegree}
             onRhythm={props.onRhythm}
             onSelectOpen={setSelectOpen}

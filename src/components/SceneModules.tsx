@@ -71,6 +71,9 @@ export function SceneModules({ editor, prog, melody, playback, chordRhythms, lin
           onToggleLock: prog.toggleLock,
           onReroll: prog.reroll,
           onSetType: prog.setType,
+          onSetQuality: prog.setQuality,
+          onSetAlter: prog.setAlter,
+          onSetSeventh: prog.setSeventh,
           onSetDegree: prog.setDegree,
           onSwap: prog.swap,
         }}

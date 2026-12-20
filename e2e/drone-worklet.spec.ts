@@ -66,7 +66,7 @@ test('the drone worklet loads under the Pages subpath and makes sound', async ({
       const ctx = new OfflineAudioContext(2, 24000, 48000)
       await ctx.audioWorklet.addModule(url)
       const node = new AudioWorkletNode(ctx, 'drone', { numberOfInputs: 0, outputChannelCount: [2] })
-      node.port.postMessage({ type: 'clock', at: 0, bars: 0, bpm: 120 })
+      node.port.postMessage({ type: 'clock', at: 0, bars: 0, bpm: 120, beats: 4 })
       node.port.postMessage({ type: 'patch', at: 0, patch, fade: 0.01 })
       node.port.postMessage({ type: 'notes', at: 0, voices: [69, 64, 57, 45], glide: 0 })
       node.connect(ctx.destination)

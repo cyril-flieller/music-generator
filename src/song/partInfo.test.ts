@@ -13,6 +13,15 @@ describe('partInfos', () => {
     expect(second).toMatchObject({ name: 'Chorus', repeat: 3, totalBeats: beats * 3 })
   })
 
+  it('counts the bars in the meter of the scene', () => {
+    const song = songWith([[]], counter('s'))
+    const scene = song.scenes[song.parts[0].sceneId]
+    scene.chords.slots = scene.chords.slots.slice(0, 2)
+    expect(partInfos(song)[0]).toMatchObject({ beats: 8, bars: 2 })
+    song.scenes[scene.id] = { ...scene, meter: '3/4' }
+    expect(partInfos(song)[0]).toMatchObject({ beats: 6, bars: 2 })
+  })
+
   it('lists the modules present, never the chords', () => {
     const song = songWith([[]], counter('s'))
     const scene = song.scenes[song.parts[0].sceneId]

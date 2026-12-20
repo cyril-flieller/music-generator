@@ -10,7 +10,7 @@ import {
   type LineNote,
 } from '../theory/improvLine'
 import { STEPS_PER_BEAT, type MelodyNote, type NextNote } from '../theory/melody'
-import { BEATS_PER_BAR, EPS, LEGATO_IMPROV, LEGATO_WRITTEN } from '../theory/time'
+import { EPS, LEGATO_IMPROV, LEGATO_WRITTEN, barBeats, type Meter } from '../theory/time'
 import { isOnBeat, isStrongOnset, timelineOf, type ChordTimeline } from '../theory/timeline'
 import type { SceneDrone } from '../theory/droneTypes'
 import type { Bus } from './fx'
@@ -64,7 +64,7 @@ export interface DroneInputs {
 export type DroneEvent =
   | { type: 'patch'; patch: SceneDrone; fade: number }
   | { type: 'notes'; voices: number[]; glide: number }
-  | { type: 'clock'; bars: number; bpm: number }
+  | { type: 'clock'; bars: number; bpm: number; beats: number }
   | { type: 'release'; fade: number }
   // A note the other modules play, for the Follow modulator. Only sent while a drone sounds.
   | { type: 'hit'; kind: 'drum' | 'bass' | 'chord'; kick: boolean; velocity: number }
@@ -73,6 +73,7 @@ export interface PlaybackInputs {
   chordRhythm: string
   chordRhythms?: string[]
   changes?: string
+  meter?: Meter
   chords: Chord[]
   bass: BassNote[][]
   bpm: number
@@ -147,7 +148,7 @@ interface Carrier {
 
 // The note of a chord that already rings into the next bar by design (an anticipation), if the chord
 // is long enough to play it in full.
-function carrier(notes: BassNote[], length: number, cycle = BEATS_PER_BAR): Carrier | undefined {
+function carrier(notes: BassNote[], length: number, cycle: number): Carrier | undefined {
   for (let offset = 0; offset < length; offset += cycle) {
     for (const e of notes) {
       const beat = offset + e.beat
@@ -162,7 +163,7 @@ export const tiesIntoNext = (inputs: PlaybackInputs, index: number, length: numb
   inputs.withBass &&
   index + 1 < inputs.chords.length &&
   inputs.bass[index + 1]?.[0]?.tied === true &&
-  carrier(inputs.bass[index] ?? [], length) !== undefined
+  carrier(inputs.bass[index] ?? [], length, barBeats(inputs.meter)) !== undefined
 
 export function scheduleChord(
   sink: Player,
@@ -170,14 +171,14 @@ export function scheduleChord(
   index: number,
   delay: number,
   beat: number,
-  length = BEATS_PER_BAR,
-  offset = index * BEATS_PER_BAR,
+  length = barBeats(inputs.meter),
+  offset = index * barBeats(inputs.meter),
   link: BassLink = { tiedIn: true, tieOut: false },
   heard?: (note: Omit<HeardNote, 'loop'> & { delay: number }) => void,
 ) {
   const { midi } = inputs.voicingFor(index)
   const comp = CHORD_RHYTHMS[inputs.chordRhythms?.[index] ?? inputs.chordRhythm] ?? CHORD_RHYTHMS.sustain
-  const hits = compHits(comp, offset, length)
+  const hits = compHits(comp, offset, length, barBeats(inputs.meter))
   const voiced = compNotes(hits, midi, comp.arpeggio)
   hits.forEach((h, k) => {
     const stroke = h.kind === 'down' || h.kind === 'up' ? h.kind : undefined
@@ -185,8 +186,9 @@ export function scheduleChord(
   })
   if (inputs.withBass) {
     const bass = inputs.bass[index] ?? []
-    const carry = link.tieOut ? carrier(bass, length) : undefined
-    const line = fitToLength(bass, length)
+    const bar = barBeats(inputs.meter)
+    const carry = link.tieOut ? carrier(bass, length, bar) : undefined
+    const line = fitToLength(bass, length, bar)
     for (const n of line) {
       if (n.tied && link.tiedIn) continue
       const hold = carry && n.beat === carry.beat && n.midi === carry.midi ? carry.hold : n.hold
@@ -292,7 +294,7 @@ interface Layout extends ChordTimeline {
 }
 
 const layoutOf = (inputs: PlaybackInputs): Layout => ({
-  ...timelineOf(inputs.chords.length, inputs.changes),
+  ...timelineOf(inputs.chords.length, inputs.changes, inputs.meter),
   beat: 60 / inputs.bpm,
 })
 
@@ -354,7 +356,7 @@ interface Run {
   // The drone patch sounding, and the bars played since the start of the run, which clock the drone paths.
   drone: SceneDrone | null
   droneBars: number
-  droneClock: { time: number; bars: number; bpm: number }[]
+  droneClock: { time: number; bars: number; bpm: number; beats: number }[]
   improv: ImprovCursor
   seg: SongCursor
 }
@@ -414,7 +416,7 @@ export function createTransport({
           },
         }
 
-  const barSeconds = (inputs: PlaybackInputs) => (60 / inputs.bpm) * BEATS_PER_BAR
+  const barSeconds = (inputs: PlaybackInputs) => (60 / inputs.bpm) * barBeats(inputs.meter)
 
   const droneRelease = (r: Run, delay: number) => {
     if (!r.drone) return
@@ -435,8 +437,10 @@ export function createTransport({
     if (!d) return droneRelease(r, delay)
     if (d.patch !== r.drone) dronePatch(r, d.patch, delay)
     const at = Math.max(0, delay)
-    sink.drone({ type: 'clock', bars: r.droneBars, bpm: r.current.bpm }, at)
-    r.droneClock.push({ time: audioNow() + at, bars: r.droneBars, bpm: r.current.bpm })
+    const { bpm } = r.current
+    const beats = r.lay.bar
+    sink.drone({ type: 'clock', bars: r.droneBars, bpm, beats }, at)
+    r.droneClock.push({ time: audioNow() + at, bars: r.droneBars, bpm, beats })
     sink.drone({ type: 'notes', voices: d.voicings[i] ?? [], glide: d.patch.notes.glide * barSeconds(r.current) }, at)
   }
 
@@ -568,7 +572,7 @@ export function createTransport({
         })
         scheduleMelodies(player, current, r.chordTime - now, beat, starts[i], nominal, total)
       }
-      r.droneBars += nominal / BEATS_PER_BAR
+      r.droneBars += nominal / lay.bar
       r.heads.push({
         time: r.chordTime,
         offset: starts[i],
@@ -597,7 +601,7 @@ export function createTransport({
         source = seg.starts[at].inputs
         cap = seg.starts[at + 1]?.time ?? Infinity
       }
-      const bar = (60 / source.bpm) * BEATS_PER_BAR
+      const bar = (60 / source.bpm) * barBeats(source.meter)
       const until = Math.min(r.endTime, cap, r.mainDone ? r.mainEnd : Infinity) - r.drumTime
       if (source.mainOn !== false && until > EPS) scheduleDrums(followed(r), source, r.drumTime - now, bar, until)
       const begin = r.drumTime + sink.latency
@@ -609,13 +613,13 @@ export function createTransport({
 
   const improvPass = (r: Run, now: number, generation: number) => {
     const c = r.improv
-    const { beat } = r.lay
+    const { beat, bar } = r.lay
     for (;;) {
       const layer = r.current.improvOn ? r.current.improvLayer?.current : null
       const rhythm = layer?.rhythm ?? DEFAULT_IMPROV_RHYTHM
-      if (c.index >= rhythm.onsets.length) {
+      if (c.index >= rhythm.onsets.length || rhythm.onsets[c.index] >= bar - EPS) {
         c.index = 0
-        c.bar += BEATS_PER_BAR * beat
+        c.bar += bar * beat
       }
       const onset = rhythm.onsets[c.index]
       const time = c.bar + onset * beat
@@ -631,7 +635,7 @@ export function createTransport({
         const result = layer.next(entry.index, c.step, c.prev, c.dir, isStrongOnset(onset) || c.step === 0)
         if (result) {
           const n = result.note
-          const beats = rhythmLength(rhythm, c.index)
+          const beats = rhythmLength(rhythm, c.index, bar)
           c.prev = n
           c.dir = result.dir
           player.playMelody(n.midi, beats * beat * LEGATO_IMPROV, time - now, layer.sound, isOnBeat(onset) ? 1 : 0.8)
@@ -709,7 +713,7 @@ export function createTransport({
         : 0
     // The bars of the drums and of the melody keep their place in the progression: a chord that starts mid-bar starts
     // the first one part of the way through.
-    const bars = t0 - (lay.starts[from] % BEATS_PER_BAR) * lay.beat
+    const bars = t0 - (lay.starts[from] % lay.bar) * lay.beat
     const r: Run = {
       song: segments !== undefined,
       segments: segments ?? (() => []),
@@ -725,7 +729,7 @@ export function createTransport({
       finished: false,
       heads: [],
       drone: null,
-      droneBars: lay.starts[from] / BEATS_PER_BAR,
+      droneBars: lay.starts[from] / lay.bar,
       droneClock: [],
       improv: { bar: bars, index: 0, step: 0, entry: -1, prev: null, dir: 1 },
       seg: { active: null, rep: 0, index: 0, starts: [] },
@@ -769,7 +773,7 @@ export function createTransport({
       if (scheduler === null || !run?.drone) return null
       const now = audioNow() - sink.latency
       const c = run.droneClock.findLast((a) => a.time <= now)
-      return c ? c.bars + ((now - c.time) * c.bpm) / 240 : null
+      return c ? c.bars + ((now - c.time) * c.bpm) / (60 * c.beats) : null
     },
     pendingTimers: () => pending.size,
   }

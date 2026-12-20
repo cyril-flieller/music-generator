@@ -1,3 +1,4 @@
+import { barBeats } from '../../theory/time'
 import { cycleSeconds, driftAt, followAt, modRange, modulated, waveAt, type ModValues } from '../../theory/drone/mods'
 import { paramAt } from '../../theory/drone/patch'
 import { puckAt } from '../../theory/drone/path'
@@ -81,11 +82,13 @@ export function sweptRange(drone: SceneDrone, param: DroneParam, base: number): 
   return { from, to }
 }
 
-// The drone clock the modulators are read at: bars played and seconds on the audio clock, at a tempo.
+// The drone clock the modulators are read at: bars played and seconds on the audio clock, at a tempo. A bar lasts `beats`
+// quarter notes, 4 when absent.
 export interface Clock {
   bars: number
   seconds: number
   bpm: number
+  beats?: number
 }
 
 // A clock at rest: the curves are drawn from the start of the cycle.
@@ -100,11 +103,12 @@ const BEATS: Record<FollowSource, readonly number[]> = {
 }
 
 // The hit times of a source, in seconds of the drone clock, between two times.
-export function followHits(source: FollowSource, bpm: number, from: number, to: number): number[] {
-  const bar = 240 / bpm
+export function followHits(source: FollowSource, bpm: number, from: number, to: number, beats = barBeats()): number[] {
+  const bar = (60 * beats) / bpm
   const hits: number[] = []
   for (let b = Math.floor(from / bar); b * bar <= to; b++)
     for (const beat of BEATS[source]) {
+      if (beat >= beats) continue
       const at = b * bar + (beat * 60) / bpm
       if (at >= from && at <= to) hits.push(at)
     }
@@ -117,16 +121,17 @@ const TAIL = 6
 // One modulator, `dt` seconds after the clock: -1..1 for a wave or drift, 0..1 for a follow.
 export function modAt(drone: SceneDrone, index: ModIndex, clock: Clock, dt = 0): number {
   const { waves, drift, follow } = drone.mods
-  const bars = clock.bars + (dt * clock.bpm) / 240
+  const beats = clock.beats ?? barBeats()
+  const bars = clock.bars + (dt * clock.bpm) / (60 * beats)
   const seconds = clock.seconds + dt
   if (index === 0 || index === 1) {
     const w = waves[index]
     return waveAt(w, w.sync ? bars / w.bars : seconds / cycleSeconds(w, clock.bpm))
   }
   if (index === 2) return driftAt(drift, drift.sync ? bars / drift.bars : seconds / cycleSeconds(drift, clock.bpm))
-  const t = (bars * 240) / clock.bpm
+  const t = (bars * (60 * beats)) / clock.bpm
   const from = t - (follow.rise + follow.fall * TAIL) / 1000
-  return followAt(follow, t, followHits(follow.source, clock.bpm, from, t))
+  return followAt(follow, t, followHits(follow.source, clock.bpm, from, t, beats))
 }
 
 export const modValues = (drone: SceneDrone, clock: Clock): ModValues => [

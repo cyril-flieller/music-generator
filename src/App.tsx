@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Container, Stack, Text, Title } from '@mantine/core'
 import { useCallback, useMemo, useState } from 'react'
 import type { Bus } from './audio'
+import { pulseBeats } from './theory/time'
 import { MixerPanel } from './components/mixer/MixerPanel'
 import { AddModule, ModuleSwitcher } from './components/ModuleNav'
 import { ModuleLayoutContext, listModules, trackIdOf, trackKey, type ModuleKey } from './components/moduleLayout'
@@ -76,7 +77,9 @@ export default function App() {
   const { audio, transport, loop, mainOn, songOn } = playback
   const { playing, segment, position } = transport
   const playingPart = songOn ? (segment?.partId ?? null) : null
-  const { lengths: chordLengths, spans: chordSpans } = derived.timeline
+  const { lengths: chordLengths, spans: chordSpans, bar } = derived.timeline
+  const { meter } = draft
+  const pulse = pulseBeats(meter)
 
   const now = useMemo(
     () =>
@@ -124,6 +127,9 @@ export default function App() {
       scale,
       chordLengths,
       chordSpans,
+      meter,
+      bar,
+      pulse,
       derived,
       view,
       showTab: showTabs,
@@ -140,6 +146,9 @@ export default function App() {
       scale,
       chordLengths,
       chordSpans,
+      meter,
+      bar,
+      pulse,
       derived,
       view,
       showTabs,
@@ -221,7 +230,15 @@ export default function App() {
           page={page}
           compact={compact}
           panel={panel}
-          tonality={{ root, onRoot: prog.setRoot, mode, onMode: prog.setMode, onNewKey: prog.newKey }}
+          tonality={{
+            meter,
+            onMeter: (next) => dispatch({ type: 'scene/meter', meter: next }),
+            root,
+            onRoot: prog.setRoot,
+            mode,
+            onMode: prog.setMode,
+            onNewKey: prog.newKey,
+          }}
           display={{
             view,
             onView: setView,
@@ -230,7 +247,11 @@ export default function App() {
             showRhythm,
             onShowRhythm: setShowRhythm,
           }}
-          file={{ onExport: () => exportSong(persistence.exportSong()), onImport: pages.importSong }}
+          file={{
+            onExport: () => exportSong(persistence.exportSong()),
+            onImport: pages.importSong,
+            onDemo: pages.loadDemo,
+          }}
         />
 
         <MixerPanel

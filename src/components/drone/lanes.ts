@@ -1,5 +1,5 @@
 import type { Tone } from '../../display/tones'
-import { BEATS_PER_BAR } from '../../theory/time'
+import { barBeats } from '../../theory/time'
 
 // A run of chords over which a held note keeps one tone.
 export interface ColorSpan {
@@ -25,13 +25,14 @@ export function buildLanes(
   voicings: number[][],
   lengths: number[],
   toneOf: (midi: number, chord: number) => Tone,
+  bar = barBeats(),
 ): LaneHold[][] {
   const voices = voicings[0]?.length ?? 0
   return Array.from({ length: voices }, (_, voice) => {
     const holds: LaneHold[] = []
     voicings.forEach((chord, i) => {
       const midi = chord[voice]
-      const beats = lengths[i] ?? BEATS_PER_BAR
+      const beats = lengths[i] ?? bar
       const tone = toneOf(midi, i)
       const last = holds.at(-1)
       if (last && last.midi === midi) {

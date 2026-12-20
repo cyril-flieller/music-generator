@@ -1,36 +1,62 @@
 // @vitest-environment jsdom
+import { within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { scaleOf } from '../test/helpers'
 import { renderUi } from '../test/dom'
-import { buildChord, type ChordType } from '../theory/chords'
+import { buildChord, type ChordType, type Alteration, type Alter, type Quality, type Seventh } from '../theory/chords'
 import { ChordCard } from './ChordCard'
 
 const scale = scaleOf('C', 'major-0')
+const minor = scaleOf('A', 'major-5')
 const noop = () => {}
 
 function card({
   locked = false,
   onSetDegree = noop,
   onSetType = noop,
+  onSetQuality = noop,
+  onSetAlter = noop,
+  onSetSeventh = noop,
   selected = false,
   onSelect = noop,
   onPlay = noop,
+  outside = false,
+  chord: given,
 }: {
   locked?: boolean
   onSetDegree?: (d: number) => void
   onSetType?: (t: ChordType) => void
+  onSetQuality?: (q: Quality | null) => void
+  onSetAlter?: (a: Alter | null) => void
+  onSetSeventh?: (x: Seventh) => void
   selected?: boolean
   onSelect?: () => void
   onPlay?: () => void
+  // D major in A minor, instead of G in C major.
+  outside?: boolean
+  // Any chord of C major, with the slot it was built from.
+  chord?: { degree: number; type: ChordType } & Alteration
 } = {}) {
   const onToggleLock = vi.fn()
   const view = renderUi(
     <ChordCard
       index={1}
-      chord={buildChord(scale, 4, 'triad')}
-      slot={{ degree: 4, type: 'triad', locked }}
-      scale={scale}
+      chord={
+        given
+          ? buildChord(scale, given.degree, given.type, given)
+          : outside
+            ? buildChord(minor, 3, 'triad', { quality: 'major' })
+            : buildChord(scale, 4, 'triad')
+      }
+      slot={
+        given
+          ? { ...given, locked }
+          : outside
+            ? { degree: 3, type: 'triad', locked, quality: 'major' }
+            : { degree: 4, type: 'triad', locked }
+      }
+      scale={outside && !given ? minor : scale}
       view="both"
       pianoNotes={[60, 64, 67]}
       range={[48, 84]}
@@ -48,6 +74,9 @@ function card({
       onToggleLock={onToggleLock}
       onReroll={noop}
       onSetType={onSetType}
+      onSetQuality={onSetQuality}
+      onSetAlter={onSetAlter}
+      onSetSeventh={onSetSeventh}
       onSetDegree={onSetDegree}
       rhythm={null}
       onRhythm={noop}
@@ -91,17 +120,19 @@ describe('ChordCard options', () => {
   it('sets the root and the type with one button each', async () => {
     const onSetDegree = vi.fn()
     const onSetType = vi.fn()
-    const { root, getByRole } = card({ onSetDegree, onSetType })
+    const { getByRole } = card({ onSetDegree, onSetType })
     await userEvent.click(getByRole('button', { name: 'Chord options' }))
-    const picks = [...root().querySelectorAll<HTMLButtonElement>('.opt-pick')]
-    const active = picks.filter((b) => b.hasAttribute('data-active'))
+    const buttons = (name: string) => [...within(getByRole('group', { name })).getAllByRole('button')]
+    const roots = buttons('Chord root')
+    const types = buttons('Chord type')
+    const active = [...roots, ...types].filter((b) => b.hasAttribute('data-active'))
     expect(active.map((b) => b.textContent)).toEqual(['G', 'maj'])
-    expect(picks.slice(0, 7).map((b) => b.textContent)).toEqual(['C', 'D', 'E', 'F', 'G', 'A', 'B'])
-    expect(picks[4].getAttribute('aria-label')).toBe('G')
-    expect(picks.find((b) => b.textContent === 'sus4')!.getAttribute('aria-label')).toBe('Gsus4')
-    await userEvent.click(picks[0])
+    expect(roots.map((b) => b.textContent)).toEqual(['C', 'D', 'E', 'F', 'G', 'A', 'B'])
+    expect(roots[4].getAttribute('aria-label')).toBe('G')
+    expect(types.find((b) => b.textContent === 'sus4')!.getAttribute('aria-label')).toBe('Gsus4')
+    await userEvent.click(roots[0])
     expect(onSetDegree).toHaveBeenCalledWith(0)
-    await userEvent.click(picks.find((b) => b.textContent === 'sus4')!)
+    await userEvent.click(types.find((b) => b.textContent === 'sus4')!)
     expect(onSetType).toHaveBeenCalledWith('sus4')
   })
 
@@ -139,7 +170,7 @@ describe('ChordCard selection', () => {
     await userEvent.click(getByRole('button', { name: 'Unlock' }))
     await userEvent.click(getByRole('button', { name: 'Chord options' }))
     await userEvent.click(root().querySelector('.card-options')!)
-    await userEvent.click(root().querySelector<HTMLButtonElement>('.opt-pick')!)
+    await userEvent.click(within(getByRole('group', { name: 'Chord root' })).getAllByRole('button')[0])
     expect(onSelect).not.toHaveBeenCalled()
   })
 
@@ -147,5 +178,131 @@ describe('ChordCard selection', () => {
     const { root, getByRole } = card({ selected: true })
     expect(root().classList.contains('active')).toBe(true)
     expect(getByRole('button', { pressed: true })).toBeTruthy()
+  })
+})
+
+describe('ChordCard outside the mode', () => {
+  it('shows the major chord and its numeral', () => {
+    const { container } = card({ outside: true })
+    expect(container.querySelector('.chord-card')?.textContent).toContain('D')
+    expect(container.querySelector('.roman')?.textContent).toBe('IV')
+  })
+
+  it('offers the types built on the chosen triad', async () => {
+    const { getByRole } = card({ outside: true })
+    await userEvent.click(getByRole('button', { name: 'Chord options' }))
+    const types = getByRole('group', { name: 'Chord type' })
+    expect(
+      within(types)
+        .getAllByRole('button')
+        .map((b) => b.getAttribute('aria-label')),
+    ).toEqual(['D', 'Dsus2', 'Dsus4', 'D6', 'Dadd9', 'D7', 'D7sus4', 'D9'])
+  })
+})
+
+describe('ChordCard quality', () => {
+  const open = async (opts: Parameters<typeof card>[0] = {}) => {
+    const view = card(opts)
+    await userEvent.click(view.getByRole('button', { name: 'Chord options' }))
+    return view
+  }
+
+  it('offers the key, major, minor, dim and aug, with the key one pressed for a diatonic chord', async () => {
+    const { getByRole } = await open()
+    const group = getByRole('group', { name: 'Chord quality' })
+    expect([...group.querySelectorAll('button')].map((b) => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([
+      ['From the key', 'true'],
+      ['Major', 'false'],
+      ['Minor', 'false'],
+      ['Dim', 'false'],
+      ['Aug', 'false'],
+    ])
+  })
+
+  it('presses the quality of a chord outside the mode', async () => {
+    const { getByRole } = await open({ outside: true })
+    expect(getByRole('button', { name: 'Major' }).getAttribute('aria-pressed')).toBe('true')
+    expect(getByRole('button', { name: 'From the key' }).getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('reports the quality picked, and null for the key', async () => {
+    const onSetQuality = vi.fn()
+    const { getByRole } = await open({ outside: true, onSetQuality })
+    await userEvent.click(getByRole('button', { name: 'Minor' }))
+    await userEvent.click(getByRole('button', { name: 'From the key' }))
+    expect(onSetQuality.mock.calls).toEqual([['minor'], [null]])
+  })
+})
+
+describe('ChordCard root shift and seventh', () => {
+  const open = async (opts: Parameters<typeof card>[0] = {}) => {
+    const view = card(opts)
+    await userEvent.click(view.getByRole('button', { name: 'Chord options' }))
+    return view
+  }
+  const flatSeventh = { degree: 6, type: '7', alter: -1 } as const
+
+  it('offers a flat, a natural and a sharp root, the natural one pressed for a chord of the key', async () => {
+    const { getByRole } = await open()
+    const group = getByRole('group', { name: 'Chord root shift' })
+    expect(
+      [...group.querySelectorAll('button')].map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed')]),
+    ).toEqual([
+      ['Flat root', 'false'],
+      ['Natural root', 'true'],
+      ['Sharp root', 'false'],
+    ])
+  })
+
+  it('reports the shift picked, and null for the natural root', async () => {
+    const onSetAlter = vi.fn()
+    const { getByRole } = await open({ chord: flatSeventh, onSetAlter })
+    expect(getByRole('button', { name: 'Flat root' }).getAttribute('aria-pressed')).toBe('true')
+    await userEvent.click(getByRole('button', { name: 'Sharp root' }))
+    await userEvent.click(getByRole('button', { name: 'Natural root' }))
+    expect(onSetAlter.mock.calls).toEqual([[1], [null]])
+  })
+
+  it('shows the chord with its root moved on the card', async () => {
+    const { container } = await open({ chord: { degree: 6, type: 'triad', alter: -1 } })
+    expect(container.querySelector('.chord-name .box-title')?.textContent).toBe('B♭')
+    expect(container.querySelector('.chord-name .roman')?.textContent).toBe('♭VII')
+  })
+
+  it('lets a chord with a moved root be built on a quality, but not on the key', async () => {
+    const { getByRole } = await open({ chord: { degree: 6, type: 'triad', alter: -1 } })
+    expect((getByRole('button', { name: 'From the key' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(getByRole('button', { name: 'Major' }).getAttribute('aria-pressed')).toBe('true')
+    expect((getByRole('button', { name: 'Dim' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('offers a seventh on a 7 chord outside the key and reports the one picked', async () => {
+    const onSetSeventh = vi.fn()
+    const { getByRole } = await open({ chord: flatSeventh, onSetSeventh })
+    const group = getByRole('group', { name: 'Chord seventh' })
+    expect([...group.querySelectorAll('button')].map((b) => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([
+      ['♭7', 'true'],
+      ['maj7', 'false'],
+    ])
+    await userEvent.click(getByRole('button', { name: 'Major seventh' }))
+    expect(onSetSeventh).toHaveBeenCalledWith('major')
+  })
+
+  it('offers the diminished seventh on a diminished chord', async () => {
+    const { getByRole } = await open({ chord: { degree: 6, type: '7', quality: 'dim' } })
+    const group = getByRole('group', { name: 'Chord seventh' })
+    expect([...group.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['♭7', '°7'])
+  })
+
+  it('has no seventh row for a triad, a chord of the key or a suspended seventh', async () => {
+    for (const chord of [
+      { degree: 6, type: 'triad', alter: -1 },
+      { degree: 4, type: '7' },
+      { degree: 4, type: '7sus4', quality: 'major' },
+    ] as const) {
+      const { queryByRole, unmount } = await open({ chord })
+      expect(queryByRole('group', { name: 'Chord seventh' }), JSON.stringify(chord)).toBeNull()
+      unmount()
+    }
   })
 })

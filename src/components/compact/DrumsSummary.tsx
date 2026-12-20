@@ -4,7 +4,7 @@ import { since, useLiveHighlight } from '../../hooks/useLiveHighlight'
 import type { Position } from '../../types'
 import { DRUM_VOICES, VOICE_LABELS, type DrumVoice, type Hit } from '../../theory/drums'
 import { clsx } from '../../util/clsx'
-import { BEATS_PER_BAR } from '../../theory/time'
+import { barBeats } from '../../theory/time'
 import { chordColumns } from './columns'
 import { OptionsLine, type SummaryItem } from './OptionsLine'
 
@@ -15,6 +15,8 @@ interface Props {
   rows: Record<DrumVoice, Hit[]>
   // Chord lengths in beats: the same columns as the chords and the bass strips.
   lengths: number[]
+  // The length of a bar in beats.
+  bar?: number
   position?: Position
   playing: boolean
   kitName: string
@@ -37,9 +39,9 @@ interface Cell {
 }
 
 // One cell per step of every chord, so the pattern lines up under the chords.
-function buildCells(rows: Props['rows'], lengths: number[], used: DrumVoice[]): Cell[][] {
+function buildCells(rows: Props['rows'], lengths: number[], used: DrumVoice[], bar: number): Cell[][] {
   const steps = rows.kick.length
-  const perBeat = steps / BEATS_PER_BAR
+  const perBeat = steps / bar
   const shared = Math.max(0, used.length - MAX_ROWS)
   const rowOf = (v: DrumVoice) => Math.max(0, used.indexOf(v) - shared)
   let at = 0
@@ -48,7 +50,7 @@ function buildCells(rows: Props['rows'], lengths: number[], used: DrumVoice[]): 
     at += beats
     return Array.from({ length: Math.round(beats * perBeat) }, (_, k) => {
       const start = first + k / perBeat
-      const step = Math.round((start % BEATS_PER_BAR) * perBeat) % steps
+      const step = Math.round((start % bar) * perBeat) % steps
       const top = new Map<number, { voice: DrumVoice; hit: Hit; row: number }>()
       for (const voice of used) {
         const hit = rows[voice][step]
@@ -64,10 +66,10 @@ function buildCells(rows: Props['rows'], lengths: number[], used: DrumVoice[]): 
 
 // Stopped: the options and the voices the pattern uses. Playing: the whole progression, one column per step,
 // bricks stacked by instrument. They stay until the progression wraps, then the strip clears.
-export function DrumsSummary({ rows, lengths, position, playing, kitName, options }: Props) {
+export function DrumsSummary({ rows, lengths, bar = barBeats(), position, playing, kitName, options }: Props) {
   const root = useRef<HTMLOListElement>(null)
   const used = useMemo(() => DRUM_VOICES.filter((v) => rows[v].some((h) => h !== '.')), [rows])
-  const cells = useMemo(() => buildCells(rows, lengths, used), [rows, lengths, used])
+  const cells = useMemo(() => buildCells(rows, lengths, used, bar), [rows, lengths, used, bar])
 
   useLiveHighlight(root, playing ? position : undefined, 'on', since)
 
@@ -88,7 +90,9 @@ export function DrumsSummary({ rows, lengths, position, playing, kitName, option
       ref={root}
       className="cs-chords"
       aria-hidden
-      style={{ gridTemplateColumns: chordColumns(lengths, lengths.length), '--rows': rowCount } as React.CSSProperties}
+      style={
+        { gridTemplateColumns: chordColumns(lengths, lengths.length, bar), '--rows': rowCount } as React.CSSProperties
+      }
     >
       {cells.map((chord, i) => (
         <li

@@ -15,7 +15,7 @@ import { BASS_SOUNDS, CHORD_SOUNDS, MELODY_SOUNDS } from '../audio/instruments'
 import type { MelodyTrack } from '../audio/transport'
 import { ARP_PATTERNS } from '../theory/arpeggio'
 import { BASS_STYLES, BASS_TUNINGS, RHYTHMS, STYLE_RHYTHMS, defaultStyleRhythm, type BassStyle } from '../theory/bass'
-import { CHORD_TYPES } from '../theory/chords'
+import { CHORD_TYPES, QUALITY_IDS, SEVENTH_IDS } from '../theory/chords'
 import { CHANGE_PATTERNS, CHORD_RHYTHMS, RHYTHM_PHRASES } from '../theory/comping'
 import { DRUM_PATTERNS, DRUM_VOICES, type DrumVoice, type Hit } from '../theory/drums'
 import {
@@ -51,9 +51,10 @@ import {
 } from '../theory/droneTypes'
 import { IMPROV_RHYTHMS } from '../theory/improvLine'
 import { STRING_SETS } from '../theory/neck'
-import { PRESETS, type Slot } from '../theory/presets'
+import { PRESETS, settled, type Slot } from '../theory/presets'
 import { RANDOM } from '../theory/progression'
 import { ALL_MODES } from '../theory/scales'
+import { DEFAULT_METER, METER_IDS } from '../theory/time'
 import { TUNINGS } from '../voicing/guitar'
 import { defaultTrackName } from './names'
 import { defaultBass, defaultDrone, defaultDrums, defaultMelody, defaultScene, maxTrackId } from './scene'
@@ -151,11 +152,17 @@ function validateChords(raw: unknown, path: string): SceneChords {
   const slots = list(c.slots, `${path}.slots`, MAX_SLOTS).map((s, i): Slot => {
     const at = `${path}.slots[${i}]`
     const slot = obj(s, at)
-    return {
+    const quality = QUALITY_IDS.find((q) => q === slot.quality)
+    const alter = slot.alter === -1 || slot.alter === 1 ? slot.alter : undefined
+    const seventh = SEVENTH_IDS.find((x) => x === slot.seventh)
+    return settled({
       degree: whole(slot.degree, `${at}.degree`, 0, 6),
       type: CHORD_TYPES.find((t) => t === slot.type) ?? 'triad',
       locked: flag(slot.locked, `${at}.locked`, false),
-    }
+      ...(quality ? { quality } : {}),
+      ...(alter ? { alter } : {}),
+      ...(seventh ? { seventh } : {}),
+    })
   })
   if (slots.length < 1) fail(`${path}.slots`, 'expected at least one chord')
   const source = typeof c.source === 'string' && (c.source === RANDOM || PRESET_NAMES.has(c.source)) ? c.source : RANDOM
@@ -404,6 +411,7 @@ function validateScene(raw: unknown, path: string): Scene {
   return {
     id: ident(s.id, `${path}.id`),
     gen: whole(s.gen, `${path}.gen`, 1, MAX_ID, GENERATOR_VERSION),
+    meter: oneOf(s.meter, METER_IDS, DEFAULT_METER),
     chords: validateChords(s.chords, `${path}.chords`),
     bass: validateBass(s.bass, `${path}.bass`),
     drums: validateDrums(s.drums, `${path}.drums`),

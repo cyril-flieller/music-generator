@@ -1,7 +1,20 @@
-import { CHORD_TYPES, DEGREE_FUNCTION, validTypes, type ChordType } from './chords'
+import {
+  CHORD_TYPES,
+  DEGREE_FUNCTION,
+  isBorrowed,
+  seventhsOf,
+  typeFits,
+  validTypes,
+  type Alteration,
+  type ChordType,
+} from './chords'
 import type { BassStyle } from './bassTypes'
 import type { SpelledNote } from './notes'
 import { pick, type Rng } from './random'
+import { fitsMeter, type Meter } from './time'
+import { CHORD_RHYTHMS } from './comping'
+import { RHYTHMS } from './bassRhythms'
+import { DRUM_PATTERNS } from './drums'
 
 export type TonicCategory = 'major' | 'minor' | 'other'
 
@@ -211,8 +224,31 @@ export function randomType(scale: SpelledNote[], degree: number, rng: Rng): Chor
   return types[types.length - 1]
 }
 
-export interface Slot extends PresetChord {
+// An alteration is a chord that is not the one of the key. Absent reads as diatonic.
+export interface Slot extends PresetChord, Alteration {
   locked: boolean
+}
+
+// What a slot keeps when it is stored: the keyed id and anything else does not belong to the scene.
+export const plainSlot = ({ degree, type, locked, quality, alter, seventh }: Slot): Slot => ({
+  degree,
+  type,
+  locked,
+  ...(quality ? { quality } : {}),
+  ...(alter ? { alter } : {}),
+  ...(seventh ? { seventh } : {}),
+})
+
+// The chord of a slot the user has not chosen: the key decides its chord again.
+export const diatonic = <T extends Slot>({ quality: _q, alter: _a, seventh: _s, ...slot }: T): T => slot as T
+
+// A slot whose fields agree: nothing of an alteration without one, a type the quality takes, a seventh the type takes.
+export function settled<T extends Slot>(slot: T): T {
+  if (!isBorrowed(slot)) return diatonic(slot)
+  const quality = slot.quality ?? 'major'
+  const type = typeFits(slot.type, quality) ? slot.type : 'triad'
+  const { seventh, ...rest } = slot
+  return (seventh && seventhsOf(type, quality).includes(seventh) ? { ...rest, type, seventh } : { ...rest, type }) as T
 }
 
 export function randomChord(scale: SpelledNote[], rng: Rng, avoid?: number): PresetChord {
@@ -263,6 +299,26 @@ export const FEELS: Record<FeelId, Feel> = {
   folk: { name: 'Folk', bassStyle: 'root-fifth', bassRhythm: 'country', drums: 'twoStep', comp: 'folkStrum' },
   hiphop: { name: 'Hip-hop', bassStyle: 'pedal', bassRhythm: 'trap', drums: 'trap', comp: 'sustain' },
   epic: { name: 'Epic', bassStyle: 'octave', bassRhythm: 'eighths', drums: 'halfTime', comp: 'halves' },
+}
+
+type FeelParts = Pick<Feel, 'bassRhythm' | 'drums' | 'comp'>
+
+// What a feel plays in a meter its own rhythms are not written for. A meter without an entry keeps what it has.
+const METER_FEELS: Partial<Record<Meter, FeelParts>> = {
+  '3/4': { bassRhythm: 'waltzBass', drums: 'waltz', comp: 'waltz34' },
+  '6/8': { bassRhythm: 'bass68', drums: 'sixEight', comp: 'pulse68' },
+}
+
+// The feel with the rhythms that fit the meter: the ones it has when they fit, else those of the meter.
+export function feelIn(feel: Feel, meter?: Meter): Feel {
+  const fallback = meter && METER_FEELS[meter]
+  if (!fallback) return feel
+  return {
+    ...feel,
+    bassRhythm: fitsMeter(RHYTHMS[feel.bassRhythm] ?? {}, meter) ? feel.bassRhythm : fallback.bassRhythm,
+    drums: fitsMeter(DRUM_PATTERNS[feel.drums] ?? {}, meter) ? feel.drums : fallback.drums,
+    comp: fitsMeter(CHORD_RHYTHMS[feel.comp] ?? {}, meter) ? feel.comp : fallback.comp,
+  }
 }
 
 const FEEL_RULES: [RegExp, FeelId][] = [

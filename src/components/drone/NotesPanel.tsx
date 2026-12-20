@@ -34,7 +34,7 @@ const formatOctave = (octave: number) => (octave > 0 ? `+${octave}` : String(oct
 
 export function NotesPanel({ title }: { title?: string }) {
   const { drone, send, voicings } = useDrone()
-  const { chords, scale, chordLengths, playing } = useScene()
+  const { chords, scale, chordLengths, bar, playing } = useScene()
   const { noteColors } = usePrefs()
   const { notes } = drone
   const setNotes = (patch: Partial<DroneNotes>) =>
@@ -61,6 +61,7 @@ export function NotesPanel({ title }: { title?: string }) {
         chords={chords}
         scale={scale}
         lengths={chordLengths}
+        bar={bar}
         noteColors={noteColors}
         voices={notes.voices}
         playing={playing}

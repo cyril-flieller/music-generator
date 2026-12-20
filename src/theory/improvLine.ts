@@ -1,5 +1,5 @@
 import { mod } from './notes'
-import { BEATS_PER_BAR } from './time'
+import { barBeats } from './time'
 
 export interface LineNote {
   midi: number
@@ -78,4 +78,6 @@ export const IMPROV_RHYTHMS: Record<string, ImprovRhythm> = {
 
 export const DEFAULT_IMPROV_RHYTHM = IMPROV_RHYTHMS.eighths
 
-export const rhythmLength = (r: ImprovRhythm, k: number) => (r.onsets[k + 1] ?? BEATS_PER_BAR) - r.onsets[k]
+// A note lasts until the next onset or the end of the bar, and an onset past the end of a shorter bar is not played.
+export const rhythmLength = (r: ImprovRhythm, k: number, bar = barBeats()) =>
+  Math.min(r.onsets[k + 1] ?? bar, bar) - r.onsets[k]

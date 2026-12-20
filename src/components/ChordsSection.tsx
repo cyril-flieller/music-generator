@@ -4,7 +4,7 @@ import { useRef, type ReactNode } from 'react'
 import { REFERENCE_LABEL, ROLE_NAMES, toneOfDegree, toneOfRole } from '../display/tones'
 import { usePrefs } from '../hooks/usePrefs'
 import { CHORD_RHYTHMS } from '../theory/comping'
-import type { ChordType, Role } from '../theory/chords'
+import type { Alter, ChordType, Quality, Role, Seventh } from '../theory/chords'
 import { noteName } from '../theory/notes'
 import { RANDOM, type Progression } from '../theory/progression'
 import type { GuitarShape } from '../voicing/guitar'
@@ -39,6 +39,9 @@ interface ChordActions {
   onToggleLock: (i: number) => void
   onReroll: (i: number) => void
   onSetType: (i: number, type: ChordType) => void
+  onSetQuality: (i: number, quality: Quality | null) => void
+  onSetAlter: (i: number, alter: Alter | null) => void
+  onSetSeventh: (i: number, seventh: Seventh) => void
   onSetDegree: (i: number, degree: number) => void
   onSwap: (from: number, to: number) => void
 }
@@ -62,8 +65,22 @@ const CARD_TOUCH = '.card-tools, .shape-picker > button, input, [role="option"]'
 
 export function ChordsSection(p: Props) {
   const { progression, guitar, piano, actions } = p
-  const { chords, scale, chordLengths, chordSpans, view, showTab, showRhythm, playing, position, selected, active } =
-    useScene()
+  const {
+    chords,
+    scale,
+    chordLengths,
+    chordSpans,
+    meter,
+    bar,
+    pulse,
+    view,
+    showTab,
+    showRhythm,
+    playing,
+    position,
+    selected,
+    active,
+  } = useScene()
   const toggleSelect = useToggleSelect()
   const isRandom = progression.source === RANDOM
   const modifiedLabel = isRandom ? 'Modified' : `Modified from preset ${progression.source}`
@@ -133,6 +150,8 @@ export function ChordsSection(p: Props) {
             active={active}
             lengths={chordLengths}
             spans={chordSpans}
+            bar={bar}
+            pulse={pulse}
             rhythm={showRhythm}
             position={position}
             onSelect={toggleSelect}
@@ -166,8 +185,12 @@ export function ChordsSection(p: Props) {
             onToggleLock={() => actions.onToggleLock(i)}
             onReroll={() => actions.onReroll(i)}
             onSetType={(t) => actions.onSetType(i, t)}
+            onSetQuality={(q) => actions.onSetQuality(i, q)}
+            onSetAlter={(a) => actions.onSetAlter(i, a)}
+            onSetSeventh={(x) => actions.onSetSeventh(i, x)}
             onSetDegree={(d) => actions.onSetDegree(i, d)}
             rhythm={p.rhythmOverrides[i] ?? null}
+            meter={meter}
             onRhythm={(r) => p.onChordRhythm(i, r)}
           />
         ))}

@@ -197,6 +197,14 @@ export function describeAction(a: Action, s: EditorState): Treatment {
       return record('Change chord type')
     case 'progression/setDegree':
       return record('Change chord degree')
+    case 'progression/setQuality':
+      return record('Change chord quality')
+    case 'progression/setAlter':
+      return record('Change chord root')
+    case 'progression/setSeventh':
+      return record('Change chord seventh')
+    case 'scene/meter':
+      return record('Change time signature')
 
     case 'chords/sound':
       return record('Change chord sound')

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { IMPROV_RHYTHMS } from './improvLine'
-import { generateMelody, rollRange, toggleNote } from './melody'
+import { IMPROV_RHYTHMS, rhythmLength } from './improvLine'
+import { generateMelody, rollRange, toggleNote, type NextNote } from './melody'
 
 describe('melody', () => {
   it('writes the line on the sixteenth grid for the whole progression', () => {
@@ -22,6 +22,29 @@ describe('melody', () => {
     ])
     expect(calls.map(([c]) => c)).toEqual([0, 0, 0, 0, 1, 1, 2, 2])
     expect(calls[4][1]).toBe(0)
+  })
+
+  it('plays the onsets of the bar of the meter only', () => {
+    const next: NextNote = (_, __, ___, dir) => ({ note: { midi: 60 }, dir })
+    const quarters = generateMelody([3, 3], IMPROV_RHYTHMS.quarters, next, 3)
+    expect(quarters.map((n) => [n.step, n.length])).toEqual([
+      [0, 4],
+      [4, 4],
+      [8, 4],
+      [12, 4],
+      [16, 4],
+      [20, 4],
+    ])
+    const eighths = generateMelody([3], IMPROV_RHYTHMS.eighths, next, 3)
+    expect(eighths).toHaveLength(6)
+    expect(generateMelody([4], IMPROV_RHYTHMS.quarters, next)).toHaveLength(4)
+  })
+
+  it('ends the last note of a bar at the bar line', () => {
+    expect(rhythmLength(IMPROV_RHYTHMS.quarters, 3)).toBe(1)
+    expect(rhythmLength(IMPROV_RHYTHMS.quarters, 2, 3)).toBe(1)
+    expect(rhythmLength(IMPROV_RHYTHMS.halves, 1, 3)).toBe(1)
+    expect(rhythmLength(IMPROV_RHYTHMS.tresillo, 1, 3)).toBe(1.5)
   })
 
   it('cuts notes at the chord change', () => {

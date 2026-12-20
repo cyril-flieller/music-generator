@@ -5,8 +5,9 @@ export type Migration = (raw: Record<string, unknown>) => Record<string, unknown
 // migrations[v] turns a version v file into a version v + 1 file.
 // Version 1 to 2 added the effect list of a channel. The validator replaces a channel without one by its default,
 // so the file goes through unchanged. Version 2 to 3 added the drone: a scene without one reads as null and the
-// validator fills in the drone channel, so that file goes through unchanged too.
-export const migrations: Record<number, Migration> = { 1: (raw) => raw, 2: (raw) => raw }
+// validator fills in the drone channel, so that file goes through unchanged too. Version 3 to 4 added the scene meter:
+// a scene without one reads as 4/4, which the validator fills in, so that file goes through unchanged as well.
+export const migrations: Record<number, Migration> = { 1: (raw) => raw, 2: (raw) => raw, 3: (raw) => raw }
 
 export type MigrateResult = { ok: true; data: Record<string, unknown> } | { ok: false; error: string }
 

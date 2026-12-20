@@ -12,7 +12,6 @@ import type { MelodyTrack } from '../hooks/usePlayback'
 import type { Chord } from '../theory/chords'
 import { rollRange, STEPS_PER_BEAT, toggleNote } from '../theory/melody'
 import { mod, type SpelledNote } from '../theory/notes'
-import { BEATS_PER_BAR } from '../theory/time'
 import { startsOf } from '../theory/timeline'
 import { pitchName, rollNotes, type RollNote } from './rollTones'
 import { MoreMenu } from './MoreMenu'
@@ -117,7 +116,17 @@ const RollCells = memo(function RollCells({
 
 // Every line of the grid, in one layer under the cells' notes: a row line per pitch, a line per step, a stronger one per
 // beat and per bar, and a heavier one where a chord starts. The notes sit above it, so none of them covers a line.
-const RollLines = memo(function RollLines({ steps, rows, starts }: { steps: number; rows: number; starts: number[] }) {
+const RollLines = memo(function RollLines({
+  steps,
+  rows,
+  starts,
+  bar,
+}: {
+  steps: number
+  rows: number
+  starts: number[]
+  bar: number
+}) {
   return (
     <div
       className="roll-lines"
@@ -128,7 +137,7 @@ const RollLines = memo(function RollLines({ steps, rows, starts }: { steps: numb
           gridColumn: `2 / span ${steps}`,
           '--roll-steps': steps,
           '--roll-beat': STEPS_PER_BEAT,
-          '--roll-bar': STEPS_PER_BEAT * BEATS_PER_BAR,
+          '--roll-bar': STEPS_PER_BEAT * bar,
         } as CSSProperties
       }
     >
@@ -145,6 +154,8 @@ interface RollProps {
   track: MelodyTrack
   chords: Chord[]
   lengths: number[]
+  // The length of a bar in beats.
+  bar: number
   total: number
   scale: SpelledNote[]
   playing: number | null
@@ -158,6 +169,7 @@ function PianoRoll({
   track,
   chords,
   lengths,
+  bar,
   total,
   scale,
   playing,
@@ -220,7 +232,7 @@ function PianoRoll({
             </div>
           ))}
         </div>
-        <RollLines steps={steps} rows={rows.length} starts={starts} />
+        <RollLines steps={steps} rows={rows.length} starts={starts} bar={bar} />
         <RollCells
           hi={hi}
           lo={lo}
@@ -261,7 +273,7 @@ interface Props {
 
 // One melody track is one module: it is added, collapsed, opened and removed like the others.
 export function TrackModule({ track, onChange }: Props) {
-  const { chords, scale, chordLengths: lengths, derived, mainPlaying: playing, position } = useScene()
+  const { chords, scale, chordLengths: lengths, derived, bar, mainPlaying: playing, position } = useScene()
   const total = derived.timeline.total
   const [noteLength, setNoteLength] = useState(2)
   const { noteColors } = usePrefs()
@@ -287,12 +299,13 @@ export function TrackModule({ track, onChange }: Props) {
           track={track}
           heard={heard}
           lengths={lengths}
+          bar={bar}
           position={position}
           live={playing !== null}
           options={[
             { label: 'Sound', value: MELODY_SOUNDS[track.sound]?.name ?? track.sound },
             { label: 'Notes', value: track.notes.length },
-            { label: 'Length', value: barsLabel(Math.ceil(total / BEATS_PER_BAR)) },
+            { label: 'Length', value: barsLabel(Math.ceil(total / bar)) },
           ]}
         />
       }
@@ -391,6 +404,7 @@ export function TrackModule({ track, onChange }: Props) {
           track={track}
           chords={chords}
           lengths={lengths}
+          bar={bar}
           total={total}
           scale={scale}
           playing={playing}

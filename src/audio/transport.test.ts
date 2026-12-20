@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { BassNote } from '../theory/bass'
+import { RHYTHMS, bassLine, type BassNote } from '../theory/bass'
 import { CHORD_RHYTHMS } from '../theory/comping'
-import { DRUM_PATTERNS, patternRows } from '../theory/drums'
+import { DRUM_PATTERNS, DRUM_VOICES, patternRows, type DrumVoice, type Hit } from '../theory/drums'
 import {
   CMAJ,
   advance,
@@ -12,6 +12,7 @@ import {
   played,
   resetPlayback,
   round,
+  scale,
   sink,
   timers,
 } from '../test/playback'
@@ -210,6 +211,155 @@ describe('transport', () => {
     transport.play()
     advance(120)
     expect(transport.pendingTimers()).toBeLessThan(20)
+  })
+
+  describe('in 6/8', () => {
+    it('schedules drums, bass, chords and a melody track on the eighths of their bars', () => {
+      const bar = 1.5
+      const eighth = 0.25
+      const track: MelodyTrack = {
+        kind: 'pianoRoll',
+        id: 3,
+        name: 'Roll',
+        notes: [
+          { midi: 72, step: 0, length: 2 },
+          { midi: 74, step: 6, length: 2 },
+          { midi: 76, step: 10, length: 2 },
+          { midi: 77, step: 12, length: 6 },
+        ],
+        sound: 'lead',
+        on: true,
+        transpose: 0,
+      }
+      const drumRows = patternRows(DRUM_PATTERNS.sixEight, '6/8')
+      const { transport } = start({
+        meter: '6/8',
+        chordRhythm: 'strum68',
+        withBass: true,
+        bass: bassLine(chords, 'root-fifth', scale, undefined, RHYTHMS.bass68Rock, {
+          jazz: false,
+          fill: false,
+          meter: '6/8',
+        }),
+        withDrums: true,
+        drumRows,
+        melodies: [track],
+      })
+      transport.play()
+      advance(4)
+      const rel = (e: { at: number }) => round(e.at - 0.08)
+
+      expect(only('chord').map(rel)).toEqual(
+        [0, 1, 2, 3, 4, 5].flatMap((k) => [k * eighth, (k + 6) * eighth]).sort((a, b) => a - b),
+      )
+      expect(only('chord').map((e) => e.args[5])).toEqual(
+        Array(2).fill(['down', 'down', 'up', 'down', 'down', 'up']).flat(),
+      )
+      expect(only('bass').map(rel)).toEqual([0, 0.5, 0.75, 1.25, 1.5, 2, 2.25, 2.75])
+      expect(only('melody').map(rel)).toEqual([0, 0.75, 1.25, 1.5])
+      const hits = DRUM_VOICES.reduce((n, v) => n + drumRows[v].filter((h) => h !== '.').length, 0)
+      expect(only('drum')).toHaveLength(hits * 2)
+      const snares = only('drum')
+        .filter((e) => e.args[0] === 'snare')
+        .map(rel)
+      expect(snares).toEqual([0.75, 2.25])
+      for (const e of only('drum')) {
+        expect(rel(e)).toBeLessThan(2 * bar)
+        expect(round((rel(e) % bar) / (bar / 12))).toBe(Math.round((rel(e) % bar) / (bar / 12)))
+      }
+    })
+  })
+
+  describe('in 3/4', () => {
+    const kickOnly = () => {
+      const quiet = () => Array.from({ length: 4 }, () => '.' as const)
+      const rows = Object.fromEntries(DRUM_VOICES.map((v) => [v, quiet()])) as Record<DrumVoice, Hit[]>
+      rows.kick[0] = 'x'
+      return rows
+    }
+    const kicks = () =>
+      only('drum')
+        .filter((e) => e.args[0] === 'kick')
+        .map((e) => e.at)
+
+    it('starts a drum bar every 3 beats', () => {
+      const { transport } = start({ loop: true, withDrums: true, meter: '3/4', drumRows: kickOnly() })
+      transport.play()
+      advance(4.6)
+      // 120 bpm: a bar lasts 1.5 s.
+      expect(kicks()).toEqual([0.08, 1.58, 3.08, 4.58])
+    })
+
+    it('schedules drums, bass, chords and a melody track inside their bars', () => {
+      const bar = 1.5
+      const track: MelodyTrack = {
+        kind: 'pianoRoll',
+        id: 3,
+        name: 'Roll',
+        notes: [
+          { midi: 72, step: 0, length: 4 },
+          { midi: 74, step: 8, length: 4 },
+          { midi: 76, step: 12, length: 12 },
+        ],
+        sound: 'lead',
+        on: true,
+        transpose: 0,
+      }
+      const drumRows = patternRows(DRUM_PATTERNS.waltz, '3/4')
+      const { transport } = start({
+        meter: '3/4',
+        chordRhythm: 'waltz34',
+        withBass: true,
+        bass: bassLine(chords, 'root-fifth', scale, undefined, RHYTHMS.waltzQuarters, {
+          jazz: false,
+          fill: false,
+          meter: '3/4',
+        }),
+        withDrums: true,
+        drumRows,
+        melodies: [track],
+      })
+      transport.play()
+      advance(4)
+      const rel = (e: { at: number }) => round(e.at - 0.08)
+      const inBar = (e: { at: number }) => round(rel(e) % bar)
+      const beats = (name: string) => only(name).map((e) => inBar(e) / 0.5)
+
+      expect(beats('chord')).toEqual([0, 1, 2, 0, 1, 2])
+      expect(beats('bass')).toEqual([0, 1, 2, 0, 1, 2])
+      expect(only('chord').map(rel)).toEqual([0, 0.5, 1, 1.5, 2, 2.5])
+      expect(only('melody').map(rel)).toEqual([0, 1, 1.5])
+      const hits = DRUM_VOICES.reduce((n, v) => n + drumRows[v].filter((h) => h !== '.').length, 0)
+      expect(only('drum')).toHaveLength(hits * 2)
+      for (const e of only('drum')) {
+        expect(rel(e)).toBeGreaterThanOrEqual(0)
+        expect(rel(e)).toBeLessThan(2 * bar)
+        expect(round(inBar(e) / (bar / 12))).toBe(Math.round(inBar(e) / (bar / 12)))
+      }
+    })
+
+    it('skips the improv onsets that fall past a 3 beat bar', () => {
+      const onImprovNote = vi.fn()
+      const layer = {
+        sound: 'lead',
+        rhythm: IMPROV_RHYTHMS.quarters,
+        next: vi.fn<NextNote>((_chord, step) => ({ note: { midi: 60 + step }, dir: 1 })),
+      }
+      const { transport } = start({ meter: '3/4', improvOn: true, improvLayer: { current: layer }, onImprovNote })
+      transport.play()
+      advance(3.4)
+      const beats = onImprovNote.mock.calls.flatMap(([n]) => (n ? [n.beat] : []))
+      beats.slice(0, 6).forEach((beat, k) => expect(beat).toBeCloseTo(k, 6))
+      expect(onImprovNote.mock.calls.flatMap(([n]) => (n ? [n.beats] : [])).slice(0, 6)).toEqual([1, 1, 1, 1, 1, 1])
+    })
+
+    it('keeps the bars of the drums in place when the run starts part of the way through a bar', () => {
+      const { transport } = start({ loop: true, withDrums: true, meter: '6/8', changes: 'half', drumRows: kickOnly() })
+      transport.play({ startAt: 1.5 })
+      advance(1)
+      // The second chord starts 1.5 beats into its bar, so the next bar line is 1.5 beats in.
+      expect(kicks()).toEqual([0.83])
+    })
   })
 
   describe('after the tab froze', () => {

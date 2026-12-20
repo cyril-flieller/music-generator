@@ -1,4 +1,4 @@
-import { BEATS_PER_BAR } from '../theory/time'
+import { barBeats } from '../theory/time'
 import { sceneChords } from './derive'
 import { sceneBeats } from './scene'
 import { MODULES, type ModuleId, type PartId, type SceneId, type Song } from './types'
@@ -26,7 +26,7 @@ export function partInfos(song: Pick<Song, 'parts' | 'scenes'>): PartInfo[] {
       sceneId: part.sceneId,
       name: part.name,
       repeat: part.repeat,
-      bars: Math.ceil(beats / BEATS_PER_BAR),
+      bars: Math.ceil(beats / barBeats(scene?.meter)),
       beats,
       totalBeats: beats * part.repeat,
       modules: scene ? MODULES.filter((m) => scene[m] !== null) : [],

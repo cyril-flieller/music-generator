@@ -8,6 +8,7 @@ import { seededRng } from '../theory/random'
 import type { Slot } from '../theory/presets'
 import { getMode, scaleNotes } from '../theory/scales'
 import { chordTimeline, type ChordTimeline } from '../theory/timeline'
+import { barBeats, type Meter } from '../theory/time'
 import { forcedOf } from '../voicing/choices'
 import { voicePiano } from '../voicing/piano'
 import { defaultDrums } from './scene'
@@ -18,7 +19,7 @@ export const sceneScale = (c: Pick<SceneChords, 'key' | 'mode'>): SpelledNote[] 
   scaleNotes(parseNote(c.key), getMode(c.mode))
 
 export const chordsOf = (slots: Slot[], scale: SpelledNote[]): Chord[] =>
-  slots.map((s) => buildChord(scale, s.degree, s.type))
+  slots.map((s) => buildChord(scale, s.degree, s.type, s))
 
 export const sceneChords = (c: SceneChords): Chord[] => chordsOf(c.slots, sceneScale(c))
 
@@ -28,10 +29,12 @@ export const sceneBassLine = (
   scale: SpelledNote[],
   bass: SceneBass,
   seedOf: (bar: number) => number,
+  meter?: Meter,
 ) =>
   bassLine(chords, bass.style, scale, (i) => seededRng(seedOf(i)), RHYTHMS[bass.rhythm], {
     ...bass.options,
     tuning: (BASS_TUNINGS[bass.tuningId] ?? BASS_TUNINGS.standard).notes,
+    meter,
   })
 
 interface Harmony {
@@ -46,35 +49,42 @@ interface Harmony {
 export interface DerivedScene extends Harmony {
   bass: BassNote[][]
   drumRows: Record<DrumVoice, Hit[]>
-  of: Pick<Scene, 'chords' | 'bass' | 'drums'>
+  of: Pick<Scene, 'meter' | 'chords' | 'bass' | 'drums'>
 }
 
-function harmonyOf(c: SceneChords): Harmony {
+function harmonyOf(c: SceneChords, meter: Meter): Harmony {
   const scale = sceneScale(c)
   const chords = chordsOf(c.slots, scale)
-  const timeline = chordTimeline(chords.length, CHANGE_PATTERNS[c.changes] ?? CHANGE_PATTERNS.bar)
+  const timeline = chordTimeline(chords.length, CHANGE_PATTERNS[c.changes] ?? CHANGE_PATTERNS.bar, barBeats(meter))
   const piano = voicePiano(chords, forcedOf(c.pianoChoices, pianoKeysOf(chords)))
   return { scale, chords, timeline, piano }
 }
 
-const rowsOf = (drums: SceneDrums | null) => {
+const rowsOf = (drums: SceneDrums | null, meter: Meter) => {
   const d = drums ?? defaultDrums()
-  return d.edits ?? patternRows(DRUM_PATTERNS[d.pattern])
+  return d.edits ?? patternRows(DRUM_PATTERNS[d.pattern], meter)
 }
 
 // A part of `previous` is reused as is when the module it comes from is the same object, so an edit to the
 // drums does not rebuild the chords, and the previous derivation itself is returned when nothing it holds changed.
 export function deriveScene(scene: Scene, previous?: DerivedScene): DerivedScene {
-  const { chords: c, bass, drums } = scene
-  if (previous?.of.chords === c && previous.of.bass === bass && previous.of.drums === drums) return previous
-  const reuse = previous?.of.chords === c ? previous : undefined
-  const harmony = reuse ?? harmonyOf(c)
+  const { meter, chords: c, bass, drums } = scene
+  if (
+    previous?.of.meter === meter &&
+    previous.of.chords === c &&
+    previous.of.bass === bass &&
+    previous.of.drums === drums
+  )
+    return previous
+  const reuse = previous?.of.meter === meter && previous.of.chords === c ? previous : undefined
+  const harmony = reuse ?? harmonyOf(c, meter)
   const line =
     bass === null
       ? []
       : reuse?.of.bass === bass
         ? reuse.bass
-        : sceneBassLine(harmony.chords, harmony.scale, bass, (i) => bass.bars[i]?.seed ?? i + 1)
-  const drumRows = previous?.of.drums === drums ? previous.drumRows : rowsOf(drums)
-  return { ...harmony, bass: line, drumRows, of: { chords: c, bass, drums } }
+        : sceneBassLine(harmony.chords, harmony.scale, bass, (i) => bass.bars[i]?.seed ?? i + 1, meter)
+  const drumRows =
+    previous?.of.drums === drums && previous.of.meter === meter ? previous.drumRows : rowsOf(drums, meter)
+  return { ...harmony, bass: line, drumRows, of: { meter, chords: c, bass, drums } }
 }

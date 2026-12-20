@@ -8,7 +8,7 @@ import { nowPlaying } from './nowPlaying'
 
 const scale = scaleOf('C', 'major-0')
 const chords = [0, 3, 4, 0].map((degree) => buildChord(scale, degree))
-const timeline = { lengths: [4, 4, 4, 4], starts: [0, 4, 8, 12], spans: [], total: 16 }
+const timeline = { lengths: [4, 4, 4, 4], starts: [0, 4, 8, 12], spans: [], total: 16, bar: 4 }
 const position = () => 0
 
 const base = {

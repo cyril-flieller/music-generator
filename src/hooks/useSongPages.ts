@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import type { Demo } from '../demos'
+import { serializeSong } from '../song/serialization'
 import type { PartId } from '../song/types'
 import type { SongEditor } from './useSongEditor'
 
@@ -40,10 +42,10 @@ export function useSongPages({ editor, setPage, stop, leaveFocus, onImport }: Op
     else run()
   }
 
-  const importSong = (file: File) => {
+  const replaceSong = (text: () => Promise<string> | string) => {
     const run = async () => {
       stop()
-      onImport(await file.text())
+      onImport(await text())
     }
     if (editor.dirty || editor.parts.length > 0) setGuard({ kind: 'import', run: () => void run() })
     else void run()
@@ -54,7 +56,8 @@ export function useSongPages({ editor, setPage, stop, leaveFocus, onImport }: Op
     dismissGuard: () => setGuard(null),
     go,
     back,
-    importSong,
+    importSong: (file: File) => replaceSong(() => file.text()),
+    loadDemo: (demo: Demo) => replaceSong(() => serializeSong(demo.build())),
     editPart: (id: PartId) => (id === editor.partId ? go('scene') : openPart(() => editor.loadPart(id))),
     newPart: () => openPart(() => editor.loadPart(editor.newPart(`Part ${editor.parts.length + 1}`))),
   }

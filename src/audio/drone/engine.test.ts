@@ -66,10 +66,10 @@ function power(x: Float32Array, hz: number) {
   return s1 * s1 + s2 * s2 - c * s1 * s2
 }
 
-const started = (patch: SceneDrone, voices = [69, 57, 52, 45], fade = 0.01) => {
+const started = (patch: SceneDrone, voices = [69, 57, 52, 45], fade = 0.01, beats = 4) => {
   const e = new DroneEngine(RATE)
   const msgs: DroneMessage[] = [
-    { type: 'clock', at: 0, bars: 0, bpm: 120 },
+    { type: 'clock', at: 0, bars: 0, bpm: 120, beats },
     { type: 'patch', at: 0, patch, fade },
     { type: 'notes', at: 0, voices, glide: 0 },
   ]
@@ -312,6 +312,25 @@ describe('DroneEngine', () => {
       const down = left.subarray(RATE * 1.3, RATE * 1.9)
       expect(power(up, 466.16)).toBeGreaterThan(power(up, 440) * 50)
       expect(power(down, 415.3)).toBeGreaterThan(power(down, 440) * 50)
+    })
+
+    it('counts a bar as the beats of the clock message', () => {
+      const p = tone()
+      const patch: SceneDrone = {
+        ...p,
+        mods: {
+          ...p.mods,
+          waves: [{ shape: 'square', sync: true, bars: 2, seconds: 2, skew: 50 }, p.mods.waves[1]],
+        },
+        routes: [{ pitch: 100 }, {}, {}, {}],
+      }
+      // At 120 bpm a bar lasts 2 s in 4/4 and 1.5 s in 3/4, so the square wave of 2 bars flips at 2 s and at 1.5 s.
+      const window = (beats: number) =>
+        render(started(patch, [69, 0, 0, 0], 0.01, beats), 2).left.subarray(RATE * 1.55, RATE * 1.95)
+      const four = window(4)
+      const three = window(3)
+      expect(power(four, 466.16)).toBeGreaterThan(power(four, 415.3) * 50)
+      expect(power(three, 415.3)).toBeGreaterThan(power(three, 466.16) * 50)
     })
 
     it('sweeps the cutoff with a wave', () => {

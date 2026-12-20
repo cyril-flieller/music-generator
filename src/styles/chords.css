@@ -192,6 +192,12 @@
   gap: var(--opt-gap);
 }
 
+.opt-picks.choices {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: none;
+  grid-auto-rows: var(--opt-h);
+}
+
 .opt-grid .opt-btn .mantine-Button-inner {
   justify-content: center;
 }
@@ -212,6 +218,13 @@
 
 .opt-pick[data-active],
 .opt-pick[data-active]:hover {
+  background: var(--tone-ink);
+  color: var(--on-ink);
+  font-weight: 800;
+}
+
+.opt-choice[data-active],
+.opt-choice[data-active]:hover {
   background: var(--tone-ink);
   color: var(--on-ink);
   font-weight: 800;

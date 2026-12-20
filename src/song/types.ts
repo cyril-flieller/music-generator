@@ -6,9 +6,10 @@ import type { Follow, NeckMode, TriadView } from '../theory/improvNeck'
 import type { SceneDrone } from '../theory/droneTypes'
 import type { Slot } from '../theory/presets'
 import type { BassBar } from '../theory/progression'
+import type { Meter } from '../theory/time'
 
 export const SONG_FORMAT = 'music-generator-song'
-export const SONG_VERSION = 3
+export const SONG_VERSION = 4
 export const GENERATOR_VERSION = 1
 
 export const MIN_BPM = 50
@@ -48,7 +49,7 @@ export interface SceneChords {
 export interface SceneBass {
   style: BassStyle
   rhythm: string
-  options: Omit<BassOptions, 'tuning'>
+  options: Omit<BassOptions, 'tuning' | 'meter'>
   tuningId: string
   sound: string
   bars: BassBar[]
@@ -81,6 +82,7 @@ export type ModuleId = (typeof MODULES)[number]
 export interface Scene {
   id: SceneId
   gen: number
+  meter: Meter
   chords: SceneChords
   bass: SceneBass | null
   drums: SceneDrums | null

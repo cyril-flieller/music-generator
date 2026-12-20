@@ -1,9 +1,20 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { scaleOf } from '../test/helpers'
-import { BASS_STYLES, BASS_TUNINGS, RHYTHMS, STYLE_RHYTHMS, bassLine, hasOwnRhythm, rhythmFor } from './bass'
+import {
+  BASS_STYLES,
+  BASS_TUNINGS,
+  RHYTHMS,
+  STYLE_RHYTHMS,
+  bassLine,
+  defaultStyleRhythm,
+  hasOwnRhythm,
+  rhythmFor,
+  styleRhythmsFor,
+} from './bass'
 import { seededRng, type Rng } from './random'
 import { buildChord, roleOfPc, type Chord } from './chords'
 import { BASS_TUNING } from './neck'
+import { forMeter } from './time'
 
 let rng: Rng
 const rngFor = () => rng
@@ -352,5 +363,182 @@ describe('phrase rhythms', () => {
       const phrased = bassLine(chords, style, scale, () => seededRng(3), RHYTHMS.phraseBuild)
       expect(phrased, style).toEqual(plain)
     }
+  })
+})
+
+describe('bass in 6/8', () => {
+  const scale = scaleOf('C', 'major-0')
+  const chords = [0, 4, 5, 3].map((d) => buildChord(scale, d))
+  const line = (style: (typeof BASS_STYLES)[number], rhythm = RHYTHMS.bass68, opts = {}) =>
+    bassLine(chords, style, scale, () => seededRng(5), rhythm, { jazz: false, fill: false, meter: '6/8', ...opts })
+
+  it('offers the 6/8 rhythms and the rhythms free of the meter', () => {
+    expect(Object.keys(forMeter(RHYTHMS, '6/8'))).toEqual(['whole', 'bass68', 'bass68Rock'])
+    expect(Object.keys(forMeter(RHYTHMS, '3/4'))).not.toContain('bass68')
+    expect(Object.keys(forMeter(RHYTHMS, '4/4'))).not.toContain('bass68Rock')
+  })
+
+  it('writes dotted quarters and the rock ballad figure on the eighths', () => {
+    expect(RHYTHMS.bass68.onsets).toEqual([
+      [0, 1.5],
+      [1.5, 1.5],
+    ])
+    expect(RHYTHMS.bass68Rock.onsets).toEqual([
+      [0, 1],
+      [1, 0.5],
+      [1.5, 1],
+      [2.5, 0.5],
+    ])
+  })
+
+  it('plays the onsets of the 6/8 rhythms on the basic styles', () => {
+    for (const id of ['bass68', 'bass68Rock']) {
+      for (const bar of line('root-fifth', RHYTHMS[id]))
+        expect(bar.map((n) => [n.beat, n.beats])).toEqual(RHYTHMS[id].onsets)
+    }
+  })
+
+  it('keeps every note of every style inside the bar', () => {
+    for (const style of BASS_STYLES) {
+      for (const id of ['whole', 'bass68', 'bass68Rock']) {
+        for (const fill of [false, true]) {
+          for (const bar of line(style, RHYTHMS[id], { fill })) {
+            expect(bar.length, `${style} ${id}`).toBeGreaterThan(0)
+            for (const n of bar) expect(n.beat + n.beats, `${style} ${id}`).toBeLessThanOrEqual(3 + 1e-9)
+          }
+        }
+      }
+    }
+  })
+
+  it('keeps every style rhythm inside the bar', () => {
+    for (const style of BASS_STYLES.filter(hasOwnRhythm)) {
+      for (const r of STYLE_RHYTHMS[style] ?? []) {
+        for (const bar of line(style, RHYTHMS.bass68, { styleRhythm: r.id })) {
+          for (const n of bar) expect(n.beat + n.beats, `${style} ${r.id}`).toBeLessThanOrEqual(3 + 1e-9)
+        }
+      }
+    }
+  })
+
+  it('rocks the two-feel on the two pulses and walks the boogie on six eighths', () => {
+    for (const bar of line('two-feel')) expect(bar.map((n) => n.beat)).toEqual([0, 1.5, 2.5])
+    for (const bar of line('boogie', RHYTHMS.bass68, { styleRhythm: 'straight' }))
+      expect(bar.map((n) => n.beat)).toEqual([0, 0.5, 1, 1.5, 2, 2.5])
+  })
+
+  it('offers the style rhythms that fit 6/8 and leaves 3/4 alone', () => {
+    expect(styleRhythmsFor('walking', '6/8').map((r) => r.id)).toEqual(['quarters'])
+    expect(styleRhythmsFor('boogie', '6/8').map((r) => r.id)).toEqual(['straight'])
+    expect(styleRhythmsFor('anticipation', '6/8').map((r) => r.id)).toEqual(['push4'])
+    expect(styleRhythmsFor('boogie', '3/4').map((r) => r.id)).toEqual(['straight', 'shuffle', 'quarters'])
+    for (const style of BASS_STYLES.filter(hasOwnRhythm)) expect(defaultStyleRhythm(style, '6/8')).toBeDefined()
+  })
+})
+
+describe('bass in 3/4', () => {
+  const scale = scaleOf('C', 'major-0')
+  const chords = [0, 4, 5, 3].map((d) => buildChord(scale, d))
+  const waltz = ['waltzBass', 'waltzBass13', 'waltzQuarters']
+  const line = (style: (typeof BASS_STYLES)[number], rhythm = RHYTHMS.waltzQuarters, opts = {}) =>
+    bassLine(chords, style, scale, () => seededRng(5), rhythm, { jazz: false, fill: false, meter: '3/4', ...opts })
+
+  it('offers only the rhythms that fit 3/4', () => {
+    const fitting = Object.keys(forMeter(RHYTHMS, '3/4'))
+    expect(fitting).toEqual(['whole', ...waltz])
+    expect(Object.keys(forMeter(RHYTHMS, '4/4'))).not.toEqual(expect.arrayContaining(waltz))
+    expect(Object.keys(forMeter(RHYTHMS, '4/4'))).toContain('whole')
+    expect(Object.keys(forMeter(RHYTHMS, '4/4'))).toHaveLength(Object.keys(RHYTHMS).length - waltz.length - 2)
+  })
+
+  it('writes the waltz rhythms over 3 beats', () => {
+    expect(RHYTHMS.waltzBass.onsets).toEqual([[0, 3]])
+    expect(RHYTHMS.waltzBass13.onsets).toEqual([
+      [0, 2],
+      [2, 1],
+    ])
+    expect(RHYTHMS.waltzQuarters.onsets).toEqual([
+      [0, 1],
+      [1, 1],
+      [2, 1],
+    ])
+  })
+
+  it('keeps every note of every style inside the bar with each waltz rhythm', () => {
+    for (const style of BASS_STYLES) {
+      for (const id of [...waltz, 'whole']) {
+        for (const fill of [false, true]) {
+          for (const bar of line(style, RHYTHMS[id], { fill })) {
+            expect(bar.length, `${style} ${id}`).toBeGreaterThan(0)
+            for (const n of bar) {
+              expect(n.beat, `${style} ${id}`).toBeGreaterThanOrEqual(0)
+              expect(n.beat + n.beats, `${style} ${id}`).toBeLessThanOrEqual(3 + 1e-9)
+            }
+          }
+        }
+      }
+    }
+  })
+
+  it('plays the onsets of the waltz rhythm on the basic styles', () => {
+    for (const id of waltz) {
+      const bars = line('root-fifth', RHYTHMS[id])
+      bars.forEach((bar) => expect(bar.map((n) => [n.beat, n.beats])).toEqual(RHYTHMS[id].onsets))
+    }
+  })
+
+  it('fills the bar with a whole note in any meter', () => {
+    expect(line('pedal', RHYTHMS.whole)[0].map((n) => [n.beat, n.beats])).toEqual([[0, 3]])
+    expect(bassLine(chords, 'pedal', scale, rngFor, RHYTHMS.whole)[0].map((n) => [n.beat, n.beats])).toEqual([[0, 4]])
+  })
+
+  it('keeps every style rhythm inside the bar, whatever the rhythm id', () => {
+    for (const style of BASS_STYLES.filter(hasOwnRhythm)) {
+      for (const r of STYLE_RHYTHMS[style] ?? []) {
+        for (const bar of line(style, RHYTHMS.waltzQuarters, { styleRhythm: r.id })) {
+          for (const n of bar) expect(n.beat + n.beats, `${style} ${r.id}`).toBeLessThanOrEqual(3 + 1e-9)
+        }
+      }
+    }
+  })
+
+  it('walks three quarters', () => {
+    for (const bar of line('walking')) {
+      expect(bar.map((n) => [n.beat, n.beats])).toEqual([
+        [0, 1],
+        [1, 1],
+        [2, 1],
+      ])
+    }
+  })
+
+  it('anticipates the next root from the and of 2', () => {
+    const bars = line('anticipation')
+    for (let i = 1; i < bars.length; i++) {
+      const last = bars[i - 1].at(-1)!
+      expect(last.beat).toBe(2.5)
+      expect(last.midi).toBe(bars[i][0].midi)
+      expect(bars[i][0].tied).toBe(true)
+    }
+  })
+
+  it('offers the style rhythms that fit the meter and falls back to the first of them', () => {
+    expect(styleRhythmsFor('walking', '3/4').map((r) => r.id)).toEqual(['quarters', 'skips'])
+    expect(styleRhythmsFor('walking', '4/4').map((r) => r.id)).toEqual(['quarters', 'skips', 'halfTime'])
+    expect(styleRhythmsFor('two-feel', '3/4').map((r) => r.id)).toEqual(['classic'])
+    expect(defaultStyleRhythm('boogie', '3/4')).toBe('straight')
+    expect(defaultStyleRhythm('funk', '3/4')).toBe('mixed')
+    expect(defaultStyleRhythm('pedal', '3/4')).toBeUndefined()
+    for (const style of BASS_STYLES) expect(defaultStyleRhythm(style)).toBe(defaultStyleRhythm(style, '4/4'))
+  })
+
+  it('leaves the 4/4 lines as they were', () => {
+    const plain = bassLine(chords, 'walking', scale, () => seededRng(5), RHYTHMS.quarters)
+    const tagged = bassLine(chords, 'walking', scale, () => seededRng(5), RHYTHMS.quarters, {
+      jazz: false,
+      fill: false,
+      meter: '4/4',
+    })
+    expect(tagged).toEqual(plain)
   })
 })

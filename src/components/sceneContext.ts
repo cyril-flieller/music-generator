@@ -3,6 +3,7 @@ import type { DerivedScene } from '../song/derive'
 import type { Chord } from '../theory/chords'
 import type { ChordSpan } from '../theory/comping'
 import type { SpelledNote } from '../theory/notes'
+import type { Meter } from '../theory/time'
 import type { Position } from '../types'
 
 export type View = 'piano' | 'guitar' | 'both'
@@ -14,6 +15,11 @@ export interface SceneContext {
   scale: SpelledNote[]
   chordLengths: number[]
   chordSpans: ChordSpan[]
+  meter: Meter
+  // The length of a bar in beats.
+  bar: number
+  // The length of a felt beat in beats.
+  pulse: number
   derived: DerivedScene
   view: View
   showTab: boolean

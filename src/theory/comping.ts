@@ -1,4 +1,4 @@
-import { BEATS_PER_BAR, EPS } from './time'
+import { ALL_METERS, EPS, barBeats, isMeterFree, type Meter, type MeterTagged } from './time'
 
 // A down or up stroke rolls the chord, from the lowest note up or from the highest down.
 export type Stroke = 'down' | 'up'
@@ -17,7 +17,10 @@ export interface ChordRhythm {
   genre: string
   hits: CompHit[]
   arpeggio?: ArpMode
+  // The length in beats after which the hits repeat. A meter-free rhythm repeats every bar, any other one every 4 beats.
   cycle?: number
+  // The meters it is written for, 4/4 alone when absent.
+  meters?: readonly Meter[]
 }
 
 export type ArpMode = 'up' | 'upDown' | 'down' | 'alberti' | 'broken' | 'travis'
@@ -29,18 +32,26 @@ const hit = (beat: number, beats: number, velocity = 1, kind: CompKind = 'block'
   velocity,
   kind,
 })
-const rhythm = (name: string, genre: string, hits: CompHit[], arpeggio?: ArpMode, cycle?: number): ChordRhythm => ({
+const rhythm = (
+  name: string,
+  genre: string,
+  hits: CompHit[],
+  arpeggio?: ArpMode,
+  cycle?: number,
+  meters?: readonly Meter[],
+): ChordRhythm => ({
   name,
   genre,
   hits,
   arpeggio,
   cycle,
+  meters,
 })
 const eighths = (velocity: (k: number) => number, kind: CompKind = 'block', beats = 0.45) =>
   Array.from({ length: 8 }, (_, k) => hit(k / 2, beats, velocity(k), kind))
 
 export const CHORD_RHYTHMS: Record<string, ChordRhythm> = {
-  sustain: rhythm('Sustained', 'Basics', [hit(0, 4)]),
+  sustain: rhythm('Sustained', 'Basics', [hit(0, 4)], undefined, undefined, ALL_METERS),
   halves: rhythm('Half notes', 'Basics', [hit(0, 2), hit(2, 2, 0.85)]),
   quarters: rhythm(
     'Quarter stabs',
@@ -193,7 +204,7 @@ export const CHORD_RHYTHMS: Record<string, ChordRhythm> = {
     'Pop',
     Array.from({ length: 12 }, (_, k) => hit(k * T, T, k % 6 === 0 ? 0.95 : k % 3 === 0 ? 0.75 : 0.5)),
   ),
-  singleHit: rhythm('Single hit', 'Stops & hits', [hit(0, 0.5, 1)]),
+  singleHit: rhythm('Single hit', 'Stops & hits', [hit(0, 0.5, 1)], undefined, undefined, ALL_METERS),
   sixteenths: rhythm(
     'Sixteenth stabs',
     'Stops & hits',
@@ -271,6 +282,54 @@ export const CHORD_RHYTHMS: Record<string, ChordRhythm> = {
     'Pop',
     [0, 1, 2, 3].map((b) => hit(b, 1, b === 0 ? 0.9 : 0.5)),
   ),
+  waltz34: rhythm(
+    'Waltz',
+    'Waltz',
+    [hit(0, 0.8, 1, 'low'), hit(1, 0.5, 0.75, 'down'), hit(2, 0.5, 0.75, 'down')],
+    undefined,
+    3,
+    ['3/4'],
+  ),
+  arpWaltz: rhythm(
+    'Waltz arpeggio',
+    'Waltz',
+    Array.from({ length: 6 }, (_, k) => hit(k / 2, 0.5, k === 0 ? 0.9 : k % 2 ? 0.65 : 0.8, 'arp')),
+    'upDown',
+    3,
+    ['3/4'],
+  ),
+  arp68: rhythm(
+    '6/8 arpeggio',
+    'Compound',
+    Array.from({ length: 6 }, (_, k) => hit(k / 2, 0.5, k === 0 ? 0.9 : k === 3 ? 0.8 : 0.65, 'arp')),
+    'upDown',
+    3,
+    ['6/8'],
+  ),
+  pulse68: rhythm('6/8 pulse', 'Compound', [hit(0, 1.4, 0.95), hit(1.5, 1.4, 0.75)], undefined, 3, ['6/8']),
+  strum68: rhythm(
+    '6/8 strum',
+    'Compound',
+    [
+      hit(0, 0.5, 1, 'down'),
+      hit(0.5, 0.5, 0.6, 'down'),
+      hit(1, 0.5, 0.55, 'up'),
+      hit(1.5, 0.5, 0.9, 'down'),
+      hit(2, 0.5, 0.6, 'down'),
+      hit(2.5, 0.5, 0.55, 'up'),
+    ],
+    undefined,
+    3,
+    ['6/8'],
+  ),
+  waltzPulse: rhythm(
+    'Waltz pulse',
+    'Waltz',
+    [0, 1, 2].map((b) => hit(b, 1, b === 0 ? 0.95 : 0.6)),
+    undefined,
+    3,
+    ['3/4'],
+  ),
 }
 
 function arpCycle(count: number, mode: ArpMode): number[] {
@@ -305,19 +364,20 @@ export function compNotes(hits: CompHit[], notes: number[], mode?: ArpMode): num
   return hits.map((h, k) => (h.kind === 'arp' ? [sorted[order[k]]] : h.kind === 'low' ? [sorted[0]] : notes))
 }
 
-export interface ChangePattern {
+export interface ChangePattern extends MeterTagged {
   name: string
-  lengths: number[]
+  // Chord lengths in bars, so a pattern keeps its shape in any meter.
+  bars: number[]
   push?: number
 }
 
 export const CHANGE_PATTERNS: Record<string, ChangePattern> = {
-  bar: { name: '1 chord per bar', lengths: [4] },
-  half: { name: '2 chords per bar', lengths: [2] },
-  double: { name: '1 chord every 2 bars', lengths: [8] },
-  push: { name: 'Pushed changes', lengths: [4], push: 0.5 },
-  longShort: { name: 'Long-short (6+2)', lengths: [6, 2] },
-  tresillo: { name: 'Tresillo (3+3+2)', lengths: [3, 3, 2] },
+  bar: { name: '1 chord per bar', bars: [1], meters: ALL_METERS },
+  half: { name: '2 chords per bar', bars: [0.5], meters: ['4/4', '6/8'] },
+  double: { name: '1 chord every 2 bars', bars: [2], meters: ALL_METERS },
+  push: { name: 'Pushed changes', bars: [1], push: 0.5, meters: ALL_METERS },
+  longShort: { name: 'Long-short (6+2)', bars: [1.5, 0.5] },
+  tresillo: { name: 'Tresillo (3+3+2)', bars: [0.75, 0.75, 0.5] },
 }
 
 export interface ChordSpan {
@@ -327,16 +387,16 @@ export interface ChordSpan {
 
 // Chord lengths for a change pattern. The last chord is stretched to the next bar line so the
 // progression always loops on whole bars and stays in step with the drums.
-export function chordLengths(count: number, pattern: ChangePattern): number[] {
-  const lengths = Array.from({ length: count }, (_, i) => pattern.lengths[i % pattern.lengths.length])
+export function chordLengths(count: number, pattern: ChangePattern, bar = barBeats()): number[] {
+  const lengths = Array.from({ length: count }, (_, i) => pattern.bars[i % pattern.bars.length] * bar)
   const total = lengths.reduce((a, b) => a + b, 0)
-  if (count > 0) lengths[count - 1] += Math.ceil(total / BEATS_PER_BAR) * BEATS_PER_BAR - total
+  if (count > 0) lengths[count - 1] += Math.ceil(total / bar - EPS) * bar - total
   return lengths
 }
 
-export function chordSpans(count: number, pattern: ChangePattern): ChordSpan[] {
+export function chordSpans(count: number, pattern: ChangePattern, bar = barBeats()): ChordSpan[] {
   const spans: ChordSpan[] = []
-  const lengths = chordLengths(count, pattern)
+  const lengths = chordLengths(count, pattern, bar)
   let at = 0
   for (let i = 0; i < count; i++) {
     const length = lengths[i]
@@ -350,14 +410,18 @@ export function chordSpans(count: number, pattern: ChangePattern): ChordSpan[] {
 // Hits of a comping rhythm for a chord placed at `offset` beats in the progression. The rhythm runs
 // through the bar instead of restarting on each chord. A chord that lands while the previous hit
 // is still ringing gets struck on its first beat.
-export function compHits(comp: ChordRhythm, offset: number, length: number): CompHit[] {
-  const cycle = comp.cycle ?? BEATS_PER_BAR
+export const cycleOf = (comp: ChordRhythm, bar = barBeats()): number =>
+  comp.cycle ?? (isMeterFree(comp) ? bar : barBeats())
+
+export function compHits(comp: ChordRhythm, offset: number, length: number, bar = barBeats()): CompHit[] {
+  const cycle = cycleOf(comp, bar)
   const out: CompHit[] = []
   for (let c = Math.floor((offset + EPS) / cycle) * cycle; c < offset + length - EPS; c += cycle) {
     for (const h of comp.hits) {
       const beat = c + h.beat - offset
       if (beat < -EPS || beat >= length - EPS) continue
-      out.push({ ...h, beat: Math.max(0, beat), beats: Math.min(h.beats, length - beat) })
+      const held = h.beats > cycle - h.beat + EPS ? cycle - h.beat : h.beats
+      out.push({ ...h, beat: Math.max(0, beat), beats: Math.min(held, length - beat) })
     }
   }
   out.sort((a, b) => a.beat - b.beat)
@@ -373,7 +437,7 @@ export function compHits(comp: ChordRhythm, offset: number, length: number): Com
 export function fitToLength<T extends { beat: number; beats: number }>(
   events: T[],
   length: number,
-  cycle = BEATS_PER_BAR,
+  cycle = barBeats(),
 ): T[] {
   const out: T[] = []
   for (let offset = 0; offset < length; offset += cycle) {

@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.5.0](https://github.com/cyril-flieller/music-generator/compare/v0.4.0...v0.5.0) (2026-12-20)
+
+
+### Features
+
+* a lighter stopped summary for the collapsed drone ([7ebac2c](https://github.com/cyril-flieller/music-generator/commit/7ebac2cb5e801c4fb50e60bc946e2dccb8835643))
+* drone harmonics and air controls with an audible preview ([9d03831](https://github.com/cyril-flieller/music-generator/commit/9d03831d1396661e8558f1254dd63754358b7762))
+* drone harmonics, air, formant and comb ([24edf4c](https://github.com/cyril-flieller/music-generator/commit/24edf4c5d56dd90d0778645ccd535a5b53a4aa41))
+* drone modulators, grain, vary and a channel tap for the grain ([d1f87cd](https://github.com/cyril-flieller/music-generator/commit/d1f87cd9f7365e408fb37923b21c2aa06b49a989))
+* drone module interface on desktop and mobile ([b633cbb](https://github.com/cyril-flieller/music-generator/commit/b633cbb13a423140aa099922437abab1efe8a292))
+* drone motion, vary, locks, grain and path drawing ([2648065](https://github.com/cyril-flieller/music-generator/commit/26480651f9e6f35460b8f4286eb665aaaa49d0fe))
+* drone presets, band pass and a heard drone clock ([93de3bc](https://github.com/cyril-flieller/music-generator/commit/93de3bcc8d3738f8ef77bbee424dc35520afa2d2))
+* drone scene model, v3 migration and mixer channel ([25e72f9](https://github.com/cyril-flieller/music-generator/commit/25e72f9227bb962278de044fca5cfe4f14aef52d))
+* drone voice leading, corner mix, paths and modulators ([0190bfa](https://github.com/cyril-flieller/music-generator/commit/0190bfaa623802407b71dbb1ad8ea9e21c828ea7))
+* drone worklet engine with swarm and filter, driven by the transport ([c22d0cf](https://github.com/cyril-flieller/music-generator/commit/c22d0cfa7f2fae955ac71c077dfc9b2944e3d360))
+* load the drone audio worklet with a pages subpath e2e ([957db8e](https://github.com/cyril-flieller/music-generator/commit/957db8ebff4a4be0a1c31fd84897a3e7fc26c389))
+* show the held drone notes in the collapsed module while it plays ([38cea21](https://github.com/cyril-flieller/music-generator/commit/38cea21a35f8bed217266c989c75cd2c1dd139ab))
+* six more drone presets and a louder radio fog ([27cd323](https://github.com/cyril-flieller/music-generator/commit/27cd323dfd7925c8ab07964a21fac8a7b86ffb50))
+
+
+### Bug Fixes
+
+* align the drone note colours with the chord columns ([67ba01f](https://github.com/cyril-flieller/music-generator/commit/67ba01f0fead5839eed072b1d44481946127f6d0))
+* light the playing drone notes instead of framing the chord ([28d07a3](https://github.com/cyril-flieller/music-generator/commit/28d07a337356fc0d4970d9a3817f028760b26633))
+* resolve axe findings and scan the mixer and song view ([7879c01](https://github.com/cyril-flieller/music-generator/commit/7879c01d008df02d8050cfb128e888547502af9c))
+
 ## [0.4.0](https://github.com/cyril-flieller/music-generator/compare/v0.3.0...v0.4.0) (2026-12-20)
 
 

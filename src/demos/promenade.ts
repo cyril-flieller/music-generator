@@ -6,6 +6,8 @@ import { demoSong, line, type SceneSpec } from './build'
 // voice of the piano, the chords are the ones sounding on every second beat, simplified to triads and a few sevenths.
 // The edition marks no dynamic. Its slurs and tenuto dashes on the top voice are kept as legato, a note held to its full
 // length, and the notes without either are left as they are.
+// The arrangement is not in the score: it builds, one layer at a time, from the organ alone to the full band, each part
+// 2 to 3 dB louder than the one before (e2e/demo-levels.spec.ts measures it).
 const THEME = line(`
   G4:4~ F4:4~ Bb4:4~ C5:2~ F5:2~
   D5:4~ C5:2~ F5:2~ D5:4~ Bb4:4
@@ -74,7 +76,7 @@ const organ = (n: number): SceneSpec => {
         name: 'Organ lead',
         sound: 'organ',
         notes: theme,
-        channel: { volume: 0.8, fx: [{ type: 'reverb', space: 'hall', level: 0.3 }] },
+        channel: { volume: 1.5, fx: [{ type: 'reverb', space: 'hall', level: 0.3 }] },
       },
     ],
   }
@@ -84,10 +86,9 @@ const band = (n: number): SceneSpec => {
   const { theme, ...key } = chunk(n)
   return {
     ...key,
-    rhythm: 'rockEighths',
+    rhythm: 'sustain',
     sound: 'organ',
-    bass: { style: 'octave', rhythm: 'pump', sound: 'synth' },
-    drums: { pattern: 'rockDrive', kit: 'rock' },
+    bass: { style: 'pedal', rhythm: 'halves', sound: 'synth' },
     tracks: [
       {
         name: 'Moog',
@@ -105,8 +106,8 @@ const solo = (n: number): SceneSpec => {
     ...key,
     rhythm: 'arpSixteenths',
     sound: 'glass',
-    bass: { style: 'arpeggio', rhythm: 'eighths', sound: 'acid' },
-    drums: { pattern: 'breakbeat', kit: 'rock' },
+    bass: { style: 'octave', rhythm: 'pump', sound: 'synth' },
+    drums: { pattern: 'breakbeat', kit: 'vintage' },
     drone: 'Engine room',
     tracks: [
       {
@@ -115,7 +116,7 @@ const solo = (n: number): SceneSpec => {
         notes: theme,
         transpose: 12,
         channel: {
-          volume: 0.6,
+          volume: 0.2,
           pan: -0.3,
           fx: [
             { type: 'pingpong', division: '1/8.', feedback: 0.4, tone: 3000, mix: 0.22 },
@@ -127,34 +128,34 @@ const solo = (n: number): SceneSpec => {
         name: 'Moog low',
         sound: 'sawLead',
         notes: theme,
-        channel: { volume: 0.6, pan: 0.3, fx: [{ type: 'reverb', space: 'room', level: 0.1 }] },
+        channel: { volume: 0.3, pan: 0.3, fx: [{ type: 'reverb', space: 'room', level: 0.1 }] },
       },
     ],
   }
 }
 
-const gate = (n: number): SceneSpec => {
+const gate = (n: number, lead: number, pattern: string): SceneSpec => {
   const { theme, ...key } = chunk(n)
   return {
     ...key,
     rhythm: 'sustain',
     sound: 'brass',
     bass: { style: 'pedal', rhythm: 'halves', sound: 'synth' },
-    drums: { pattern: 'halfTime', kit: 'rock' },
+    drums: { pattern, kit: 'rock' },
     drone: 'Halo',
     tracks: [
       {
         name: 'Lead',
         sound: 'overdrive',
         notes: theme,
-        channel: { volume: 0.7, fx: [{ type: 'reverb', space: 'hall', level: 0.3 }] },
+        channel: { volume: lead, fx: [{ type: 'reverb', space: 'hall', level: 0.3 }] },
       },
       {
         name: 'Organ',
         sound: 'reed',
         notes: theme,
         transpose: -12,
-        channel: { volume: 0.6, fx: [{ type: 'reverb', space: 'hall', level: 0.3 }] },
+        channel: { volume: lead - 0.1, fx: [{ type: 'reverb', space: 'hall', level: 0.3 }] },
       },
     ],
   }
@@ -168,8 +169,8 @@ export const promenade = () =>
       { name: 'Organ', scene: organ(0) },
       { name: 'Band', scene: band(1) },
       { name: 'Moog solo', scene: solo(2) },
-      { name: 'Great gate', scene: gate(3) },
-      { name: 'Finale', scene: gate(4) },
+      { name: 'Great gate', scene: gate(3, 0.9, 'halfTime') },
+      { name: 'Finale', scene: gate(4, 1.2, 'rockDrive') },
     ],
     {
       mix: {
@@ -177,7 +178,7 @@ export const promenade = () =>
           chords: { volume: 0.8, fx: [{ type: 'reverb', space: 'room', level: 0.15 }] },
           bass: { volume: 1, fx: [{ type: 'compressor', threshold: -16, ratio: 4, attack: 15, release: 150 }] },
           drums: {
-            volume: 1,
+            volume: 0.8,
             fx: [
               { type: 'compressor', threshold: -24, ratio: 5, attack: 30, release: 120 },
               { type: 'reverb', space: 'room', level: 0.1 },

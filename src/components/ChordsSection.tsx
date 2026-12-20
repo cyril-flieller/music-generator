@@ -101,6 +101,8 @@ export function ChordsSection(p: Props) {
           bar={bar}
           locked={progression.slots.map((s) => s.locked)}
           playing={playing}
+          position={position}
+          audible={chordSpans}
           options={p.options}
           onToggleLock={actions.onToggleLock}
         />

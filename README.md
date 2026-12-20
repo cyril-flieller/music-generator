@@ -11,6 +11,7 @@ Web app that generates chord progressions in a key and mode, and shows each chor
 - Drums: synthesized kits, genre patterns and an editable step grid (12 or 16 steps, hits, accents, ghost notes).
 - Bass: styles, rhythm presets, several bass tunings, tab, per-bar lock and regenerate, ending fills.
 - Improvise section: scales, positions and close triads on a guitar neck and a keyboard.
+- Drone: a held texture over the chords, rendered in an AudioWorklet. Four voices follow the key, shared notes or the root. Five layers (Swarm, Harmonics, Grain, Air, Filter) morph between four corners of a pad, the puck still or moving on an orbit, a wander or a drawn path. Two waves, a drift and a follow on the kick, drums, bass or chords are routed to ten destinations. Ten presets, per-layer locks and a seeded Vary.
 - Playback with loop. Each part has its own sound.
 
 ## Stack

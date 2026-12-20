@@ -62,7 +62,7 @@ describe('the bass tab', () => {
 })
 
 describe('the bass tab in 3/4', () => {
-  const tab = (lengths: number[], bar?: number) => {
+  const tab = (lengths: number[], bar?: number, pulse?: number) => {
     const { container } = renderUi(
       <BassTab
         strings={['G', 'D', 'A', 'E']}
@@ -76,6 +76,7 @@ describe('the bass tab in 3/4', () => {
         onRegenerateBar={noop}
         lengths={lengths}
         bar={bar}
+        pulse={pulse}
         position={() => null}
         onSelect={noop}
         selected={null}
@@ -96,5 +97,36 @@ describe('the bass tab in 3/4', () => {
 
   it('opens the edges of a chord that does not end on a bar line', () => {
     expect(tab([1.5, 1.5, 3], 3)).toEqual({ beat: 2, barline: 4, open: 2 })
+  })
+})
+
+describe('the bass tab in 6/8', () => {
+  it('draws one beat line at the second pulse of a bar and none inside a half bar', () => {
+    const lines = (lengths: number[]) => {
+      const { container } = renderUi(
+        <BassTab
+          strings={['G', 'D', 'A', 'E']}
+          labels={lengths.map(() => 'C')}
+          scale={scale}
+          chords={lengths.map((_, i) => chords[i % chords.length])}
+          line={lengths.map(() => [])}
+          active={null}
+          locks={lengths.map(() => false)}
+          onToggleLock={noop}
+          onRegenerateBar={noop}
+          lengths={lengths}
+          bar={3}
+          pulse={1.5}
+          position={() => null}
+          onSelect={noop}
+          selected={null}
+        />,
+      )
+      const beats = [...container.querySelectorAll('svg[aria-label="Bass tab"] line.tab-beat')]
+      return beats.length
+    }
+    expect(lines([3, 3])).toBe(2)
+    expect(lines([1.5, 1.5, 3])).toBe(1)
+    expect(lines([6])).toBe(2)
   })
 })

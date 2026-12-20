@@ -139,7 +139,7 @@ describe('chord rhythms in other meters', () => {
     expect(offered('4/4')).not.toContain('waltz34')
     expect(offered('4/4')).toContain('sustain')
     expect(offered('4/4')).toContain('boomChick')
-    expect(offered('6/8')).toEqual(['sustain', 'singleHit'])
+    expect(offered('6/8')).toEqual(['sustain', 'singleHit', 'arp68', 'pulse68', 'strum68'])
   })
 
   it('writes the waltz rhythms over 3 beats', () => {
@@ -184,6 +184,48 @@ describe('chord rhythms in other meters', () => {
 
   it('restarts a 4 beat rhythm that is not written for the meter on its own cycle', () => {
     expect(compHits(CHORD_RHYTHMS.quarters, 0, 4, 3).map((h) => h.beat)).toEqual([0, 1, 2, 3])
+  })
+})
+
+describe('chord rhythms in 6/8', () => {
+  it('writes the 6/8 rhythms over 3 beats of eighths', () => {
+    for (const id of ['arp68', 'pulse68', 'strum68']) {
+      expect(CHORD_RHYTHMS[id].meters).toEqual(['6/8'])
+      expect(CHORD_RHYTHMS[id].cycle).toBe(3)
+    }
+    const arp = CHORD_RHYTHMS.arp68
+    expect(arp.hits.map((h) => h.beat)).toEqual([0, 0.5, 1, 1.5, 2, 2.5])
+    expect(arp.hits.every((h) => h.kind === 'arp')).toBe(true)
+    expect(arp.hits[0].velocity).toBeGreaterThan(arp.hits[1].velocity)
+    const pulse = CHORD_RHYTHMS.pulse68.hits
+    expect(pulse.map((h) => h.beat)).toEqual([0, 1.5])
+    expect(pulse[0].velocity).toBeGreaterThan(pulse[1].velocity)
+  })
+
+  it('strums D on 1, then d u, with the accents on 1 and 4', () => {
+    const { hits } = CHORD_RHYTHMS.strum68
+    expect(hits.map((h) => [h.beat, h.kind])).toEqual([
+      [0, 'down'],
+      [0.5, 'down'],
+      [1, 'up'],
+      [1.5, 'down'],
+      [2, 'down'],
+      [2.5, 'up'],
+    ])
+    const loud = hits.map((h) => h.velocity)
+    expect(Math.min(loud[0], loud[3])).toBeGreaterThan(Math.max(loud[1], loud[2], loud[4], loud[5]))
+  })
+
+  it('repeats on every bar of 3 beats', () => {
+    expect(compHits(CHORD_RHYTHMS.pulse68, 0, 6, 3).map((h) => h.beat)).toEqual([0, 1.5, 3, 4.5])
+    expect(compHits(CHORD_RHYTHMS.pulse68, 1.5, 1.5, 3).map((h) => h.beat)).toEqual([0])
+  })
+
+  it('offers them in 6/8 only', () => {
+    const ids = ['arp68', 'pulse68', 'strum68']
+    expect(Object.keys(forMeter(CHORD_RHYTHMS, '3/4'))).not.toEqual(expect.arrayContaining(ids))
+    expect(Object.keys(forMeter(CHORD_RHYTHMS, '4/4'))).not.toEqual(expect.arrayContaining(ids))
+    expect(Object.keys(forMeter(CHORD_RHYTHMS, '6/8'))).toEqual(expect.arrayContaining(ids))
   })
 })
 

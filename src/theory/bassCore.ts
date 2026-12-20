@@ -1,6 +1,7 @@
 import { roleOfPc, type Chord } from './chords'
 import { mod, type SpelledNote } from './notes'
 import type { Rng } from './random'
+import type { Meter } from './time'
 import type { BassNote, BassOptions, BassRole, Rhythm } from './bassTypes'
 
 export type Draft = Omit<BassNote, 'string' | 'fret'>
@@ -31,6 +32,7 @@ export interface BarContext {
   range: BassRange
   // The length of the bar in beats.
   bar: number
+  meter: Meter
 }
 
 export function scaleStep(from: number, step: 1 | -1, scale: SpelledNote[]) {

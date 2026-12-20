@@ -6,7 +6,7 @@ import { useLiveHighlight } from '../hooks/useLiveHighlight'
 import type { Tone } from '../display/tones'
 import type { Position } from '../types'
 import { notate } from '../theory/rhythm'
-import { barBeats } from '../theory/time'
+import { EPS, barBeats } from '../theory/time'
 import { isOnBeat, startsOf } from '../theory/timeline'
 import { Rhythm } from './RhythmGlyph'
 import { GRID_COLS, TAB_PAD, layoutGridRows } from './tabLayout'
@@ -52,6 +52,8 @@ interface Props {
   rhythm?: boolean
   // The length of a bar in beats, which the chords' own lengths may be a part of or several of.
   bar?: number
+  // The length of a felt beat in beats: 1 except in 6/8, where it is a dotted quarter.
+  pulse?: number
   position?: Position
 }
 
@@ -68,6 +70,7 @@ export function Tab({
   selectLabel,
   rhythm,
   bar = barBeats(),
+  pulse = 1,
   position,
 }: Props) {
   const { ref, width: available } = useElementSize()
@@ -178,16 +181,18 @@ export function Tab({
                       className={clsx('tab-bar', !onBarline(offsets[b] + (dx === 0 ? 0 : beatsOf(b))) && 'open')}
                     />
                   ))}
-                  {Array.from({ length: beatsOf(b) - 1 }, (_, k) => k + 1).map((beat) => (
-                    <line
-                      key={beat}
-                      x1={noteX(b, beat) - 9}
-                      x2={noteX(b, beat) - 9}
-                      y1={TOP}
-                      y2={bottom}
-                      className={onBarline(offsets[b] + beat) ? 'tab-bar' : 'tab-beat'}
-                    />
-                  ))}
+                  {Array.from({ length: Math.floor(beatsOf(b) / pulse + EPS) - 1 }, (_, k) => (k + 1) * pulse).map(
+                    (beat) => (
+                      <line
+                        key={beat}
+                        x1={noteX(b, beat) - 9}
+                        x2={noteX(b, beat) - 9}
+                        y1={TOP}
+                        y2={bottom}
+                        className={onBarline(offsets[b] + beat) ? 'tab-bar' : 'tab-beat'}
+                      />
+                    ),
+                  )}
                   {bars[b].notes.map((n, k) => {
                     const x = noteX(b, n.beat)
                     return (
@@ -215,7 +220,8 @@ export function Tab({
                   })}
                   {rhythm && (
                     <Rhythm
-                      symbols={notate(bars[b].notes, beatsOf(b), offsets[b], bar)}
+                      symbols={notate(bars[b].notes, beatsOf(b), offsets[b], bar, pulse)}
+                      pulse={pulse}
                       x={(beat) => noteX(b, beat)}
                       y={rhythmY}
                     />

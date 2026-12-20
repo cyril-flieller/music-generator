@@ -13,6 +13,12 @@ export const DEFAULT_METER: Meter = '4/4'
 
 export const barBeats = (meter?: Meter): number => METERS[meter ?? DEFAULT_METER].beats
 
+// The felt beats of a bar: 4 quarters in 4/4, 3 in 3/4, 2 dotted quarters in 6/8.
+export const pulseCount = (meter?: Meter): number => METERS[meter ?? DEFAULT_METER].pulses.length
+
+// The length of a felt beat in quarter notes.
+export const pulseBeats = (meter?: Meter): number => METERS[meter ?? DEFAULT_METER].pulses[0]
+
 // The meters a catalog entry is written for. An entry without the field is a 4/4 one.
 export interface MeterTagged {
   meters?: readonly Meter[]

@@ -97,11 +97,11 @@ export function ChordOptions(props: Props) {
         </Field>
         <Field label="Type" wide>
           <div className="opt-picks">
-            {validTypes(scale, chord.degree).map((t) => (
+            {validTypes(scale, chord.degree, chord.quality).map((t) => (
               <Button
                 key={t}
-                aria-label={buildChord(scale, chord.degree, t).symbol}
-                title={buildChord(scale, chord.degree, t).symbol}
+                aria-label={buildChord(scale, chord.degree, t, chord.quality).symbol}
+                title={buildChord(scale, chord.degree, t, chord.quality).symbol}
                 size="compact-xs"
                 variant="light"
                 color="gray"
@@ -110,7 +110,7 @@ export function ChordOptions(props: Props) {
                 aria-pressed={chord.type === t}
                 onClick={() => props.onSetType(t)}
               >
-                {suffixOf(buildChord(scale, chord.degree, t))}
+                {suffixOf(buildChord(scale, chord.degree, t, chord.quality))}
               </Button>
             ))}
           </div>

@@ -69,6 +69,7 @@ export function ChordsSection(p: Props) {
     chordSpans,
     meter,
     bar,
+    pulse,
     view,
     showTab,
     showRhythm,
@@ -147,6 +148,7 @@ export function ChordsSection(p: Props) {
             lengths={chordLengths}
             spans={chordSpans}
             bar={bar}
+            pulse={pulse}
             rhythm={showRhythm}
             position={position}
             onSelect={toggleSelect}

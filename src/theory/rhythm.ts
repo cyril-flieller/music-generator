@@ -51,11 +51,22 @@ const near = (a: number, b: number) => Math.abs(a - b) < EPS
 const frac = (x: number) => x - Math.floor(x + EPS)
 const onGrid = (x: number, step: number) => near(x / step, Math.round(x / step))
 
+// In a compound bar (6/8) the felt beat is longer than a quarter: a value either is a whole number of them starting on
+// one, or stays inside one.
+function fitsPulse(value: NoteValue, at: number, pulse: number): boolean {
+  const ratio = value.beats / pulse
+  if (ratio >= 1 - EPS) return near(ratio, Math.round(ratio)) && onGrid(at, pulse)
+  const from = Math.floor(at / pulse + EPS) * pulse
+  if (at + value.beats > from + pulse + EPS) return false
+  return onGrid(at, value.dotted || value.beats >= 0.5 ? 0.5 : value.beats)
+}
+
 // A value may start at `at` (position inside its measure) when it respects the beat structure.
-function fits(value: NoteValue, at: number, rest: boolean, bar: number): boolean {
+function fits(value: NoteValue, at: number, rest: boolean, bar: number, pulse: number): boolean {
   const end = at + value.beats
   if (end > bar + EPS) return false
   if (value.triplet) return Math.floor(at + EPS) === Math.floor(end - EPS)
+  if (pulse !== 1) return fitsPulse(value, at, pulse)
   if (rest) {
     if (value.dotted) return false
     if (value.beats === 4) return near(at, 0)
@@ -80,6 +91,7 @@ function split(
   triplets: boolean,
   offset: number,
   bar: number,
+  pulse: number,
 ): RhythmSymbol[] {
   const out: RhythmSymbol[] = []
   let at = start
@@ -91,7 +103,7 @@ function split(
       ? NOTE_VALUES.filter((n) => n.triplet || n.beats >= 1)
       : NOTE_VALUES.filter((n) => !n.triplet)
     const value =
-      candidates.find((n) => n.beats <= left + EPS && fits(n, pos, rest, bar)) ??
+      candidates.find((n) => n.beats <= left + EPS && fits(n, pos, rest, bar, pulse)) ??
       NOTE_VALUES.filter((n) => n.beats <= left + EPS).at(-1) ??
       NOTE_VALUES.at(-1)!
     out.push({ beat: at, value, rest, tie: false })
@@ -103,7 +115,7 @@ function split(
 }
 
 // `offset` is where the chord starts in the progression, so bar lines fall every `bar` beats from the top.
-export function notate(events: RhythmInput[], length: number, offset = 0, bar = barBeats()): RhythmSymbol[] {
+export function notate(events: RhythmInput[], length: number, offset = 0, bar = barBeats(), pulse = 1): RhythmSymbol[] {
   const triplets = events.some((e) => !onGrid(e.beat, 0.25) && onGrid(e.beat * 3, 1))
   const step = triplets ? 1 / 3 : 0.25
   const quantise = (x: number) => (triplets && onGrid(x, 0.5) ? x : Math.round(x / step) * step)
@@ -118,20 +130,20 @@ export function notate(events: RhythmInput[], length: number, offset = 0, bar = 
   const out: RhythmSymbol[] = []
   let cursor = 0
   onsets.forEach((at, k) => {
-    if (at > cursor + EPS) out.push(...split(cursor, at - cursor, true, triplets, offset, bar))
+    if (at > cursor + EPS) out.push(...split(cursor, at - cursor, true, triplets, offset, bar, pulse))
     const gap = (onsets[k + 1] ?? length) - at
     const sounding = byOnset.get(at)!
     const shortest = Math.min(gap, triplets ? 1 / 3 : 0.5)
     const written = sounding >= gap * 0.75 ? gap : Math.min(gap, Math.max(shortest, quantise(sounding)))
-    out.push(...split(at, written, false, triplets, offset, bar))
+    out.push(...split(at, written, false, triplets, offset, bar, pulse))
     cursor = at + written
   })
-  if (length > cursor + EPS) out.push(...split(cursor, length - cursor, true, triplets, offset, bar))
+  if (length > cursor + EPS) out.push(...split(cursor, length - cursor, true, triplets, offset, bar, pulse))
   return out
 }
 
-// Consecutive notes with flags inside the same beat are beamed together.
-export function beamGroups(symbols: RhythmSymbol[]): number[][] {
+// Consecutive notes with flags inside the same felt beat are beamed together.
+export function beamGroups(symbols: RhythmSymbol[], pulse = 1): number[][] {
   const groups: number[][] = []
   let current: number[] = []
   const flush = () => {
@@ -142,7 +154,7 @@ export function beamGroups(symbols: RhythmSymbol[]): number[][] {
     const beamable = !s.rest && s.value.flags > 0
     const prev = current.length > 0 ? symbols[current[current.length - 1]] : null
     if (!beamable) return flush()
-    if (prev && Math.floor(prev.beat + EPS) !== Math.floor(s.beat + EPS)) flush()
+    if (prev && Math.floor(prev.beat / pulse + EPS) !== Math.floor(s.beat / pulse + EPS)) flush()
     current.push(i)
   })
   flush()

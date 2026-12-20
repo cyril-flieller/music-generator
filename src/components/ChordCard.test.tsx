@@ -7,6 +7,7 @@ import { buildChord, type ChordType } from '../theory/chords'
 import { ChordCard } from './ChordCard'
 
 const scale = scaleOf('C', 'major-0')
+const minor = scaleOf('A', 'major-5')
 const noop = () => {}
 
 function card({
@@ -16,6 +17,7 @@ function card({
   selected = false,
   onSelect = noop,
   onPlay = noop,
+  outside = false,
 }: {
   locked?: boolean
   onSetDegree?: (d: number) => void
@@ -23,14 +25,16 @@ function card({
   selected?: boolean
   onSelect?: () => void
   onPlay?: () => void
+  // D major in A minor, instead of G in C major.
+  outside?: boolean
 } = {}) {
   const onToggleLock = vi.fn()
   const view = renderUi(
     <ChordCard
       index={1}
-      chord={buildChord(scale, 4, 'triad')}
-      slot={{ degree: 4, type: 'triad', locked }}
-      scale={scale}
+      chord={outside ? buildChord(minor, 3, 'triad', 'major') : buildChord(scale, 4, 'triad')}
+      slot={outside ? { degree: 3, type: 'triad', locked, quality: 'major' } : { degree: 4, type: 'triad', locked }}
+      scale={outside ? minor : scale}
       view="both"
       pianoNotes={[60, 64, 67]}
       range={[48, 84]}
@@ -147,5 +151,20 @@ describe('ChordCard selection', () => {
     const { root, getByRole } = card({ selected: true })
     expect(root().classList.contains('active')).toBe(true)
     expect(getByRole('button', { pressed: true })).toBeTruthy()
+  })
+})
+
+describe('ChordCard outside the mode', () => {
+  it('shows the major chord and its numeral', () => {
+    const { container } = card({ outside: true })
+    expect(container.querySelector('.chord-card')?.textContent).toContain('D')
+    expect(container.querySelector('.roman')?.textContent).toBe('IV')
+  })
+
+  it('offers no other type than the triad', async () => {
+    const { getByRole, container } = card({ outside: true })
+    await userEvent.click(getByRole('button', { name: 'Chord options' }))
+    const [, types] = container.querySelectorAll('.opt-picks')
+    expect([...types.children].map((b) => b.getAttribute('aria-label'))).toEqual(['D'])
   })
 })

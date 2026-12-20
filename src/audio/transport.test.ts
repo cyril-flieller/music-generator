@@ -213,6 +213,63 @@ describe('transport', () => {
     expect(transport.pendingTimers()).toBeLessThan(20)
   })
 
+  describe('in 6/8', () => {
+    it('schedules drums, bass, chords and a melody track on the eighths of their bars', () => {
+      const bar = 1.5
+      const eighth = 0.25
+      const track: MelodyTrack = {
+        kind: 'pianoRoll',
+        id: 3,
+        name: 'Roll',
+        notes: [
+          { midi: 72, step: 0, length: 2 },
+          { midi: 74, step: 6, length: 2 },
+          { midi: 76, step: 10, length: 2 },
+          { midi: 77, step: 12, length: 6 },
+        ],
+        sound: 'lead',
+        on: true,
+        transpose: 0,
+      }
+      const drumRows = patternRows(DRUM_PATTERNS.sixEight, '6/8')
+      const { transport } = start({
+        meter: '6/8',
+        chordRhythm: 'strum68',
+        withBass: true,
+        bass: bassLine(chords, 'root-fifth', scale, undefined, RHYTHMS.bass68Rock, {
+          jazz: false,
+          fill: false,
+          meter: '6/8',
+        }),
+        withDrums: true,
+        drumRows,
+        melodies: [track],
+      })
+      transport.play()
+      advance(4)
+      const rel = (e: { at: number }) => round(e.at - 0.08)
+
+      expect(only('chord').map(rel)).toEqual(
+        [0, 1, 2, 3, 4, 5].flatMap((k) => [k * eighth, (k + 6) * eighth]).sort((a, b) => a - b),
+      )
+      expect(only('chord').map((e) => e.args[5])).toEqual(
+        Array(2).fill(['down', 'down', 'up', 'down', 'down', 'up']).flat(),
+      )
+      expect(only('bass').map(rel)).toEqual([0, 0.5, 0.75, 1.25, 1.5, 2, 2.25, 2.75])
+      expect(only('melody').map(rel)).toEqual([0, 0.75, 1.25, 1.5])
+      const hits = DRUM_VOICES.reduce((n, v) => n + drumRows[v].filter((h) => h !== '.').length, 0)
+      expect(only('drum')).toHaveLength(hits * 2)
+      const snares = only('drum')
+        .filter((e) => e.args[0] === 'snare')
+        .map(rel)
+      expect(snares).toEqual([0.75, 2.25])
+      for (const e of only('drum')) {
+        expect(rel(e)).toBeLessThan(2 * bar)
+        expect(round((rel(e) % bar) / (bar / 12))).toBe(Math.round((rel(e) % bar) / (bar / 12)))
+      }
+    })
+  })
+
   describe('in 3/4', () => {
     const kickOnly = () => {
       const quiet = () => Array.from({ length: 4 }, () => '.' as const)

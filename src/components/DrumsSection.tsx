@@ -8,7 +8,7 @@ import { useRovingGrid } from '../hooks/useRovingGrid'
 import { clsx } from '../util/clsx'
 import { useScene } from './sceneContext'
 import { DRUM_PATTERNS, DRUM_VOICES, VOICE_LABELS, type DrumVoice } from '../theory/drums'
-import { forMeter } from '../theory/time'
+import { forMeter, pulseCount } from '../theory/time'
 import { MoreMenu } from './MoreMenu'
 import { genreOptions, namedOptions } from './selectData'
 import { ModuleShell } from './ModuleShell'
@@ -31,11 +31,13 @@ export function DrumsSection(props: Props) {
   const { derived, chordLengths, meter, bar, playing, position } = useScene()
   const rows = derived.drumRows
   const steps = rows.kick.length
-  // A pattern whose steps do not split evenly over the beats of the bar is drawn as one block.
-  const beats = Number.isInteger(steps / bar) ? bar : 1
-  const perBeat = steps / beats
-  const beatColumns = `repeat(${perBeat}, minmax(var(--drum-cell), 1fr))`
-  const columns = `var(--drum-label) ${Array.from({ length: beats }, () => beatColumns).join(' var(--beat-gap) ')}`
+  // The steps are grouped by felt beat: 4 in 4/4, 3 in 3/4, 2 in 6/8. A pattern that does not split evenly over them is
+  // drawn as one block.
+  const pulses = pulseCount(meter)
+  const groups = Number.isInteger(steps / pulses) ? pulses : 1
+  const perGroup = steps / groups
+  const groupColumns = `repeat(${perGroup}, minmax(var(--drum-cell), 1fr))`
+  const columns = `var(--drum-label) ${Array.from({ length: groups }, () => groupColumns).join(' var(--beat-gap) ')}`
   const [step, setStep] = useState<number | null>(null)
   const roving = useRovingGrid({
     bounds: { rowMin: 0, rowMax: DRUM_VOICES.length - 1, colMin: 0, colMax: steps - 1 },
@@ -136,11 +138,11 @@ export function DrumsSection(props: Props) {
                   className={clsx(
                     'drum-cell',
                     HIT_LOOK[hit].className,
-                    Math.floor(k / perBeat) % 2 === 1 && 'odd-beat',
+                    Math.floor(k / perGroup) % 2 === 1 && 'odd-beat',
                     current === k && 'current',
                     `voice-${voice}`,
                   )}
-                  style={{ gridRow: row + 1, gridColumn: 2 + k + Math.floor(k / perBeat) }}
+                  style={{ gridRow: row + 1, gridColumn: 2 + k + Math.floor(k / perGroup) }}
                   onClick={() => props.onToggle(voice, k)}
                 />
               ))}

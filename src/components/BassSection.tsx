@@ -151,6 +151,7 @@ export function BassSection(props: Props) {
     chordSpans,
     meter,
     bar,
+    pulse,
     view,
     showTab,
     showRhythm,
@@ -295,6 +296,7 @@ export function BassSection(props: Props) {
             lengths={chordLengths}
             spans={chordSpans}
             bar={bar}
+            pulse={pulse}
             rhythm={showRhythm}
             position={position}
           />

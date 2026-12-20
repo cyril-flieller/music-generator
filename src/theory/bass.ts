@@ -356,6 +356,7 @@ function bar(style: BassStyle, ctx: BarContext): Draft[] {
         .filter((p) => Math.abs(p.midi - lead.midi) <= 7)
       const middle = pick(middles, rng) ?? at(side('5'))
       const variant = ctx.opts.styleRhythm ?? 'classic'
+      if (ctx.meter === '6/8') return [note(at('R'), 0, 1.5), note(middle, 1.5, 1), note(lead, 2.5, 0.5, 0.8)]
       if (ctx.bar < 4) return [note(at('R'), 0, 2), note(lead, 2, 1, 0.8)]
       if (variant === 'dotted')
         return [note(at('R'), 0, 1.5), note(at('R'), 1.5, 0.5, 0.6), note(middle, 2, 1.5), note(lead, 3.5, 0.5, 0.8)]
@@ -509,13 +510,14 @@ export function bassLine(
       root: r[i],
       target,
       lean: target > r[i] ? 1 : target < r[i] ? -1 : barRng() < 0.5 ? 1 : -1,
-      scale,
+      scale: chord.quality ? chord.scale : scale,
       rng: barRng,
       opts,
       rhythm: rhythmFor(rhythm, i),
       smoothBass: chain[i],
       range,
       bar: length,
+      meter: opts.meter ?? '4/4',
     }
     let notes = bar(style, ctx)
     if (style === 'anticipation' && i > 0) notes = notes.map((n, k) => (k === 0 ? { ...n, tied: true } : n))

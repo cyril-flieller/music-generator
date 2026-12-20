@@ -81,6 +81,16 @@ describe('grooves in other meters', () => {
     }
   })
 
+  it('gives every feel rhythms that fit 6/8', () => {
+    for (const feel of Object.values(FEELS)) {
+      const compound = feelIn(feel, '6/8')
+      expect(fitsMeter(CHORD_RHYTHMS[compound.comp], '6/8'), feel.name).toBe(true)
+      expect(fitsMeter(RHYTHMS[compound.bassRhythm], '6/8'), feel.name).toBe(true)
+      expect(fitsMeter(DRUM_PATTERNS[compound.drums], '6/8'), feel.name).toBe(true)
+    }
+    expect(feelIn(FEELS.hiphop, '6/8').comp).toBe('sustain')
+  })
+
   it('keeps what already fits', () => {
     const hiphop = feelIn(FEELS.hiphop, '3/4')
     expect(hiphop.comp).toBe('sustain')

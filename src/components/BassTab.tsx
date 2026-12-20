@@ -23,6 +23,7 @@ interface Props {
   lengths: number[]
   spans?: ChordSpan[]
   bar?: number
+  pulse?: number
   rhythm?: boolean
   position?: Position
   onSelect: (bar: number) => void
@@ -42,6 +43,7 @@ export function BassTab({
   lengths,
   spans,
   bar,
+  pulse,
   rhythm,
   position,
   onSelect,
@@ -55,6 +57,7 @@ export function BassTab({
     <Tab
       rhythm={rhythm}
       bar={bar}
+      pulse={pulse}
       position={position}
       strings={strings}
       bars={bars}

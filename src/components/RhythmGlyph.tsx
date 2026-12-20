@@ -29,17 +29,24 @@ function Note({ x, y, symbol, flags }: { x: number; y: number; symbol: RhythmSym
 
 function Rest({ x, y, symbol }: { x: number; y: number; symbol: RhythmSymbol }) {
   const b = symbol.value.beats
+  const dot = symbol.value.dotted && <circle cx={x + 7} cy={y - 3} r={1} className="rhythm-dot" />
   if (b >= 2) {
     const whole = b >= 4
     return (
       <g>
         <line x1={x - 5} x2={x + 5} y1={y - 3} y2={y - 3} className="rhythm-stem" />
         <rect x={x - 3.5} y={whole ? y - 3 : y - 5.5} width={7} height={2.5} className="rhythm-dot" />
+        {dot}
       </g>
     )
   }
   if (b >= 1) {
-    return <path d={`M${x - 1} ${y - 9} l3 3.5 l-2.5 3 l3 3.5 q-3.5 -1.2 -1.5 3`} className="rhythm-rest" />
+    return (
+      <g>
+        <path d={`M${x - 1} ${y - 9} l3 3.5 l-2.5 3 l3 3.5 q-3.5 -1.2 -1.5 3`} className="rhythm-rest" />
+        {dot}
+      </g>
+    )
   }
   const hooks = b >= 0.5 || symbol.value.triplet ? 1 : 2
   return (
@@ -61,8 +68,16 @@ function Rest({ x, y, symbol }: { x: number; y: number; symbol: RhythmSymbol }) 
   )
 }
 
-export function Rhythm({ symbols, x, y }: { symbols: RhythmSymbol[]; x: (beat: number) => number; y: number }) {
-  const groups = beamGroups(symbols)
+interface RhythmProps {
+  symbols: RhythmSymbol[]
+  x: (beat: number) => number
+  y: number
+  // The length of a felt beat in quarter notes: the flags of a pulse are beamed together.
+  pulse?: number
+}
+
+export function Rhythm({ symbols, x, y, pulse }: RhythmProps) {
+  const groups = beamGroups(symbols, pulse)
   const beamed = new Set(groups.flat())
   const top = y - STEM
   const stemX = (i: number) => x(symbols[i].beat) + 3.1

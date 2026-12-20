@@ -1,4 +1,4 @@
-import { barBeats, type Meter, type MeterTagged } from './time'
+import { pulseCount, type Meter, type MeterTagged } from './time'
 
 export const DRUM_VOICES = ['crash', 'ride', 'openHat', 'closedHat', 'tom', 'clap', 'rim', 'snare', 'kick'] as const
 export type DrumVoice = (typeof DRUM_VOICES)[number]
@@ -129,26 +129,34 @@ export const DRUM_PATTERNS: Record<string, DrumPattern> = {
   tom: p('Tribal toms', 'Reggae / afro', { kick: 'x.....x...x.....', tom: '..x.x...x.x.x.xx', closedHat: EIGHTH_HATS }),
   waltz: p('Waltz', 'Waltz', { kick: 'x...........', snare: '....x...x...', closedHat: 'x.x.x.x.x.x.' }, ['3/4']),
   waltzBrush: p('Waltz brush', 'Waltz', { ride: 'x...x.x.x...', snare: '....o...o...', kick: 'o...........' }, ['3/4']),
+  sixEight: p('6/8', 'Compound', { kick: 'x...........', snare: '......x.....', closedHat: 'x.x.x.x.x.x.' }, ['6/8']),
+  sixEightBallad: p(
+    '6/8 ballad',
+    'Compound',
+    { kick: 'x.......x...', rim: '......x.....', closedHat: 'x.o.o.x.o.o.' },
+    ['6/8'],
+  ),
 }
 
 const STRONG: DrumVoice[] = ['kick', 'snare', 'clap', 'crash']
 
-function level(voice: DrumVoice, ch: string | undefined, step: number, perBeat: number): Hit {
+function level(voice: DrumVoice, ch: string | undefined, step: number, perPulse: number): Hit {
   if (ch === 'o') return 'g'
   if (ch !== 'x') return '.'
-  return STRONG.includes(voice) || step % perBeat === 0 ? 'X' : 'x'
+  return STRONG.includes(voice) || step % perPulse === 0 ? 'X' : 'x'
 }
 
 // The steps of a pattern are spread over the bar of the meter it plays in, the first one it is written for by default.
+// The first step of each felt beat is accented.
 export function patternRows(
   pattern: DrumPattern,
   meter: Meter | undefined = pattern.meters?.[0],
 ): Record<DrumVoice, Hit[]> {
-  const perBeat = pattern.steps / barBeats(meter)
+  const perPulse = pattern.steps / pulseCount(meter)
   return Object.fromEntries(
     DRUM_VOICES.map((v) => {
       const row = pattern.rows[v] ?? ''
-      return [v, Array.from({ length: pattern.steps }, (_, k) => level(v, row[k], k, perBeat))]
+      return [v, Array.from({ length: pattern.steps }, (_, k) => level(v, row[k], k, perPulse))]
     }),
   ) as Record<DrumVoice, Hit[]>
 }

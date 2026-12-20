@@ -18,6 +18,8 @@ export interface SceneContext {
   meter: Meter
   // The length of a bar in beats.
   bar: number
+  // The length of a felt beat in beats.
+  pulse: number
   derived: DerivedScene
   view: View
   showTab: boolean

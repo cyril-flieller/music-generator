@@ -59,7 +59,8 @@ export interface SceneSpec {
   key: string
   mode: string
   meter?: Meter
-  // Degrees from 1 with an optional chord type, as in the presets: "1 5:7 6 4".
+  // Degrees from 1 with an optional chord type, as in the presets: "1 5:7 6 4". "4:maj" and "2:min" are a major or
+  // minor triad whatever the key has there.
   chords: string
   changes?: string
   rhythm: string
@@ -78,8 +79,10 @@ export interface PartSpec {
 
 function slotsOf(chords: string): Scene['chords']['slots'] {
   return chords.split(' ').map((token) => {
-    const [degree, type = 'triad'] = token.split(':')
-    return { degree: Number(degree) - 1, type: type as ChordType, locked: false }
+    const [degree, kind = 'triad'] = token.split(':')
+    const quality = kind === 'maj' ? 'major' : kind === 'min' ? 'minor' : undefined
+    const type = quality ? 'triad' : (kind as ChordType)
+    return { degree: Number(degree) - 1, type, locked: false, ...(quality ? { quality } : {}) }
   })
 }
 

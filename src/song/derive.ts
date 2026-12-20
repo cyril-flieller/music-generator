@@ -19,7 +19,7 @@ export const sceneScale = (c: Pick<SceneChords, 'key' | 'mode'>): SpelledNote[] 
   scaleNotes(parseNote(c.key), getMode(c.mode))
 
 export const chordsOf = (slots: Slot[], scale: SpelledNote[]): Chord[] =>
-  slots.map((s) => buildChord(scale, s.degree, s.type))
+  slots.map((s) => buildChord(scale, s.degree, s.type, s.quality))
 
 export const sceneChords = (c: SceneChords): Chord[] => chordsOf(c.slots, sceneScale(c))
 

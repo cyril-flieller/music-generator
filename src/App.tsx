@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Container, Stack, Text, Title } from '@mantine/core'
 import { useCallback, useMemo, useState } from 'react'
 import type { Bus } from './audio'
+import { pulseBeats } from './theory/time'
 import { MixerPanel } from './components/mixer/MixerPanel'
 import { AddModule, ModuleSwitcher } from './components/ModuleNav'
 import { ModuleLayoutContext, listModules, trackIdOf, trackKey, type ModuleKey } from './components/moduleLayout'
@@ -78,6 +79,7 @@ export default function App() {
   const playingPart = songOn ? (segment?.partId ?? null) : null
   const { lengths: chordLengths, spans: chordSpans, bar } = derived.timeline
   const { meter } = draft
+  const pulse = pulseBeats(meter)
 
   const now = useMemo(
     () =>
@@ -127,6 +129,7 @@ export default function App() {
       chordSpans,
       meter,
       bar,
+      pulse,
       derived,
       view,
       showTab: showTabs,
@@ -145,6 +148,7 @@ export default function App() {
       chordSpans,
       meter,
       bar,
+      pulse,
       derived,
       view,
       showTabs,

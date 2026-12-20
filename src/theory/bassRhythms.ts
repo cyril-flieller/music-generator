@@ -1,43 +1,44 @@
 import type { BassStyle, Rhythm } from './bassTypes'
 import { ALL_METERS, fitsMeter, type Meter, type MeterTagged } from './time'
 
-const WALTZ_OK: readonly Meter[] = ['4/4', '3/4']
+const SIMPLE_METERS: readonly Meter[] = ['4/4', '3/4']
+const EVERY_METER = ALL_METERS
 
 export interface StyleRhythm extends MeterTagged {
   id: string
   name: string
 }
 
-// The own rhythms of a style. In 3/4 a walk has three quarters, a boogie three quarters or six eighths and a
-// funk line its first three beats.
+// The own rhythms of a style. In a bar of three beats a walk has three quarters, a boogie three quarters or six
+// eighths and a funk line its first three beats. Straight boogie eighths are the six eighths of a 6/8 bar.
 export const STYLE_RHYTHMS: Partial<Record<BassStyle, StyleRhythm[]>> = {
   walking: [
-    { id: 'quarters', name: 'Quarter notes', meters: WALTZ_OK },
-    { id: 'skips', name: 'Triplet skips', meters: WALTZ_OK },
+    { id: 'quarters', name: 'Quarter notes', meters: EVERY_METER },
+    { id: 'skips', name: 'Triplet skips', meters: SIMPLE_METERS },
     { id: 'halfTime', name: 'Half-time walk' },
   ],
   'two-feel': [
-    { id: 'classic', name: 'Classic two-feel', meters: WALTZ_OK },
+    { id: 'classic', name: 'Classic two-feel', meters: EVERY_METER },
     { id: 'dotted', name: 'Dotted push' },
     { id: 'skip', name: 'With triplet skip' },
   ],
   anticipation: [
-    { id: 'push4', name: 'Push on the and of 4', meters: WALTZ_OK },
+    { id: 'push4', name: 'Push on the and of 4', meters: EVERY_METER },
     { id: 'tumbao', name: 'Tumbao' },
     { id: 'double', name: 'Double push' },
   ],
   boogie: [
-    { id: 'straight', name: 'Straight eighths', meters: WALTZ_OK },
-    { id: 'shuffle', name: 'Shuffle eighths', meters: WALTZ_OK },
-    { id: 'quarters', name: 'Quarter-note boogie', meters: WALTZ_OK },
+    { id: 'straight', name: 'Straight eighths', meters: EVERY_METER },
+    { id: 'shuffle', name: 'Shuffle eighths', meters: SIMPLE_METERS },
+    { id: 'quarters', name: 'Quarter-note boogie', meters: SIMPLE_METERS },
   ],
   funk: [
-    { id: 'mixed', name: 'Mixed (varies per bar)', meters: WALTZ_OK },
-    { id: 'classic', name: 'Classic 16ths', meters: WALTZ_OK },
-    { id: 'choppy', name: 'Choppy', meters: WALTZ_OK },
-    { id: 'syncopated', name: 'Syncopated', meters: WALTZ_OK },
-    { id: 'octaves', name: 'Slap octaves', meters: WALTZ_OK },
-    { id: 'sparse', name: 'Sparse', meters: WALTZ_OK },
+    { id: 'mixed', name: 'Mixed (varies per bar)', meters: EVERY_METER },
+    { id: 'classic', name: 'Classic 16ths', meters: EVERY_METER },
+    { id: 'choppy', name: 'Choppy', meters: EVERY_METER },
+    { id: 'syncopated', name: 'Syncopated', meters: EVERY_METER },
+    { id: 'octaves', name: 'Slap octaves', meters: EVERY_METER },
+    { id: 'sparse', name: 'Sparse', meters: EVERY_METER },
   ],
 }
 
@@ -271,6 +272,7 @@ const BAR_RHYTHMS: Record<string, Rhythm> = {
 }
 
 const WALTZ_GENRE = 'Waltz'
+const COMPOUND_GENRE = 'Compound'
 
 const WALTZ_RHYTHMS: Record<string, Rhythm> = {
   waltzBass: rhythm('Waltz root, held', WALTZ_GENRE, [[0, 3]], ['3/4']),
@@ -295,6 +297,29 @@ const WALTZ_RHYTHMS: Record<string, Rhythm> = {
   ),
 }
 
+const COMPOUND_RHYTHMS: Record<string, Rhythm> = {
+  bass68: rhythm(
+    '6/8 dotted quarters',
+    COMPOUND_GENRE,
+    [
+      [0, 1.5],
+      [1.5, 1.5],
+    ],
+    ['6/8'],
+  ),
+  bass68Rock: rhythm(
+    '6/8 rock ballad',
+    COMPOUND_GENRE,
+    [
+      [0, 1],
+      [1, 0.5],
+      [1.5, 1],
+      [2.5, 0.5],
+    ],
+    ['6/8'],
+  ),
+}
+
 const PHRASE_GENRE = 'Phrases'
 
 // A phrase gives each chord of the progression a bar rhythm of its own, in turn: chord i plays step i % length.
@@ -307,6 +332,7 @@ const phrase = (name: string, ids: string[]): Rhythm => {
 export const RHYTHMS: Record<string, Rhythm> = {
   ...BAR_RHYTHMS,
   ...WALTZ_RHYTHMS,
+  ...COMPOUND_RHYTHMS,
   phraseSteadyPush: phrase('Phrase: steady then push', ['quarters', 'rock']),
   phraseCallResponse: phrase('Phrase: call and response', ['pump', 'halves']),
   phraseBuild: phrase('Phrase: 4-bar build', ['whole', 'halves', 'quarters', 'eighths']),

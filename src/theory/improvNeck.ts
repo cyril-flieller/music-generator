@@ -125,7 +125,11 @@ export interface TriadGroup extends TriadChoice {
 export function createImprovModel(settings: ImprovSettings) {
   const { scale, chords, tuning, penta, follow, mode, stringSets } = settings
   const clamp = (i: number) => Math.min(i, chords.length - 1)
-  const rotate = (c: Chord) => [...scale.slice(c.degree), ...scale.slice(0, c.degree)]
+  // The chord's own scale: the key's, with the letters an out-of-key chord alters.
+  const rotate = (c: Chord) => {
+    const own = c.quality ? c.scale : scale
+    return [...own.slice(c.degree), ...own.slice(0, c.degree)]
+  }
   const pentaTones = pentaOf(scale)
   const usePenta = penta && pentaTones !== null
   const shapesOf = (tones: SpelledNote[], pentatonic: boolean) =>
@@ -163,7 +167,7 @@ export function createImprovModel(settings: ImprovSettings) {
   })
 
   const triadOf = memo((i: number): TriadChoice => {
-    const triad = buildChord(scale, chords[i].degree, 'triad')
+    const triad = buildChord(scale, chords[i].degree, 'triad', chords[i].quality)
     const shapes = stringSets
       .flatMap((set) =>
         triadShapes(
@@ -176,7 +180,7 @@ export function createImprovModel(settings: ImprovSettings) {
     return { triad, shapes }
   })
 
-  const colorIndex = chords.map((c) => chords.findIndex((d) => d.degree === c.degree))
+  const colorIndex = chords.map((c) => chords.findIndex((d) => d.degree === c.degree && d.quality === c.quality))
   let groups: TriadGroup[] | null = null
   const triadGroups = () =>
     (groups ??= [...new Set(colorIndex)].map((index) => ({

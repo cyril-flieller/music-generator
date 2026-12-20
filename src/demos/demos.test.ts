@@ -10,6 +10,7 @@ import { DRUM_PATTERNS } from '../theory/drums'
 import { fitsMeter } from '../theory/time'
 import { at, doubleTime, line } from './build'
 import { DEMOS } from './index'
+import { risingSun } from './risingSun'
 
 describe('line', () => {
   it('reads pitches, lengths and rests', () => {
@@ -74,5 +75,13 @@ describe.each(DEMOS)('$name', (demo) => {
     expect(new Set(ids).size).toBe(ids.length)
     expect(song.nextTrackId).toBe(Math.max(...ids) + 1)
     for (const id of ids) expect(song.mix.channels[trackBus(id)]).toBeDefined()
+  })
+})
+
+describe('House of the Rising Sun', () => {
+  it('plays D and E major in A minor', () => {
+    const scene = Object.values(risingSun().scenes)[1]
+    const { chords } = deriveScene(scene)
+    expect(chords.map((c) => c.symbol).slice(0, 8)).toEqual(['Am', 'C', 'D', 'F', 'Am', 'C', 'E', 'E'])
   })
 })

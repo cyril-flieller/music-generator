@@ -1,4 +1,4 @@
-import { CHORD_TYPES, DEGREE_FUNCTION, validTypes, type ChordType } from './chords'
+import { CHORD_TYPES, DEGREE_FUNCTION, validTypes, type ChordType, type Quality } from './chords'
 import type { BassStyle } from './bassTypes'
 import type { SpelledNote } from './notes'
 import { pick, type Rng } from './random'
@@ -217,7 +217,20 @@ export function randomType(scale: SpelledNote[], degree: number, rng: Rng): Chor
 
 export interface Slot extends PresetChord {
   locked: boolean
+  // A triad whose third is not the one of the key. Absent reads as diatonic.
+  quality?: Quality
 }
+
+// What a slot keeps when it is stored: the keyed id and anything else does not belong to the scene.
+export const plainSlot = ({ degree, type, locked, quality }: Slot): Slot => ({
+  degree,
+  type,
+  locked,
+  ...(quality ? { quality } : {}),
+})
+
+// The chord of a slot the user has not chosen: the key decides its quality again.
+export const diatonic = <T extends Slot>({ quality: _quality, ...slot }: T): T => slot as T
 
 export function randomChord(scale: SpelledNote[], rng: Rng, avoid?: number): PresetChord {
   const degree = pick(
@@ -274,6 +287,7 @@ type FeelParts = Pick<Feel, 'bassRhythm' | 'drums' | 'comp'>
 // What a feel plays in a meter its own rhythms are not written for. A meter without an entry keeps what it has.
 const METER_FEELS: Partial<Record<Meter, FeelParts>> = {
   '3/4': { bassRhythm: 'waltzBass', drums: 'waltz', comp: 'waltz34' },
+  '6/8': { bassRhythm: 'bass68', drums: 'sixEight', comp: 'pulse68' },
 }
 
 // The feel with the rhythms that fit the meter: the ones it has when they fit, else those of the meter.

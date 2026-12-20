@@ -63,6 +63,17 @@ describe('the drum grid', () => {
     )
   })
 
+  it('has 2 groups of 6 steps, 3 eighths each, in a 6/8 bar', () => {
+    renderUi(<Section pattern="sixEight" meter="6/8" />)
+    expect(beatGaps()).toBe(1)
+    expect(cells()).toHaveLength(12)
+    expect(grid().style.gridTemplateColumns).toContain('repeat(6,')
+    expect(cells().map((c) => c.classList.contains('odd-beat'))).toEqual([
+      ...Array(6).fill(false),
+      ...Array(6).fill(true),
+    ])
+  })
+
   it('draws a pattern that does not split over the beats as one block', () => {
     renderUi(<Section pattern="rock" meter="3/4" />)
     expect(beatGaps()).toBe(0)

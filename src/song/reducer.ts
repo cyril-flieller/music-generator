@@ -1,6 +1,6 @@
 import { DRUM_PATTERNS, nextHit, patternRows } from '../theory/drums'
 import { defaultStyleRhythm } from '../theory/bassRhythms'
-import { FEELS, feelIn, feelOf, presetByName } from '../theory/presets'
+import { FEELS, diatonic, feelIn, feelOf, plainSlot, presetByName } from '../theory/presets'
 import {
   RANDOM,
   anotherPreset,
@@ -83,7 +83,7 @@ export function initEditor(start: Start = randomStart(), newId: IdFn = uuid): Ed
       mode: start.mode,
       source: progression.source,
       modified: progression.modified,
-      slots: progression.slots.map(({ degree, type, locked }) => ({ degree, type, locked })),
+      slots: progression.slots.map(plainSlot),
       rhythm: feel.comp,
     },
   }
@@ -130,7 +130,7 @@ function setProgression(s: EditorState, p: Progression, patch: Partial<SceneChor
     ...patch,
     source: p.source,
     modified: p.modified,
-    slots: p.slots.map(({ degree, type, locked }) => ({ degree, type, locked })),
+    slots: p.slots.map(plainSlot),
   }))
   return { ...next, slotIds, nextSlotId: s.nextSlotId + Math.max(0, p.slots.length - known) }
 }
@@ -234,7 +234,7 @@ function swap(s: EditorState, from: number, to: number): EditorState {
       c.slots.map((slot, i) => ({ ...slot, id: s.slotIds[i] })),
       from,
       to,
-    ).map(({ degree, type, locked }) => ({ degree, type, locked })),
+    ).map(plainSlot),
     rhythmOverrides: overrides,
   }))
   const slotIds = [...s.slotIds]
@@ -347,9 +347,9 @@ export function reducer(s: EditorState, a: Action): EditorState {
     case 'progression/swap':
       return swap(s, a.from, a.to)
     case 'progression/setType':
-      return editSlot(s, a.index, (slot) => ({ ...slot, type: a.chordType }))
+      return editSlot(s, a.index, (slot) => ({ ...(slot.locked ? slot : diatonic(slot)), type: a.chordType }))
     case 'progression/setDegree':
-      return editSlot(s, a.index, (slot) => ({ ...slot, degree: a.degree }))
+      return editSlot(s, a.index, (slot) => ({ ...(slot.locked ? slot : diatonic(slot)), degree: a.degree }))
 
     case 'chords/sound':
       return mapSection(s, 'chords', (c) => ({ ...c, sound: a.sound }))

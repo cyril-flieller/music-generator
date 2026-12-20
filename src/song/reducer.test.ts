@@ -713,10 +713,10 @@ describe('mix and workspace', () => {
   })
 })
 
-describe('grooves in a 3/4 scene', () => {
-  const inMeter = (s: EditorState, meter: Meter): EditorState => ({
+describe.each(['3/4', '6/8'] as const)('grooves in a %s scene', (meter) => {
+  const inMeter = (s: EditorState, to: Meter): EditorState => ({
     ...s,
-    editor: { ...s.editor, draft: { ...s.editor.draft, meter } },
+    editor: { ...s.editor, draft: { ...s.editor.draft, meter: to } },
   })
   const fits = (s: EditorState, withChords = true) => {
     const { chords, bass, drums, meter } = s.editor.draft
@@ -728,13 +728,13 @@ describe('grooves in a 3/4 scene', () => {
   }
 
   it('carries a fitting groove over from every preset', () => {
-    const s = inMeter(start(), '3/4')
+    const s = inMeter(start(), meter)
     for (const preset of PRESETS)
       fits(reducer(s, { type: 'progression/choose', source: preset.name, seed: 1, groove: true }))
   })
 
   it('carries a fitting groove over from a regenerate and a length change', () => {
-    const s = inMeter(start(), '3/4')
+    const s = inMeter(start(), meter)
     for (let seed = 1; seed <= 30; seed++) {
       fits(reducer(s, { type: 'progression/regenerate', seed, groove: true }))
       fits(reducer(s, { type: 'progression/length', length: 3 + (seed % 5), seed, groove: true }))
@@ -742,7 +742,7 @@ describe('grooves in a 3/4 scene', () => {
   })
 
   it('leaves the rhythms alone without groove', () => {
-    const s = inMeter(start('Jazz ii-V-I'), '3/4')
+    const s = inMeter(start('Jazz ii-V-I'), meter)
     const next = reducer(s, { type: 'progression/choose', source: 'Pop axis', seed: 1, groove: false })
     expect(next.editor.draft.chords.rhythm).toBe(s.editor.draft.chords.rhythm)
     expect(next.editor.draft.drums!.pattern).toBe(s.editor.draft.drums!.pattern)
@@ -750,7 +750,7 @@ describe('grooves in a 3/4 scene', () => {
 
   it('adds modules with rhythms that fit, from a preset or from none', () => {
     for (const source of ['Jazz ii-V-I', 'Pop axis', RANDOM]) {
-      const base = inMeter(chordsOnly(), '3/4')
+      const base = inMeter(chordsOnly(), meter)
       const s = act(
         source === RANDOM ? act(base, { type: 'progression/choose', source: RANDOM, seed: 3, groove: false }) : base,
         { type: 'module/add', module: 'bass' },
@@ -761,15 +761,15 @@ describe('grooves in a 3/4 scene', () => {
   })
 
   it('picks a style rhythm that fits when the style changes', () => {
-    const s = inMeter(start(), '3/4')
+    const s = inMeter(start(), meter)
     for (const style of ['walking', 'two-feel', 'anticipation', 'boogie', 'funk'] as const) {
       const next = reducer(s, { type: 'bass/style', style })
-      expect(styleRhythmsFor(style, '3/4').map((r) => r.id)).toContain(next.editor.draft.bass!.options.styleRhythm)
+      expect(styleRhythmsFor(style, meter).map((r) => r.id)).toContain(next.editor.draft.bass!.options.styleRhythm)
     }
   })
 
   it('toggles a drum step on the grid of the meter', () => {
-    const s = inMeter(act(start(), { type: 'drums/pattern', pattern: 'waltz' }), '3/4')
+    const s = inMeter(act(start(), { type: 'drums/pattern', pattern: meter === '3/4' ? 'waltz' : 'sixEight' }), meter)
     const next = reducer(s, { type: 'drums/toggle', voice: 'closedHat', step: 1 })
     expect(next.editor.draft.drums!.edits!.closedHat).toHaveLength(12)
     expect(next.editor.draft.drums!.edits!.closedHat[0]).toBe('X')

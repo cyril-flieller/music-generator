@@ -167,16 +167,31 @@ describe('bass tab timing', () => {
   })
 })
 
-describe('tab timing in 3/4', () => {
+const TIMED = [
+  {
+    meter: '3/4',
+    chords: ['sustain', 'waltz34', 'arpWaltz', 'waltzPulse'],
+    bass: ['waltzBass', 'waltzBass13', 'waltzQuarters'],
+    changes: ['bar', 'double', 'push'],
+  },
+  {
+    meter: '6/8',
+    chords: ['sustain', 'arp68', 'pulse68', 'strum68'],
+    bass: ['bass68', 'bass68Rock'],
+    changes: ['bar', 'half', 'double', 'push'],
+  },
+] as const
+
+describe.each(TIMED)('tab timing in $meter', (timed) => {
   const shapes = voiceGuitar(chords)
 
-  describe.each(['bar', 'double', 'push'])('with the %s change pattern', (changes) => {
+  describe.each(timed.changes)('with the %s change pattern', (changes) => {
     const { lengths, starts, spans } = chordTimeline(chords.length, CHANGE_PATTERNS[changes], 3)
 
-    it.each(['sustain', 'waltz34', 'arpWaltz', 'waltzPulse'])('shows what the transport plays for %s', (id) => {
+    it.each(timed.chords)('shows what the transport plays for %s', (id) => {
       const comps = chords.map(() => CHORD_RHYTHMS[id])
       const audio = schedule(
-        { meter: '3/4', changes, chordRhythm: id, voicingFor: (i) => ({ midi: shapeMidi(shapes[i]!) }) },
+        { meter: timed.meter, changes, chordRhythm: id, voicingFor: (i) => ({ midi: shapeMidi(shapes[i]!) }) },
         'chord',
       )
       const bars = chordTabBars(chords, shapes, comps, lengths, spans, tones, 3)
@@ -189,13 +204,13 @@ describe('tab timing in 3/4', () => {
       expect(tab).toEqual(audio)
     })
 
-    it.each(['waltzBass', 'waltzBass13', 'waltzQuarters'])('shows what the transport plays for the bass %s', (id) => {
+    it.each(timed.bass)('shows what the transport plays for the bass %s', (id) => {
       const line = bassLine(chords, 'root-fifth', scale, () => seededRng(5), BASS_RHYTHMS[id], {
         jazz: false,
         fill: false,
-        meter: '3/4',
+        meter: timed.meter,
       })
-      const audio = schedule({ meter: '3/4', changes, bass: line, withBass: true }, 'bass')
+      const audio = schedule({ meter: timed.meter, changes, bass: line, withBass: true }, 'bass')
       const tab = shown(
         bassTabBars(line, lengths, spans, [], chords, tones, 3),
         starts,

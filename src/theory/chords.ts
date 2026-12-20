@@ -1,6 +1,10 @@
-import { accidental, mod, noteName, type SpelledNote } from './notes'
+import { accidental, mod, noteName, spell, type SpelledNote } from './notes'
 
 export type HarmonicFunction = 'T' | 'PD' | 'D'
+// A triad built on a scale degree but with the third the other way round: D major in A minor, E major in A minor.
+export type Quality = 'major' | 'minor'
+export const QUALITY_IDS: readonly Quality[] = ['major', 'minor']
+
 export type Role = 'R' | '2' | '3' | '4' | '5' | '6' | '7' | '9'
 
 export const DEGREE_FUNCTION: HarmonicFunction[] = ['T', 'PD', 'T', 'PD', 'D', 'T', 'D']
@@ -58,11 +62,22 @@ export interface Chord {
   symbol: string
   roman: string
   func: HarmonicFunction
+  // Set when the chord takes a quality other than the one of the key.
+  quality?: Quality
+  // The key scale with the letters the chord alters spelled as the chord has them: the notes to play over it.
+  scale: SpelledNote[]
 }
 
-function tryBuild(scale: SpelledNote[], degree: number, type: ChordType): Chord | null {
+// The triad of the degree with the third and the fifth spelled from its root, each on the letter it has in the scale.
+function triadOf(scale: SpelledNote[], degree: number, quality: Quality): SpelledNote[] {
+  const root = scale[degree % 7]
+  const at = (o: number, semitones: number) => spell(scale[(degree + o) % 7].letter, root.pc + semitones)
+  return [root, at(2, quality === 'major' ? 4 : 3), at(4, 7)]
+}
+
+function tryBuild(scale: SpelledNote[], degree: number, type: ChordType, wanted?: Quality): Chord | null {
   const shape = SHAPES[type]
-  const tones = shape.steps.map((o) => scale[(degree + o) % 7])
+  const tones = wanted ? triadOf(scale, degree, wanted) : shape.steps.map((o) => scale[(degree + o) % 7])
   const root = tones[0]
   const intervals = tones.map((t) => mod(t.pc - root.pc, 12))
   const quality = QUALITIES[intervals.slice(1).join(',')]
@@ -79,21 +94,25 @@ function tryBuild(scale: SpelledNote[], degree: number, type: ChordType): Chord 
     symbol: noteName(root) + quality.symbol,
     roman: accidental(offset) + numeral + quality.roman,
     func: DEGREE_FUNCTION[degree],
+    ...(wanted ? { quality: wanted } : {}),
+    scale: scale.map((n, i) => (i === (degree + 2) % 7 ? tones[1] : i === (degree + 4) % 7 ? tones[2] : n)),
   }
 }
 
-export function buildChord(scale: SpelledNote[], degree: number, type: ChordType = 'triad'): Chord {
+// The quality counts for a triad only: any other type is built from the key.
+export function buildChord(scale: SpelledNote[], degree: number, type: ChordType = 'triad', quality?: Quality): Chord {
   let current: ChordType | undefined = type
   while (current) {
-    const chord = tryBuild(scale, degree, current)
+    const chord = tryBuild(scale, degree, current, current === 'triad' && type === 'triad' ? quality : undefined)
     if (chord) return chord
     current = SHAPES[current].fallback
   }
   throw new Error(`No chord on degree ${degree + 1}`)
 }
 
-export const validTypes = (scale: SpelledNote[], degree: number) =>
-  CHORD_TYPES.filter((t) => tryBuild(scale, degree, t) !== null)
+// A chord outside the key is a triad, and nothing else.
+export const validTypes = (scale: SpelledNote[], degree: number, quality?: Quality) =>
+  quality ? ['triad' as const] : CHORD_TYPES.filter((t) => tryBuild(scale, degree, t) !== null)
 
 export const roleOfPc = (chord: Chord, pc: number): Role | undefined => {
   const i = chord.tones.findIndex((t) => t.pc === mod(pc, 12))

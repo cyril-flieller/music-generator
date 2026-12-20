@@ -2,6 +2,7 @@ import { buildChord } from './chords'
 import { parseNote, type SpelledNote } from './notes'
 import {
   FEELS,
+  diatonic,
   feelOf,
   pickerPresets,
   presetByName,
@@ -57,7 +58,9 @@ export function categoryOf(scale: SpelledNote[]): TonicCategory {
 export function applyPreset(preset: Preset, previous: KeyedSlot[]): Progression {
   const target = presetChords(preset)
   const slots = target.map((c, i) => keyed({ ...c, locked: false }, previous, i))
-  const modified = slots.some((s, i) => s.degree !== target[i].degree || s.type !== target[i].type)
+  const modified = slots.some(
+    (s, i) => s.degree !== target[i].degree || s.type !== target[i].type || s.quality !== undefined,
+  )
   return { source: preset.name, modified, slots }
 }
 
@@ -87,8 +90,8 @@ export function anotherPreset(
 
 export function rerolled(slot: KeyedSlot, random: boolean, scale: SpelledNote[], rng: Rng = Math.random): KeyedSlot {
   if (slot.locked) return slot
-  if (random) return { ...slot, ...randomChord(scale, rng, slot.degree) }
-  return { ...slot, degree: rerollDegree(slot.degree, rng) }
+  if (random) return { ...diatonic(slot), ...randomChord(scale, rng, slot.degree) }
+  return { ...diatonic(slot), degree: rerollDegree(slot.degree, rng) }
 }
 
 export const padBars = (bars: BassBar[], length: number): BassBar[] =>

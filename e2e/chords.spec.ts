@@ -30,7 +30,6 @@ test('a demo scene shows Custom and offers to randomize its chords', async ({ pa
   await openSettings(page)
   await page.getByRole('button', { name: 'Load demo' }).click()
   await page.getByRole('menuitem', { name: 'La jument de Michao' }).click()
-  await page.getByRole('button', { name: 'Replace song' }).click()
   await page
     .getByRole('list', { name: /^Parts, / })
     .getByRole('listitem')

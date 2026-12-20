@@ -233,10 +233,30 @@ test('play and stop with the drone open', async ({ page, isMobile }) => {
   await expect(page.getByRole('status').filter({ hasText: /^Playing / })).toHaveText(/^Playing \S+/)
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
   await show(page, isMobile, 'Notes')
-  await expect(page.locator('.drone-now')).toHaveCount(1)
+  // The tints under the playing chord take the full fill of their tone, the others keep the soft one. One read, so a
+  // chord change between two reads cannot split the picture.
+  const lit = page.locator('.drone-tint[data-active]')
+  await expect(lit.first()).toBeVisible()
+  const seen = await page.evaluate(() => {
+    const chip = document.querySelector('.drone-lane-chord.active')!.getBoundingClientRect()
+    const mid = chip.x + chip.width / 2
+    const tints = [...document.querySelectorAll<HTMLElement>('.drone-tint:not([data-tone="out"])')]
+    return tints.map((t) => {
+      const r = t.getBoundingClientRect()
+      return {
+        active: t.hasAttribute('data-active'),
+        under: r.left < mid && mid < r.right,
+        bg: getComputedStyle(t).backgroundColor,
+      }
+    })
+  })
+  for (const t of seen) expect(t.active).toBe(t.under)
+  const rest = seen.find((t) => !t.active)
+  const on = seen.find((t) => t.active)
+  if (rest && on) expect(on.bg).not.toBe(rest.bg)
   await page.getByRole('button', { name: 'Stop' }).click()
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
-  await expect(page.locator('.drone-now')).toHaveCount(0)
+  await expect(page.locator('.drone-tint[data-active]')).toHaveCount(0)
 })
 
 const picture = (page: Page) => page.locator('.drone-pad-canvas').evaluate((c) => (c as HTMLCanvasElement).toDataURL())

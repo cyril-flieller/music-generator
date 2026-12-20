@@ -278,17 +278,31 @@
   min-width: 0;
   padding: 0 8px;
   overflow: hidden;
-  background: var(--tone-fill);
-  color: var(--tone-on);
+  background: var(--tone-surface);
+  color: var(--text-strong);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
-/* A note out of the scale has no fill: its edge and ink carry it. */
+/* Like a chord chip: the soft tint at rest, the full fill of its tone while its chord plays. */
+.drone-tint[data-active] {
+  background: var(--tone-fill);
+  color: var(--tone-on);
+  font-weight: 800;
+}
+
+/* A note out of the scale has no fill: its edge and ink carry it, the edge heavier while it plays. */
 .drone-tint[data-tone='out'] {
   box-shadow: inset 0 0 0 1.5px var(--tone-edge);
   color: var(--tone-ink);
+}
+
+.drone-tint[data-tone='out'][data-active] {
+  box-shadow: inset 0 0 0 2.5px var(--tone-edge);
 }
 
 .drone-hold-length {
@@ -299,20 +313,6 @@
 .drone-lane[data-off],
 .drone-voice[data-off] .mantine-Switch-label {
   opacity: 0.4;
-}
-
-/* The chord that plays: a violet frame over its column, the chip above it wears the app's playing wash. */
-.drone-now-wrap {
-  grid-column: 2;
-  grid-row: 1 / span var(--rows);
-  display: grid;
-  grid-template-columns: var(--cols);
-  pointer-events: none;
-}
-
-.drone-now {
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 2px var(--state-playing);
 }
 
 .drone-notes-line {

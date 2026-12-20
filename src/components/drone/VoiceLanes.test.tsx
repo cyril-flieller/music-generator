@@ -101,10 +101,13 @@ describe('VoiceLanes', () => {
     )
     const chips = [...container.querySelectorAll('.drone-lane-chord')]
     expect(chips.map((c) => c.classList.contains('active'))).toEqual([false, false, true, false])
-    expect((container.querySelector('.drone-now') as HTMLElement).style.gridColumn).toBe('3')
+    // Every voice lights the tint under the playing chord, and only that one.
+    const lit = [...container.querySelectorAll('.drone-tint[data-active]')]
+    expect(lit).toHaveLength(4)
+    for (const tint of lit) expect(tint.closest('.drone-hold')).not.toBeNull()
   })
 
-  it('draws no frame while nothing plays', () => {
+  it('lights nothing while nothing plays', () => {
     const { container } = renderUi(
       <VoiceLanes
         voicings={droneVoicing('key', scale, chords)}
@@ -117,6 +120,6 @@ describe('VoiceLanes', () => {
         onToggle={() => {}}
       />,
     )
-    expect(container.querySelector('.drone-now')).toBeNull()
+    expect(container.querySelector('.drone-tint[data-active]')).toBeNull()
   })
 })

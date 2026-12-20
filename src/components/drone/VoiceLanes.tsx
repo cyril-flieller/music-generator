@@ -91,6 +91,7 @@ export function VoiceLanes({ voicings, chords, scale, lengths, noteColors, voice
                       key={span.from}
                       className="drone-tint"
                       data-tone={span.tone}
+                      data-active={(playing !== null && span.from <= playing && playing <= span.to) || undefined}
                       style={{ gridColumn: `${span.from - hold.from + 1} / ${span.to - hold.from + 2}` }}
                       aria-hidden
                     >
@@ -108,11 +109,6 @@ export function VoiceLanes({ voicings, chords, scale, lengths, noteColors, voice
           </ol>
         </Fragment>
       ))}
-      {playing !== null && (
-        <div className="drone-now-wrap" aria-hidden>
-          <span className="drone-now" style={{ gridColumn: playing + 1 }} />
-        </div>
-      )}
     </div>
   )
 }

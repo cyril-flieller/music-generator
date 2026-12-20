@@ -7,7 +7,7 @@ import { demoSong, line, type SceneSpec } from './build'
 // The edition marks no dynamic. Its slurs and tenuto dashes on the top voice are kept as legato, a note held to its full
 // length, and the notes without either are left as they are.
 // The arrangement is not in the score: it builds, one layer at a time, from the organ alone to the full band, each part
-// 2 to 3 dB louder than the one before (e2e/demo-levels.spec.ts measures it).
+// 1 to 3 dB louder than the one before (e2e/demo-levels.spec.ts measures it).
 const THEME = line(`
   G4:4~ F4:4~ Bb4:4~ C5:2~ F5:2~
   D5:4~ C5:2~ F5:2~ D5:4~ Bb4:4
@@ -94,7 +94,7 @@ const band = (n: number): SceneSpec => {
         name: 'Moog',
         sound: 'sawLead',
         notes: theme,
-        channel: { volume: 0.75, fx: [{ type: 'reverb', space: 'room', level: 0.12 }] },
+        channel: { volume: 0.8, fx: [{ type: 'reverb', space: 'room', level: 0.12 }] },
       },
     ],
   }

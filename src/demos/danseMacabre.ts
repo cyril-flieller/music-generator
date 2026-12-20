@@ -278,12 +278,12 @@ const bones: SceneSpec = {
   chords: 'pp 1 5 5 5 5 5 5 5',
   rhythm: 'waltz34',
   tracks: [
-    track('Xylophone', 'marimba', BONES.xylophone, 0.8, 0.3, [
+    track('Xylophone', 'marimba', BONES.xylophone, 1.1, 0.3, [
       { type: 'pingpong', division: '1/8', feedback: 0.3, mix: 0.2 },
       { type: 'reverb', space: 'hall', level: 0.3 },
     ]),
-    track('Cellos and basses', 'guitar', BONES.basses, 0.8, 0.35),
-    track('Solo violin', 'violin', BONES.fiddle, 0.8, -0.1),
+    track('Cellos and basses', 'guitar', BONES.basses, 1.2, 0.35),
+    track('Solo violin', 'violin', BONES.fiddle, 0.5, -0.1),
   ],
 }
 
@@ -293,8 +293,8 @@ const dawn: SceneSpec = {
   chords: 'pp 1 1 1 1 1 5 5 1',
   rhythm: 'sustain',
   tracks: [
-    track('Solo violin', 'violin', DAWN.fiddle, 0.8, -0.1),
-    track('Cellos and basses', 'guitar', DAWN.basses, 0.8, 0.35),
+    track('Solo violin', 'violin', DAWN.fiddle, 0.95, -0.1),
+    track('Cellos and basses', 'guitar', DAWN.basses, 0.7, 0.35),
   ],
 }
 

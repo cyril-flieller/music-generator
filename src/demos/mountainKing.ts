@@ -38,7 +38,7 @@ const stir: SceneSpec = {
   ...harmony,
   rhythm: 'quarters',
   sound: 'pluck',
-  bass: { style: 'pedal', rhythm: 'eighths', sound: 'upright' },
+  bass: { style: 'pedal', rhythm: 'quarters', sound: 'upright' },
   drums: { pattern: 'tom', kit: 'acoustic' },
   tracks: [
     {
@@ -103,9 +103,10 @@ const end: SceneSpec = {
   key: 'B',
   mode: 'harmonic-0',
   chords: '1',
-  rhythm: 'singleHit',
+  rhythm: 'sustain',
   sound: 'brass',
   bass: { style: 'pedal', rhythm: 'whole', sound: 'picked' },
+  drums: { pattern: 'metal', kit: 'rock' },
   tracks: [
     {
       name: 'Lead',

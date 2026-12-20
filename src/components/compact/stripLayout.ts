@@ -1,5 +1,5 @@
 import type { HeardNote } from '../../hooks/usePlayback'
-import { EPS } from '../../theory/time'
+import { EPS, barBeats } from '../../theory/time'
 import { boxesOf, type Box } from './columns'
 import { SEAM, emptyLanes, stepper, type LaneNote, type LaneState, type Measure, type Placed } from './noteLanes'
 
@@ -16,10 +16,10 @@ export interface Span {
   bars: Box[]
 }
 
-export const spansOf = (lengths: number[]): Span[] => {
+export const spansOf = (lengths: number[], bar = barBeats()): Span[] => {
   let start = 0
   return lengths.map((length) => {
-    const span = { start, length, bars: boxesOf(start, start + length) }
+    const span = { start, length, bars: boxesOf(start, start + length, bar) }
     start += length
     return span
   })

@@ -4,7 +4,7 @@ import { toneOfNote, type NoteColors } from '../../display/tones'
 import type { Chord } from '../../theory/chords'
 import { nameOfNote } from '../../theory/noteNames'
 import type { SpelledNote } from '../../theory/notes'
-import { BEATS_PER_BAR } from '../../theory/time'
+import { barBeats } from '../../theory/time'
 import { ChordChip } from '../ChordChip'
 import { chordColumns } from '../compact/columns'
 import { buildLanes, type LaneHold } from './lanes'
@@ -16,6 +16,8 @@ interface Props {
   scale: SpelledNote[]
   // Chord lengths in beats.
   lengths: number[]
+  // The length of a bar in beats.
+  bar?: number
   noteColors: NoteColors
   voices: boolean[]
   // The chord under the playhead.
@@ -25,20 +27,31 @@ interface Props {
 
 const octaveOf = (midi: number) => Math.floor(midi / 12) - 1
 
-function lengthText(hold: LaneHold, count: number) {
+function lengthText(hold: LaneHold, count: number, bar: number) {
   if (count > 1 && hold.from === 0 && hold.to === count - 1) return 'held'
-  const bars = hold.beats / BEATS_PER_BAR
+  const bars = hold.beats / bar
   return bars >= 2 ? formatBars(bars) : ''
 }
 
 // One row per voice, voice 1 (the highest) on top, on the columns of the chords. A note held through several chords is one
 // block. Its color is the role of the note over the chord under it, so it can change at a chord boundary.
-export function VoiceLanes({ voicings, chords, scale, lengths, noteColors, voices, playing, onToggle }: Props) {
+export function VoiceLanes({
+  voicings,
+  chords,
+  scale,
+  lengths,
+  bar = barBeats(),
+  noteColors,
+  voices,
+  playing,
+  onToggle,
+}: Props) {
   const lanes = useMemo(
-    () => buildLanes(voicings, lengths, (midi, i) => toneOfNote({ midi, chord: chords[i], scale, noteColors }).tone),
-    [voicings, lengths, chords, scale, noteColors],
+    () =>
+      buildLanes(voicings, lengths, (midi, i) => toneOfNote({ midi, chord: chords[i], scale, noteColors }).tone, bar),
+    [voicings, lengths, chords, scale, noteColors, bar],
   )
-  const columns = chordColumns(lengths, chords.length)
+  const columns = chordColumns(lengths, chords.length, bar)
   const rows = lanes.length + 1
   return (
     <div
@@ -78,7 +91,7 @@ export function VoiceLanes({ voicings, chords, scale, lengths, noteColors, voice
           >
             {holds.map((hold) => {
               const name = `${nameOfNote(hold.midi, chords[hold.from], scale)}${octaveOf(hold.midi)}`
-              const length = lengthText(hold, chords.length)
+              const length = lengthText(hold, chords.length, bar)
               return (
                 <li
                   key={hold.from}

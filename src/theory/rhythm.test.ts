@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { beamGroups, notate } from './rhythm'
 
 const T = 1 / 3
-const write = (events: [number, number][], length = 4, offset = 0) =>
+const write = (events: [number, number][], length = 4, offset = 0, bar?: number) =>
   notate(
     events.map(([beat, beats]) => ({ beat, beats })),
     length,
     offset,
+    bar,
   ).map((s) => `${s.rest ? 'r' : ''}${+s.value.beats.toFixed(3)}${s.tie ? '~' : ''}`)
 
 describe('rhythm notation', () => {
@@ -90,5 +91,62 @@ describe('rhythm notation', () => {
     expect(s).toHaveLength(12)
     expect(s.every((x) => x.value.triplet && !x.rest)).toBe(true)
     expect(beamGroups(s).map((g) => g.length)).toEqual([3, 3, 3, 3])
+  })
+})
+
+describe('rhythm notation in 3/4', () => {
+  it('writes a held bar as a dotted half note and three quarters as quarters', () => {
+    expect(write([[0, 3]], 3, 0, 3)).toEqual(['3'])
+    expect(
+      write(
+        [
+          [0, 1],
+          [1, 1],
+          [2, 1],
+        ],
+        3,
+        0,
+        3,
+      ),
+    ).toEqual(['1', '1', '1'])
+  })
+
+  it('splits a note held over a bar line of 3 beats', () => {
+    expect(write([[0, 6]], 6, 0, 3)).toEqual(['3~', '3'])
+    expect(
+      write(
+        [
+          [0, 2],
+          [2, 1],
+        ],
+        3,
+        0,
+        3,
+      ),
+    ).toEqual(['2', '1'])
+  })
+
+  it('starts a half note on the first beat only', () => {
+    expect(
+      write(
+        [
+          [0, 1],
+          [1, 2],
+        ],
+        3,
+        0,
+        3,
+      ),
+    ).toEqual(['1', '1~', '1'])
+  })
+
+  it('counts the bar lines from the start of the progression', () => {
+    expect(write([[0, 3]], 3, 3, 3)).toEqual(['3'])
+    expect(write([[0, 2]], 2, 2, 3)).toEqual(['1~', '1'])
+  })
+
+  it('writes 4/4 the way it did', () => {
+    expect(write([[0, 4]], 4, 0, 4)).toEqual(write([[0, 4]]))
+    expect(write([[1, 2]], 4, 0, 4)).toEqual(write([[1, 2]]))
   })
 })

@@ -167,6 +167,46 @@ describe('bass tab timing', () => {
   })
 })
 
+describe('tab timing in 3/4', () => {
+  const shapes = voiceGuitar(chords)
+
+  describe.each(['bar', 'double', 'push'])('with the %s change pattern', (changes) => {
+    const { lengths, starts, spans } = chordTimeline(chords.length, CHANGE_PATTERNS[changes], 3)
+
+    it.each(['sustain', 'waltz34', 'arpWaltz', 'waltzPulse'])('shows what the transport plays for %s', (id) => {
+      const comps = chords.map(() => CHORD_RHYTHMS[id])
+      const audio = schedule(
+        { meter: '3/4', changes, chordRhythm: id, voicingFor: (i) => ({ midi: shapeMidi(shapes[i]!) }) },
+        'chord',
+      )
+      const bars = chordTabBars(chords, shapes, comps, lengths, spans, tones, 3)
+      const tab = shown(
+        bars,
+        starts,
+        (n) => shapes[bars.findIndex((b) => b.notes.includes(n))]!.tuning[n.string] + Number(n.text),
+      )
+      expect(tab.length).toBeGreaterThan(0)
+      expect(tab).toEqual(audio)
+    })
+
+    it.each(['waltzBass', 'waltzBass13', 'waltzQuarters'])('shows what the transport plays for the bass %s', (id) => {
+      const line = bassLine(chords, 'root-fifth', scale, () => seededRng(5), BASS_RHYTHMS[id], {
+        jazz: false,
+        fill: false,
+        meter: '3/4',
+      })
+      const audio = schedule({ meter: '3/4', changes, bass: line, withBass: true }, 'bass')
+      const tab = shown(
+        bassTabBars(line, lengths, spans, [], chords, tones, 3),
+        starts,
+        (n) => BASS_TUNING[n.string] + Number(n.text),
+      )
+      expect(tab.length).toBeGreaterThan(0)
+      expect(tab).toEqual(audio)
+    })
+  })
+})
+
 describe('bass tab phrase rhythm', () => {
   it('shows the rhythm of the phrase step of each chord', () => {
     const phrase = BASS_RHYTHMS.phraseCallResponse

@@ -1,6 +1,6 @@
 import { DRUM_PATTERNS, nextHit, patternRows } from '../theory/drums'
 import { defaultStyleRhythm } from '../theory/bassRhythms'
-import { FEELS, feelOf, presetByName } from '../theory/presets'
+import { FEELS, feelIn, feelOf, presetByName } from '../theory/presets'
 import {
   RANDOM,
   anotherPreset,
@@ -44,6 +44,7 @@ import { cyclePianoChoices, cycleShapeChoices } from './voicing'
 import type { Editor, IdFn, ModuleId, PartId, Scene, SceneBass, SceneChords, Song } from './types'
 import { parseNote } from '../theory/notes'
 import { getMode, scaleNotes } from '../theory/scales'
+import type { Meter } from '../theory/time'
 
 // The draft is a Scene, which stores its slots without ids. slotIds runs parallel to draft.chords.slots
 // and gives each chord a stable React key through reorders. length is the length the generator aims
@@ -136,13 +137,15 @@ function setProgression(s: EditorState, p: Progression, patch: Partial<SceneChor
 
 function applyGroove(s: EditorState, source: string, groove: boolean): EditorState {
   if (!groove || source === RANDOM) return s
-  const feel = FEELS[feelOf(presetByName(source))]
-  return mapDraft(s, (d) => ({
-    ...d,
-    chords: { ...d.chords, rhythm: feel.comp },
-    bass: d.bass && styled(d.bass, feel.bassStyle, feel.bassRhythm),
-    drums: d.drums && { ...d.drums, pattern: feel.drums, edits: null },
-  }))
+  return mapDraft(s, (d) => {
+    const feel = feelIn(FEELS[feelOf(presetByName(source))], d.meter)
+    return {
+      ...d,
+      chords: { ...d.chords, rhythm: feel.comp },
+      bass: d.bass && styled(d.bass, feel.bassStyle, d.meter, feel.bassRhythm),
+      drums: d.drums && { ...d.drums, pattern: feel.drums, edits: null },
+    }
+  })
 }
 
 // A module added next to a preset starts with the feel of that preset, a random progression has none.
@@ -153,9 +156,9 @@ function addModule(s: EditorState, module: ModuleId): EditorState {
     if (d[module]) return d
     switch (module) {
       case 'bass':
-        return { ...d, bass: defaultBass(feel) }
+        return { ...d, bass: defaultBass(feel, d.meter) }
       case 'drums':
-        return { ...d, drums: defaultDrums(feel) }
+        return { ...d, drums: defaultDrums(feel, d.meter) }
       case 'melody':
         return { ...d, melody: defaultMelody() }
       case 'drone':
@@ -167,11 +170,11 @@ function addModule(s: EditorState, module: ModuleId): EditorState {
 const removeModule = (s: EditorState, module: ModuleId): EditorState =>
   mapDraft(s, (d) => (d[module] ? { ...d, [module]: null } : d))
 
-const styled = (bass: SceneBass, style: SceneBass['style'], rhythm: string = bass.rhythm): SceneBass => ({
+const styled = (bass: SceneBass, style: SceneBass['style'], meter: Meter, rhythm: string = bass.rhythm): SceneBass => ({
   ...bass,
   style,
   rhythm,
-  options: { ...bass.options, styleRhythm: defaultStyleRhythm(style) },
+  options: { ...bass.options, styleRhythm: defaultStyleRhythm(style, meter) },
 })
 
 // The dice rerolls everything: key, mode, chords and the chord sound. A length change only redraws the chords.
@@ -245,7 +248,7 @@ function reseedBars(s: EditorState, seed: number, which: (i: number) => boolean)
   const chords = chordsOf(c.slots, scale)
   if (!bass) return s
   const barOf = (seeds: number[], bar: number) =>
-    JSON.stringify(sceneBassLine(chords, scale, bass, (i) => seeds[i] ?? i + 1)[bar])
+    JSON.stringify(sceneBassLine(chords, scale, bass, (i) => seeds[i] ?? i + 1, s.editor.draft.meter)[bar])
   return mapSection(s, 'bass', (b) => ({
     ...b,
     bars: reseed(b.bars, chords.length, (i) => which(i), barOf, seededRng(seed)),
@@ -376,7 +379,7 @@ export function reducer(s: EditorState, a: Action): EditorState {
     }
 
     case 'bass/style':
-      return mapSection(s, 'bass', (b) => styled(b, a.style))
+      return mapSection(s, 'bass', (b) => styled(b, a.style, s.editor.draft.meter))
     case 'bass/rhythm':
       return mapSection(s, 'bass', (b) => ({ ...b, rhythm: a.rhythm }))
     case 'bass/options': {
@@ -405,7 +408,7 @@ export function reducer(s: EditorState, a: Action): EditorState {
       return mapSection(s, 'drums', (d) => ({ ...d, kit: a.kit }))
     case 'drums/toggle':
       return mapSection(s, 'drums', (d) => {
-        const rows = d.edits ?? patternRows(DRUM_PATTERNS[d.pattern])
+        const rows = d.edits ?? patternRows(DRUM_PATTERNS[d.pattern], s.editor.draft.meter)
         return {
           ...d,
           edits: { ...rows, [a.voice]: rows[a.voice].map((h, k) => (k === a.step ? nextHit(h) : h)) },

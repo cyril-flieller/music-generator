@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { BassNote } from '../theory/bass'
+import { RHYTHMS, bassLine, type BassNote } from '../theory/bass'
 import { CHORD_RHYTHMS } from '../theory/comping'
 import { DRUM_PATTERNS, DRUM_VOICES, patternRows, type DrumVoice, type Hit } from '../theory/drums'
 import {
@@ -12,6 +12,7 @@ import {
   played,
   resetPlayback,
   round,
+  scale,
   sink,
   timers,
 } from '../test/playback'
@@ -232,12 +233,75 @@ describe('transport', () => {
       expect(kicks()).toEqual([0.08, 1.58, 3.08, 4.58])
     })
 
+    it('schedules drums, bass, chords and a melody track inside their bars', () => {
+      const bar = 1.5
+      const track: MelodyTrack = {
+        kind: 'pianoRoll',
+        id: 3,
+        name: 'Roll',
+        notes: [
+          { midi: 72, step: 0, length: 4 },
+          { midi: 74, step: 8, length: 4 },
+          { midi: 76, step: 12, length: 12 },
+        ],
+        sound: 'lead',
+        on: true,
+        transpose: 0,
+      }
+      const drumRows = patternRows(DRUM_PATTERNS.waltz, '3/4')
+      const { transport } = start({
+        meter: '3/4',
+        chordRhythm: 'waltz34',
+        withBass: true,
+        bass: bassLine(chords, 'root-fifth', scale, undefined, RHYTHMS.waltzQuarters, {
+          jazz: false,
+          fill: false,
+          meter: '3/4',
+        }),
+        withDrums: true,
+        drumRows,
+        melodies: [track],
+      })
+      transport.play()
+      advance(4)
+      const rel = (e: { at: number }) => round(e.at - 0.08)
+      const inBar = (e: { at: number }) => round(rel(e) % bar)
+      const beats = (name: string) => only(name).map((e) => inBar(e) / 0.5)
+
+      expect(beats('chord')).toEqual([0, 1, 2, 0, 1, 2])
+      expect(beats('bass')).toEqual([0, 1, 2, 0, 1, 2])
+      expect(only('chord').map(rel)).toEqual([0, 0.5, 1, 1.5, 2, 2.5])
+      expect(only('melody').map(rel)).toEqual([0, 1, 1.5])
+      const hits = DRUM_VOICES.reduce((n, v) => n + drumRows[v].filter((h) => h !== '.').length, 0)
+      expect(only('drum')).toHaveLength(hits * 2)
+      for (const e of only('drum')) {
+        expect(rel(e)).toBeGreaterThanOrEqual(0)
+        expect(rel(e)).toBeLessThan(2 * bar)
+        expect(round(inBar(e) / (bar / 12))).toBe(Math.round(inBar(e) / (bar / 12)))
+      }
+    })
+
+    it('skips the improv onsets that fall past a 3 beat bar', () => {
+      const onImprovNote = vi.fn()
+      const layer = {
+        sound: 'lead',
+        rhythm: IMPROV_RHYTHMS.quarters,
+        next: vi.fn<NextNote>((_chord, step) => ({ note: { midi: 60 + step }, dir: 1 })),
+      }
+      const { transport } = start({ meter: '3/4', improvOn: true, improvLayer: { current: layer }, onImprovNote })
+      transport.play()
+      advance(3.4)
+      const beats = onImprovNote.mock.calls.flatMap(([n]) => (n ? [n.beat] : []))
+      beats.slice(0, 6).forEach((beat, k) => expect(beat).toBeCloseTo(k, 6))
+      expect(onImprovNote.mock.calls.flatMap(([n]) => (n ? [n.beats] : [])).slice(0, 6)).toEqual([1, 1, 1, 1, 1, 1])
+    })
+
     it('keeps the bars of the drums in place when the run starts part of the way through a bar', () => {
-      const { transport } = start({ loop: true, withDrums: true, meter: '3/4', changes: 'half', drumRows: kickOnly() })
-      transport.play({ startAt: 2 })
+      const { transport } = start({ loop: true, withDrums: true, meter: '6/8', changes: 'half', drumRows: kickOnly() })
+      transport.play({ startAt: 1.5 })
       advance(1)
-      // The second chord starts 2 beats into its bar, so the next bar line is 1 beat in.
-      expect(kicks()).toEqual([0.58])
+      // The second chord starts 1.5 beats into its bar, so the next bar line is 1.5 beats in.
+      expect(kicks()).toEqual([0.83])
     })
   })
 

@@ -49,7 +49,7 @@ export interface SceneChords {
 export interface SceneBass {
   style: BassStyle
   rhythm: string
-  options: Omit<BassOptions, 'tuning'>
+  options: Omit<BassOptions, 'tuning' | 'meter'>
   tuningId: string
   sound: string
   bars: BassBar[]

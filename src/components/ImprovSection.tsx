@@ -44,7 +44,7 @@ export function ImprovSection({
   layerRef,
   onToggle,
 }: Props) {
-  const { chords, scale, chordLengths: lengths, view, playing, selected, onSelect } = useScene()
+  const { chords, scale, chordLengths: lengths, bar, view, playing, selected, onSelect } = useScene()
   const randomPick = useRef<string | null>(null)
   const [randomName, setRandomName] = useState<string | null>(null)
 
@@ -120,6 +120,7 @@ export function ImprovSection({
           sounding={sounding}
           chords={chords}
           lengths={lengths}
+          bar={bar}
           scaleNotes={scale}
         />
       }
@@ -133,7 +134,7 @@ export function ImprovSection({
           positionIndex={model.positionIndex}
           followHint={hint}
           onChange={onOptions}
-          onGenerate={() => onMelody(generateMelody(lengths, rhythm, next), sound)}
+          onGenerate={() => onMelody(generateMelody(lengths, rhythm, next, bar), sound)}
         />
       }
     >

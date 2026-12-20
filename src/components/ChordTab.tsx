@@ -17,6 +17,7 @@ interface Props {
   active: number | null
   lengths: number[]
   spans?: ChordSpan[]
+  bar?: number
   rhythm?: boolean
   position?: Position
   onSelect: (bar: number) => void
@@ -32,17 +33,19 @@ export function ChordTab({
   active,
   lengths,
   spans,
+  bar,
   rhythm,
   position,
   onSelect,
   selected,
 }: Props) {
   const tones = useToneContext(scale)
-  const guitarBars = chordTabBars(chords, shapes, comps, lengths, spans ?? nominalSpans(lengths), tones)
+  const guitarBars = chordTabBars(chords, shapes, comps, lengths, spans ?? nominalSpans(lengths), tones, bar)
 
   return (
     <Tab
       rhythm={rhythm}
+      bar={bar}
       position={position}
       strings={stringNames(tuning)}
       bars={guitarBars}

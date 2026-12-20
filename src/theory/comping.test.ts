@@ -9,6 +9,7 @@ import {
   compNotes,
   fitToLength,
 } from './comping'
+import { forMeter } from './time'
 
 describe('rhythms', () => {
   it('keeps every chord rhythm inside the bar', () => {
@@ -78,12 +79,13 @@ describe('chords in the bar', () => {
   })
 
   it('stretches the last chord to a bar of another length', () => {
-    expect(chordLengths(2, CHANGE_PATTERNS.half, 3)).toEqual([2, 4])
-    expect(chordLengths(4, CHANGE_PATTERNS.half, 3)).toEqual([2, 2, 2, 3])
+    expect(chordLengths(3, CHANGE_PATTERNS.half, 3)).toEqual([1.5, 1.5, 3])
+    expect(chordLengths(4, CHANGE_PATTERNS.half, 3)).toEqual([1.5, 1.5, 1.5, 1.5])
     expect(chordLengths(2, CHANGE_PATTERNS.half, 4)).toEqual(chordLengths(2, CHANGE_PATTERNS.half))
-    expect(chordSpans(2, CHANGE_PATTERNS.half, 3)).toEqual([
-      { start: 0, length: 2 },
-      { start: 2, length: 4 },
+    expect(chordSpans(3, CHANGE_PATTERNS.half, 3)).toEqual([
+      { start: 0, length: 1.5 },
+      { start: 1.5, length: 1.5 },
+      { start: 3, length: 3 },
     ])
   })
 
@@ -96,6 +98,92 @@ describe('chords in the bar', () => {
 
   it('plays the second bar of two-bar rhythms on the second chord', () => {
     expect(compHits(CHORD_RHYTHMS.clave32, 4, 4).map((h) => h.beat)).toEqual([1, 2])
+  })
+})
+
+describe('chord changes in other meters', () => {
+  it('measures the lengths in bars', () => {
+    expect(chordLengths(3, CHANGE_PATTERNS.bar, 3)).toEqual([3, 3, 3])
+    expect(chordLengths(3, CHANGE_PATTERNS.double, 3)).toEqual([6, 6, 6])
+    expect(chordLengths(2, CHANGE_PATTERNS.double, 4)).toEqual([8, 8])
+    expect(chordLengths(4, CHANGE_PATTERNS.half, 4)).toEqual([2, 2, 2, 2])
+    expect(chordLengths(4, CHANGE_PATTERNS.half, 3)).toEqual([1.5, 1.5, 1.5, 1.5])
+    expect(chordLengths(3, CHANGE_PATTERNS.longShort)).toEqual([6, 2, 8])
+    expect(chordLengths(3, CHANGE_PATTERNS.tresillo)).toEqual([3, 3, 2])
+  })
+
+  it('pushes a change by half a beat in any bar', () => {
+    expect(chordSpans(3, CHANGE_PATTERNS.push, 3)).toEqual([
+      { start: 0, length: 3 },
+      { start: 2.5, length: 3.5 },
+      { start: 5.5, length: 3.5 },
+    ])
+  })
+
+  it('offers the patterns that fit the meter', () => {
+    const offered = (meter: '4/4' | '3/4' | '6/8') => Object.keys(forMeter(CHANGE_PATTERNS, meter))
+    expect(offered('4/4')).toEqual(['bar', 'half', 'double', 'push', 'longShort', 'tresillo'])
+    expect(offered('3/4')).toEqual(['bar', 'double', 'push'])
+    expect(offered('6/8')).toEqual(['bar', 'half', 'double', 'push'])
+  })
+})
+
+describe('chord rhythms in other meters', () => {
+  const offered = (meter: '4/4' | '3/4' | '6/8') => Object.keys(forMeter(CHORD_RHYTHMS, meter))
+
+  it('offers no 4/4 rhythm in 3/4', () => {
+    expect(offered('3/4')).toEqual(['sustain', 'singleHit', 'waltz34', 'arpWaltz', 'waltzPulse'])
+  })
+
+  it('keeps the 3/4 rhythms out of 4/4', () => {
+    expect(offered('4/4')).not.toContain('waltz34')
+    expect(offered('4/4')).toContain('sustain')
+    expect(offered('4/4')).toContain('boomChick')
+    expect(offered('6/8')).toEqual(['sustain', 'singleHit'])
+  })
+
+  it('writes the waltz rhythms over 3 beats', () => {
+    for (const id of ['waltz34', 'arpWaltz', 'waltzPulse']) expect(CHORD_RHYTHMS[id].cycle).toBe(3)
+    const waltz = CHORD_RHYTHMS.waltz34.hits
+    expect(waltz.map((h) => [h.beat, h.kind])).toEqual([
+      [0, 'low'],
+      [1, 'down'],
+      [2, 'down'],
+    ])
+    const arp = CHORD_RHYTHMS.arpWaltz
+    expect(arp.hits.map((h) => h.beat)).toEqual([0, 0.5, 1, 1.5, 2, 2.5])
+    expect(arp.hits.every((h) => h.kind === 'arp')).toBe(true)
+    expect(arp.arpeggio).toBe('upDown')
+    const pulse = CHORD_RHYTHMS.waltzPulse.hits
+    expect(pulse.map((h) => h.beat)).toEqual([0, 1, 2])
+    expect(pulse[0].velocity).toBeGreaterThan(pulse[1].velocity)
+  })
+
+  it('plays the low root on the first beat of every bar of a waltz', () => {
+    const hits = compHits(CHORD_RHYTHMS.waltz34, 3, 6, 3)
+    expect(hits.map((h) => [h.beat, h.kind])).toEqual([
+      [0, 'low'],
+      [1, 'down'],
+      [2, 'down'],
+      [3, 'low'],
+      [4, 'down'],
+      [5, 'down'],
+    ])
+    expect(compNotes(hits.slice(0, 2), [67, 60, 64])).toEqual([[60], [67, 60, 64]])
+  })
+
+  it('fills the chord with a sustained chord in any meter, bar by bar', () => {
+    expect(compHits(CHORD_RHYTHMS.sustain, 0, 3, 3).map((h) => [h.beat, h.beats])).toEqual([[0, 3]])
+    expect(compHits(CHORD_RHYTHMS.sustain, 0, 6, 3).map((h) => [h.beat, h.beats])).toEqual([
+      [0, 3],
+      [3, 3],
+    ])
+    expect(compHits(CHORD_RHYTHMS.sustain, 0, 8).map((h) => h.beat)).toEqual([0, 4])
+    expect(compHits(CHORD_RHYTHMS.singleHit, 0, 6, 3).map((h) => h.beat)).toEqual([0, 3])
+  })
+
+  it('restarts a 4 beat rhythm that is not written for the meter on its own cycle', () => {
+    expect(compHits(CHORD_RHYTHMS.quarters, 0, 4, 3).map((h) => h.beat)).toEqual([0, 1, 2, 3])
   })
 })
 

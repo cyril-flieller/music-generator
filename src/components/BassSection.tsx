@@ -38,6 +38,7 @@ import { BassTab } from './BassTab'
 import { useScene, useToggleSelect, type View } from './sceneContext'
 import { Fretboard, type NeckMark } from './Fretboard'
 import { genreOptions, namedOptions } from './selectData'
+import { fitsMeter, forMeter } from '../theory/time'
 import { MoreMenu } from './MoreMenu'
 import { Piano, type KeyMark } from './Piano'
 import { ModuleShell } from './ModuleShell'
@@ -143,12 +144,25 @@ function BassCard({ chord, scale, notes, strings, view, active, selected, onSele
 
 export function BassSection(props: Props) {
   const { line } = props
-  const { chords, scale, chordLengths, chordSpans, view, showTab, showRhythm, playing, position, active, selected } =
-    useScene()
+  const {
+    chords,
+    scale,
+    chordLengths,
+    chordSpans,
+    meter,
+    bar,
+    view,
+    showTab,
+    showRhythm,
+    playing,
+    position,
+    active,
+    selected,
+  } = useScene()
   const toggleSelect = useToggleSelect()
   const tuning = BASS_TUNINGS[props.tuning].notes
   const ownRhythm = hasOwnRhythm(props.style)
-  const styleRhythm = props.options.styleRhythm ?? defaultStyleRhythm(props.style)
+  const styleRhythm = props.options.styleRhythm ?? defaultStyleRhythm(props.style, meter)
   const rhythmName = ownRhythm
     ? (STYLE_RHYTHMS[props.style]?.find((r) => r.id === styleRhythm)?.name ?? styleRhythm)
     : (RHYTHMS[props.rhythm]?.name ?? props.rhythm)
@@ -169,6 +183,7 @@ export function BassSection(props: Props) {
           scaleNotes={scale}
           sounding={props.sounding}
           lengths={chordLengths}
+          bar={bar}
           audible={chordSpans}
           active={playing !== null}
           options={[
@@ -205,10 +220,12 @@ export function BassSection(props: Props) {
                   ? [
                       {
                         group: `${STYLE_LABELS[props.style]} rhythms`,
-                        items: (STYLE_RHYTHMS[props.style] ?? []).map((r) => ({ value: r.id, label: r.name })),
+                        items: (STYLE_RHYTHMS[props.style] ?? [])
+                          .filter((r) => r.id === styleRhythm || fitsMeter(r, meter))
+                          .map((r) => ({ value: r.id, label: r.name })),
                       },
                     ]
-                  : genreOptions(RHYTHMS)
+                  : genreOptions(forMeter(RHYTHMS, meter, props.rhythm))
               }
               value={ownRhythm ? styleRhythm : props.rhythm}
               onChange={(v) => {
@@ -277,6 +294,7 @@ export function BassSection(props: Props) {
             onRegenerateBar={props.onRegenerateBar}
             lengths={chordLengths}
             spans={chordSpans}
+            bar={bar}
             rhythm={showRhythm}
             position={position}
           />

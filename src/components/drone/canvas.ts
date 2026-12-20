@@ -2,6 +2,7 @@ import { hash } from '../../theory/drone/noise'
 import { paramAt } from '../../theory/drone/patch'
 import { puckAt } from '../../theory/drone/path'
 import type { DroneParam, FilterType, Point, SceneDrone } from '../../theory/droneTypes'
+import { barBeats } from '../../theory/time'
 import { STILL, modAt, type Clock, type ModIndex } from './motion'
 
 // The canvas colors are custom properties of the module (drone.css), resolved by the browser at draw time, so a scheme
@@ -280,17 +281,18 @@ export interface ModFrame {
 const NOW = 0.72
 
 // How far a curve reaches, in seconds: two cycles, or two bars of the beat for a follow.
-export function modSpan(drone: SceneDrone, index: ModIndex, bpm: number) {
-  if (index === 3) return (2 * 240) / bpm
+export function modSpan(drone: SceneDrone, index: ModIndex, bpm: number, beats = barBeats()) {
+  const bar = 60 * beats
+  if (index === 3) return (2 * bar) / bpm
   const c = index === 2 ? drone.mods.drift : drone.mods.waves[index]
-  return 2 * (c.sync ? (c.bars * 240) / bpm : c.seconds)
+  return 2 * (c.sync ? (c.bars * bar) / bpm : c.seconds)
 }
 
 // A modulator over time: the past in full color, the coming part fainter, and a dot where it is now.
 export function drawMod(ctx: CanvasRenderingContext2D, w: number, h: number, _time: number, frame: ModFrame) {
   const { drone, index, palette } = frame
   const clock = frame.clock ?? STILL
-  const span = modSpan(drone, index, clock.bpm)
+  const span = modSpan(drone, index, clock.bpm, clock.beats)
   const unipolar = index === 3
   const base = unipolar ? h - 6 : h / 2
   const y = (v: number) => (unipolar ? h - 6 - v * (h - 12) : h / 2 - v * (h / 2 - 6))

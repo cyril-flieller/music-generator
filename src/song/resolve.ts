@@ -1,6 +1,7 @@
 import type { PlaybackInputs } from '../audio/transport'
-import { RHYTHM_PHRASES } from '../theory/comping'
+import { CHORD_RHYTHMS, RHYTHM_PHRASES } from '../theory/comping'
 import { droneVoicing } from '../theory/drone/voicing'
+import { fitsMeter } from '../theory/time'
 import { deriveScene, type DerivedScene } from './derive'
 import { defaultBass, defaultDrums } from './scene'
 import type { Scene, Song } from './types'
@@ -17,7 +18,12 @@ export function resolveScene(
   const { chords: c } = scene
   const { chords, piano } = derived
   const phrase = RHYTHM_PHRASES[c.phrase] ?? RHYTHM_PHRASES.same
-  const chordRhythms = chords.map((_, i) => c.rhythmOverrides[i] ?? phrase.rhythm(i, chords.length, c.rhythm))
+  // A phrase only reaches for the rhythms that fit the meter, the rest of its steps play the one of the scene.
+  const phrased = (i: number) => {
+    const id = phrase.rhythm(i, chords.length, c.rhythm)
+    return fitsMeter(CHORD_RHYTHMS[id] ?? CHORD_RHYTHMS.sustain, scene.meter) ? id : c.rhythm
+  }
+  const chordRhythms = chords.map((_, i) => c.rhythmOverrides[i] ?? phrased(i))
 
   return {
     chordRhythm: c.rhythm,

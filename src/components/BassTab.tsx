@@ -22,6 +22,7 @@ interface Props {
   onRegenerateBar: (bar: number) => void
   lengths: number[]
   spans?: ChordSpan[]
+  bar?: number
   rhythm?: boolean
   position?: Position
   onSelect: (bar: number) => void
@@ -40,6 +41,7 @@ export function BassTab({
   onRegenerateBar,
   lengths,
   spans,
+  bar,
   rhythm,
   position,
   onSelect,
@@ -47,11 +49,12 @@ export function BassTab({
 }: Props) {
   const [hovered, setHovered] = useState<number | null>(null)
   const tones = useToneContext(scale)
-  const bars = bassTabBars(line, lengths, spans ?? nominalSpans(lengths), locks, chords, tones)
+  const bars = bassTabBars(line, lengths, spans ?? nominalSpans(lengths), locks, chords, tones, bar)
 
   return (
     <Tab
       rhythm={rhythm}
+      bar={bar}
       position={position}
       strings={strings}
       bars={bars}

@@ -105,6 +105,16 @@ describe('resolveScene chords', () => {
     expect(phrased.chordRhythm).toBe('eighths')
   })
 
+  it('keeps a phrase to the rhythms that fit the meter', () => {
+    const waltz = { ...baseScene(), meter: '3/4' as const }
+    waltz.chords = { ...waltz.chords, phrase: 'buildUp', rhythm: 'waltz34' }
+    expect(resolveScene(waltz, song).chordRhythms).toEqual(['sustain', 'waltz34', 'waltz34', 'waltz34'])
+    waltz.chords = { ...waltz.chords, phrase: 'breakLast' }
+    expect(resolveScene(waltz, song).chordRhythms).toEqual(['waltz34', 'waltz34', 'waltz34', 'singleHit'])
+    waltz.chords = { ...waltz.chords, phrase: 'callResponse' }
+    expect(resolveScene(waltz, song).chordRhythms).toEqual(['waltz34', 'waltz34', 'waltz34', 'waltz34'])
+  })
+
   it('lets a rhythm override win over the phrase', () => {
     const out = resolveScene(withChords({ rhythmOverrides: [null, 'halves', null, 'sustain'] }), song)
     expect(out.chordRhythms).toEqual(['quarters', 'halves', 'quarters', 'sustain'])

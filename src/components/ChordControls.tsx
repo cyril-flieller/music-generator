@@ -12,6 +12,7 @@ import {
 import { CHORD_SOUNDS } from '../audio'
 import { CHANGE_PATTERNS, CHORD_RHYTHMS, RHYTHM_PHRASES } from '../theory/comping'
 import { FEELS, feelOf, type Preset } from '../theory/presets'
+import { forMeter } from '../theory/time'
 import { ProgressionPicker, type PickerGroup } from './ProgressionPicker'
 import { MoreMenu } from './MoreMenu'
 import { ResponsiveButton } from './ResponsiveButton'
@@ -53,7 +54,7 @@ interface Props {
 
 // Everything that only shapes the chords. The Chords section header mounts it.
 export function ChordControls({ length, onLength, progression, comping, tuning }: Props) {
-  const { view } = useScene()
+  const { view, meter } = useScene()
   return (
     <Group gap="sm" wrap="wrap">
       <div className="chord-picker">
@@ -110,7 +111,7 @@ export function ChordControls({ length, onLength, progression, comping, tuning }
           label="Chord rhythm"
           inMenu
           leftSection={<IconMetronome size={16} />}
-          data={genreOptions(CHORD_RHYTHMS)}
+          data={genreOptions(forMeter(CHORD_RHYTHMS, meter, comping.chordRhythm))}
           value={comping.chordRhythm}
           onChange={comping.onChordRhythm}
         />
@@ -118,7 +119,7 @@ export function ChordControls({ length, onLength, progression, comping, tuning }
           label="Chord changes"
           inMenu
           leftSection={<IconArrowsRightLeft size={16} />}
-          data={namedOptions(CHANGE_PATTERNS)}
+          data={namedOptions(forMeter(CHANGE_PATTERNS, meter, comping.changes))}
           value={comping.changes}
           onChange={comping.onChanges}
         />

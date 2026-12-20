@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DRUM_PATTERNS, DRUM_VOICES, nextHit, patternRows } from './drums'
+import { forMeter } from './time'
 
 describe('drums', () => {
   it('has well-formed patterns on a 12 or 16 step grid', () => {
@@ -25,5 +26,40 @@ describe('drums', () => {
     expect(funk.closedHat[0]).toBe('X')
     expect(funk.closedHat[1]).toBe('g')
     expect(funk.closedHat[2]).toBe('x')
+  })
+})
+
+describe('drums in 3/4', () => {
+  it('writes the waltz patterns for 3/4 on a 12 step grid', () => {
+    for (const id of ['waltz', 'waltzBrush']) {
+      expect(DRUM_PATTERNS[id].meters).toEqual(['3/4'])
+      expect(DRUM_PATTERNS[id].steps).toBe(12)
+    }
+  })
+
+  it('offers only the patterns that fit the meter', () => {
+    expect(Object.keys(forMeter(DRUM_PATTERNS, '3/4'))).toEqual(['waltz', 'waltzBrush'])
+    expect(Object.keys(forMeter(DRUM_PATTERNS, '4/4'))).toHaveLength(Object.keys(DRUM_PATTERNS).length - 2)
+    expect(Object.keys(forMeter(DRUM_PATTERNS, '4/4'))).toContain('rock')
+  })
+
+  it('puts the kick on 1 and the snare on 2 and 3', () => {
+    const rows = patternRows(DRUM_PATTERNS.waltz, '3/4')
+    expect(rows.kick.map((h, k) => (h === '.' ? '' : k)).filter((k) => k !== '')).toEqual([0])
+    expect(rows.snare.map((h, k) => (h === '.' ? '' : k)).filter((k) => k !== '')).toEqual([4, 8])
+  })
+
+  it('splits the steps over the 3 beats of the bar', () => {
+    const rows = patternRows(DRUM_PATTERNS.waltz, '3/4')
+    // 4 steps a beat: the hat accents the start of each beat.
+    expect(rows.closedHat.join('')).toBe('X.x.X.x.X.x.')
+    expect(patternRows(DRUM_PATTERNS.waltz)).toEqual(rows)
+  })
+
+  it('counts the steps of a 4/4 pattern over 4 beats', () => {
+    const rock = patternRows(DRUM_PATTERNS.rock, '4/4')
+    expect(rock.closedHat[2]).toBe('x')
+    expect(rock.closedHat[4]).toBe('X')
+    expect(patternRows(DRUM_PATTERNS.rock)).toEqual(rock)
   })
 })

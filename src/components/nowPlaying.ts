@@ -15,6 +15,8 @@ export interface NowPlaying {
   upcoming: NowChip[]
   start: number
   length: number
+  // The length of a bar in beats.
+  bar: number
   bars: number
   position: Position
   // Set while the song plays.
@@ -55,6 +57,7 @@ export function nowPlaying(s: Source): NowPlaying | null {
     upcoming: Array.from({ length: ahead }, (_, k) => chipOf(list[(playing + 1 + k) % list.length])),
     start: timeline.starts[playing] ?? 0,
     length: timeline.lengths[playing] ?? timeline.bar,
+    bar: timeline.bar,
     bars: Math.max(1, Math.ceil(timeline.total / timeline.bar)),
     position: s.position,
     part: part && segment ? { name: part.name, rep: segment.rep + 1, repeat: part.repeat } : undefined,

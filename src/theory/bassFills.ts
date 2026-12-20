@@ -56,13 +56,13 @@ const HALF_CELLS: Cell[] = [
 
 type Contour = 'down' | 'up' | 'arch' | 'valley' | 'leap'
 
-function fillOnsets(rng: Rng): { start: number; onsets: [number, number][] } {
-  const length = pick([0.5, 1, 1, 1, 2, 2, 4], rng)
-  const start = 4 - length
+function fillOnsets(rng: Rng, bar: number): { start: number; onsets: [number, number][] } {
+  const length = Math.min(pick([0.5, 1, 1, 1, 2, 2, 4], rng), bar)
+  const start = bar - length
   if (length === 0.5) return { start, onsets: pick(HALF_CELLS, rng).map(([o, d]) => [start + o, d]) }
   const onsets: [number, number][] = []
-  for (let b = start; b < 4; b++) {
-    const cell: Cell = length === 4 && b === 0 ? [[0, 1]] : pick(BEAT_CELLS, rng)
+  for (let b = start; b < bar; b++) {
+    const cell: Cell = length === bar && b === 0 ? [[0, 1]] : pick(BEAT_CELLS, rng)
     for (const [o, d] of cell) onsets.push([b + o, d])
   }
   return { start, onsets }
@@ -90,7 +90,7 @@ function contourPath(contour: Contour, n: number, pool: number[], target: number
 
 export function endingFill(notes: Draft[], ctx: BarContext, target: number, style: BassStyle): Draft[] {
   const { scale, chord, root, rng, opts, range, lean } = ctx
-  const { start, onsets } = fillOnsets(rng)
+  const { start, onsets } = fillOnsets(rng, ctx.bar)
   const n = onsets.length
   const lo = Math.max(range.playableLow, target - 12)
   const hi = Math.min(range.high, target + 14)

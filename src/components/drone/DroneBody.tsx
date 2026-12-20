@@ -37,14 +37,14 @@ type TabName = (typeof TABS)[number]['value']
 // The open module: all three zones side by side, or one at a time under tabs on a phone.
 export function DroneBody({ drone, send, bars, voicings, bpm, tracks }: Props) {
   const phone = usePhone()
-  const { playing } = useScene()
+  const { playing, bar } = useScene()
   const root = useRef<HTMLDivElement>(null)
   const canvases = useDroneLoop(root, playing !== null)
   const preview = usePreview(drone, bars)
-  const latest = useLatest({ bars, bpm })
+  const latest = useLatest({ bars, bpm, bar })
   const clock = useCallback((): Clock | null => {
     const now = latest.current.bars()
-    return now === null ? null : { bars: now, seconds: audioTime(), bpm: latest.current.bpm }
+    return now === null ? null : { bars: now, seconds: audioTime(), bpm: latest.current.bpm, beats: latest.current.bar }
   }, [latest])
   const [tab, setTab] = useState<TabName>('texture')
   const corners = presetByName(drone.preset)?.corners ?? FALLBACK_CORNERS

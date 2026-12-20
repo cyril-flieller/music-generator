@@ -60,3 +60,41 @@ describe('the bass tab', () => {
     expect(onSelect).not.toHaveBeenCalled()
   })
 })
+
+describe('the bass tab in 3/4', () => {
+  const tab = (lengths: number[], bar?: number) => {
+    const { container } = renderUi(
+      <BassTab
+        strings={['G', 'D', 'A', 'E']}
+        labels={lengths.map(() => 'C')}
+        scale={scale}
+        chords={lengths.map((_, i) => chords[i % chords.length])}
+        line={lengths.map(() => [])}
+        active={null}
+        locks={lengths.map(() => false)}
+        onToggleLock={noop}
+        onRegenerateBar={noop}
+        lengths={lengths}
+        bar={bar}
+        position={() => null}
+        onSelect={noop}
+        selected={null}
+      />,
+    )
+    const lines = [...container.querySelectorAll('svg[aria-label="Bass tab"] line')]
+    return {
+      beat: lines.filter((l) => l.classList.contains('tab-beat')).length,
+      barline: lines.filter((l) => l.classList.contains('tab-bar') && !l.classList.contains('open')).length,
+      open: lines.filter((l) => l.classList.contains('open')).length,
+    }
+  }
+
+  it('draws 2 beat lines in a bar of 3 beats and 3 in a bar of 4', () => {
+    expect(tab([3, 3], 3)).toEqual({ beat: 4, barline: 4, open: 0 })
+    expect(tab([4, 4])).toEqual({ beat: 6, barline: 4, open: 0 })
+  })
+
+  it('opens the edges of a chord that does not end on a bar line', () => {
+    expect(tab([1.5, 1.5, 3], 3)).toEqual({ beat: 2, barline: 4, open: 2 })
+  })
+})

@@ -1,9 +1,9 @@
 import { trackBus } from '../audio/fx'
 import type { MelodyTrack } from '../audio/transport'
 import { defaultStyleRhythm } from '../theory/bassRhythms'
-import { FEELS, feelOf, presetByName, presetChords, type Feel } from '../theory/presets'
+import { FEELS, feelIn, feelOf, presetByName, presetChords, type Feel } from '../theory/presets'
 import { INITIAL_PRESET } from '../theory/progression'
-import { DEFAULT_METER } from '../theory/time'
+import { DEFAULT_METER, type Meter } from '../theory/time'
 import { timelineOf } from '../theory/timeline'
 import { deepEqual } from '../util/deepEqual'
 import {
@@ -22,17 +22,17 @@ export const uuid: IdFn = () => crypto.randomUUID()
 
 const DEFAULT_FEEL: Feel = FEELS[feelOf(presetByName(INITIAL_PRESET))]
 
-export const defaultBass = (feel: Feel = DEFAULT_FEEL): SceneBass => ({
+export const defaultBass = (feel: Feel = DEFAULT_FEEL, meter?: Meter): SceneBass => ({
   style: feel.bassStyle,
-  rhythm: feel.bassRhythm,
-  options: { jazz: false, fill: false, styleRhythm: defaultStyleRhythm(feel.bassStyle) },
+  rhythm: feelIn(feel, meter).bassRhythm,
+  options: { jazz: false, fill: false, styleRhythm: defaultStyleRhythm(feel.bassStyle, meter) },
   tuningId: 'standard',
   sound: 'finger',
   bars: [],
 })
 
-export const defaultDrums = (feel: Feel = DEFAULT_FEEL): SceneDrums => ({
-  pattern: feel.drums,
+export const defaultDrums = (feel: Feel = DEFAULT_FEEL, meter?: Meter): SceneDrums => ({
+  pattern: feelIn(feel, meter).drums,
   kit: 'acoustic',
   edits: null,
 })

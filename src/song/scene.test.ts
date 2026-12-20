@@ -41,9 +41,11 @@ describe('sceneBeats', () => {
 
   it('rounds up to whole bars of the scene meter', () => {
     const scene = withChanges('half')
-    scene.chords.slots = scene.chords.slots.slice(0, 2)
-    expect(sceneBeats(scene)).toBe(4)
-    expect(sceneBeats({ ...scene, meter: '3/4' })).toBe(6)
+    scene.chords.slots = scene.chords.slots.slice(0, 3)
+    expect(sceneBeats(scene)).toBe(8)
+    expect(sceneBeats({ ...scene, meter: '6/8' })).toBe(6)
+    scene.chords.changes = 'bar'
+    expect(sceneBeats({ ...scene, meter: '3/4' })).toBe(9)
   })
 
   it('falls back to one chord per bar for an unknown pattern', () => {

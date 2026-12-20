@@ -178,7 +178,7 @@ export function scheduleChord(
 ) {
   const { midi } = inputs.voicingFor(index)
   const comp = CHORD_RHYTHMS[inputs.chordRhythms?.[index] ?? inputs.chordRhythm] ?? CHORD_RHYTHMS.sustain
-  const hits = compHits(comp, offset, length)
+  const hits = compHits(comp, offset, length, barBeats(inputs.meter))
   const voiced = compNotes(hits, midi, comp.arpeggio)
   hits.forEach((h, k) => {
     const stroke = h.kind === 'down' || h.kind === 'up' ? h.kind : undefined
@@ -617,7 +617,7 @@ export function createTransport({
     for (;;) {
       const layer = r.current.improvOn ? r.current.improvLayer?.current : null
       const rhythm = layer?.rhythm ?? DEFAULT_IMPROV_RHYTHM
-      if (c.index >= rhythm.onsets.length) {
+      if (c.index >= rhythm.onsets.length || rhythm.onsets[c.index] >= bar - EPS) {
         c.index = 0
         c.bar += bar * beat
       }
@@ -635,7 +635,7 @@ export function createTransport({
         const result = layer.next(entry.index, c.step, c.prev, c.dir, isStrongOnset(onset) || c.step === 0)
         if (result) {
           const n = result.note
-          const beats = rhythmLength(rhythm, c.index)
+          const beats = rhythmLength(rhythm, c.index, bar)
           c.prev = n
           c.dir = result.dir
           player.playMelody(n.midi, beats * beat * LEGATO_IMPROV, time - now, layer.sound, isOnBeat(onset) ? 1 : 0.8)

@@ -152,16 +152,16 @@ describe('drone events', () => {
 })
 
 describe('drone clock in 3/4', () => {
-  // 120 bpm: a bar of 3 beats lasts 1.5 s.
+  // 120 bpm: a bar of 3 beats lasts 1.5 s, a chord of half a 6/8 bar 0.75 s.
   it('counts one bar per 3 beats and tells the drone the bar length', () => {
-    const { transport } = start({ loop: true, meter: '3/4', changes: 'half' })
+    const { transport } = start({ loop: true, meter: '6/8', changes: 'half' })
     transport.play()
-    advance(4.6)
+    advance(2.3)
     expect(ofType('clock')).toEqual([
       { at: T0, type: 'clock', bars: 0, bpm: 120, beats: 3 },
-      { at: T0 + 1, type: 'clock', bars: 2 / 3, bpm: 120, beats: 3 },
-      { at: T0 + 3, type: 'clock', bars: 2, bpm: 120, beats: 3 },
-      { at: T0 + 4, type: 'clock', bars: 8 / 3, bpm: 120, beats: 3 },
+      { at: T0 + 0.75, type: 'clock', bars: 0.5, bpm: 120, beats: 3 },
+      { at: T0 + 1.5, type: 'clock', bars: 1, bpm: 120, beats: 3 },
+      { at: T0 + 2.25, type: 'clock', bars: 1.5, bpm: 120, beats: 3 },
     ])
   })
 

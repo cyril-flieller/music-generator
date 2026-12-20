@@ -1,6 +1,6 @@
 import type { Direction, ImprovRhythm, LineNote, LineStep } from './improvLine'
 import { rhythmLength } from './improvLine'
-import { BEATS_PER_BAR, EPS } from './time'
+import { EPS, barBeats } from './time'
 import { isStrongOnset, startsOf } from './timeline'
 
 export const STEPS_PER_BEAT = 4
@@ -20,7 +20,12 @@ export type NextNote = (
 ) => LineStep | null
 
 // Runs the improv line over the whole progression and writes it down on a sixteenth grid.
-export function generateMelody(lengths: number[], rhythm: ImprovRhythm, next: NextNote): MelodyNote[] {
+export function generateMelody(
+  lengths: number[],
+  rhythm: ImprovRhythm,
+  next: NextNote,
+  bar = barBeats(),
+): MelodyNote[] {
   const notes: MelodyNote[] = []
   const total = lengths.reduce((a, b) => a + b, 0)
   const starts = startsOf(lengths)
@@ -28,10 +33,10 @@ export function generateMelody(lengths: number[], rhythm: ImprovRhythm, next: Ne
   let dir: Direction = 1
   let chord = -1
   let step = 0
-  for (let bar = 0; bar < total; bar += BEATS_PER_BAR) {
+  for (let from = 0; from < total; from += bar) {
     rhythm.onsets.forEach((onset, k) => {
-      const at = bar + onset
-      if (at >= total - EPS) return
+      const at = from + onset
+      if (onset >= bar - EPS || at >= total - EPS) return
       const index = starts.findLastIndex((s) => s <= at + EPS)
       if (index !== chord) {
         chord = index
@@ -42,7 +47,7 @@ export function generateMelody(lengths: number[], rhythm: ImprovRhythm, next: Ne
       if (!result) return
       prev = result.note
       dir = result.dir
-      const end = Math.min(at + rhythmLength(rhythm, k), starts[index] + lengths[index], total)
+      const end = Math.min(at + rhythmLength(rhythm, k, bar), starts[index] + lengths[index], total)
       notes.push({
         step: Math.round(at * STEPS_PER_BEAT),
         length: Math.max(1, Math.round((end - at) * STEPS_PER_BEAT)),

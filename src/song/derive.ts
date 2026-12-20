@@ -29,10 +29,12 @@ export const sceneBassLine = (
   scale: SpelledNote[],
   bass: SceneBass,
   seedOf: (bar: number) => number,
+  meter?: Meter,
 ) =>
   bassLine(chords, bass.style, scale, (i) => seededRng(seedOf(i)), RHYTHMS[bass.rhythm], {
     ...bass.options,
     tuning: (BASS_TUNINGS[bass.tuningId] ?? BASS_TUNINGS.standard).notes,
+    meter,
   })
 
 interface Harmony {
@@ -58,9 +60,9 @@ function harmonyOf(c: SceneChords, meter: Meter): Harmony {
   return { scale, chords, timeline, piano }
 }
 
-const rowsOf = (drums: SceneDrums | null) => {
+const rowsOf = (drums: SceneDrums | null, meter: Meter) => {
   const d = drums ?? defaultDrums()
-  return d.edits ?? patternRows(DRUM_PATTERNS[d.pattern])
+  return d.edits ?? patternRows(DRUM_PATTERNS[d.pattern], meter)
 }
 
 // A part of `previous` is reused as is when the module it comes from is the same object, so an edit to the
@@ -81,7 +83,8 @@ export function deriveScene(scene: Scene, previous?: DerivedScene): DerivedScene
       ? []
       : reuse?.of.bass === bass
         ? reuse.bass
-        : sceneBassLine(harmony.chords, harmony.scale, bass, (i) => bass.bars[i]?.seed ?? i + 1)
-  const drumRows = previous?.of.drums === drums ? previous.drumRows : rowsOf(drums)
+        : sceneBassLine(harmony.chords, harmony.scale, bass, (i) => bass.bars[i]?.seed ?? i + 1, meter)
+  const drumRows =
+    previous?.of.drums === drums && previous.of.meter === meter ? previous.drumRows : rowsOf(drums, meter)
   return { ...harmony, bass: line, drumRows, of: { meter, chords: c, bass, drums } }
 }

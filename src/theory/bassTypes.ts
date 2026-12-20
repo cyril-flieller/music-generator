@@ -1,4 +1,5 @@
 import type { Role } from './chords'
+import type { Meter, MeterTagged } from './time'
 
 export const BASS_STYLES = [
   'pedal',
@@ -65,9 +66,10 @@ export interface BassOptions {
   fill: boolean
   styleRhythm?: string
   tuning?: number[]
+  meter?: Meter
 }
 
-export interface Rhythm {
+export interface Rhythm extends MeterTagged {
   name: string
   genre: string
   onsets: [number, number][]

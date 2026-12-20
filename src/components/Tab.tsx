@@ -6,7 +6,7 @@ import { useLiveHighlight } from '../hooks/useLiveHighlight'
 import type { Tone } from '../display/tones'
 import type { Position } from '../types'
 import { notate } from '../theory/rhythm'
-import { BEATS_PER_BAR } from '../theory/time'
+import { barBeats } from '../theory/time'
 import { isOnBeat, startsOf } from '../theory/timeline'
 import { Rhythm } from './RhythmGlyph'
 import { GRID_COLS, TAB_PAD, layoutGridRows } from './tabLayout'
@@ -50,6 +50,8 @@ interface Props {
   selected?: number | null
   selectLabel?: (bar: number) => string
   rhythm?: boolean
+  // The length of a bar in beats, which the chords' own lengths may be a part of or several of.
+  bar?: number
   position?: Position
 }
 
@@ -65,6 +67,7 @@ export function Tab({
   selected,
   selectLabel,
   rhythm,
+  bar = barBeats(),
   position,
 }: Props) {
   const { ref, width: available } = useElementSize()
@@ -75,8 +78,8 @@ export function Tab({
   const top = strings.length - 1
   const hasMarks = bars.some((b) => b.marks?.length)
   const bottom = TOP + GAP * top
-  const offsets = startsOf(bars.map((b) => b.beats ?? BEATS_PER_BAR))
-  const onBarline = (beat: number) => isOnBeat(beat / BEATS_PER_BAR)
+  const offsets = startsOf(bars.map((b) => b.beats ?? bar))
+  const onBarline = (beat: number) => isOnBeat(beat / bar)
   const rhythmY = bottom + 24
   const marksY = rhythm ? bottom + 42 : bottom + 18
   const height = bottom + (rhythm ? 34 : 0) + (hasMarks ? 24 : 12)
@@ -93,8 +96,8 @@ export function Tab({
       {rows.map((row) => {
         const { width } = row
         const barX = (b: number) => row.start.get(b)!
-        const beatsOf = (b: number) => bars[b].beats ?? BEATS_PER_BAR
-        const beatW = (b: number) => (row.beat.get(b)! * BEATS_PER_BAR) / beatsOf(b)
+        const beatsOf = (b: number) => bars[b].beats ?? bar
+        const beatW = (b: number) => row.inner.get(b)! / beatsOf(b)
         const barW = (b: number) => beatW(b) * beatsOf(b) + PAD
         const noteX = (b: number, beat: number) => barX(b) + PAD / 2 + 9 + beat * beatW(b)
         const pct = (v: number) => `${(v / width) * 100}%`
@@ -212,7 +215,7 @@ export function Tab({
                   })}
                   {rhythm && (
                     <Rhythm
-                      symbols={notate(bars[b].notes, beatsOf(b), offsets[b])}
+                      symbols={notate(bars[b].notes, beatsOf(b), offsets[b], bar)}
                       x={(beat) => noteX(b, beat)}
                       y={rhythmY}
                     />

@@ -6,6 +6,7 @@ import { noteName } from '../theory/notes'
 import { CHORD_RHYTHMS } from '../theory/comping'
 import type { SpelledNote } from '../theory/notes'
 import type { Slot } from '../theory/presets'
+import { forMeter, type Meter } from '../theory/time'
 import { OptionSelect } from './OptionSelect'
 import { genreOptions } from './selectData'
 import { ToolButton } from './ToolButton'
@@ -26,6 +27,7 @@ interface Props {
   scale: SpelledNote[]
   rerollHint: string
   rhythm: string | null
+  meter?: Meter
   panel: Ref<HTMLDivElement>
   onToggleLock: () => void
   onReroll: () => void
@@ -121,7 +123,7 @@ export function ChordOptions(props: Props) {
             leftSection={<IconMetronome size={14} />}
             data={[
               { group: 'Progression', items: [{ value: SAME, label: 'Same as progression' }] },
-              ...genreOptions(CHORD_RHYTHMS),
+              ...genreOptions(forMeter(CHORD_RHYTHMS, props.meter, props.rhythm ?? undefined)),
             ]}
             value={props.rhythm ?? SAME}
             onChange={(v) => props.onRhythm(v === SAME ? null : v)}

@@ -62,8 +62,21 @@ const CARD_TOUCH = '.card-tools, .shape-picker > button, input, [role="option"]'
 
 export function ChordsSection(p: Props) {
   const { progression, guitar, piano, actions } = p
-  const { chords, scale, chordLengths, chordSpans, view, showTab, showRhythm, playing, position, selected, active } =
-    useScene()
+  const {
+    chords,
+    scale,
+    chordLengths,
+    chordSpans,
+    meter,
+    bar,
+    view,
+    showTab,
+    showRhythm,
+    playing,
+    position,
+    selected,
+    active,
+  } = useScene()
   const toggleSelect = useToggleSelect()
   const isRandom = progression.source === RANDOM
   const modifiedLabel = isRandom ? 'Modified' : `Modified from preset ${progression.source}`
@@ -133,6 +146,7 @@ export function ChordsSection(p: Props) {
             active={active}
             lengths={chordLengths}
             spans={chordSpans}
+            bar={bar}
             rhythm={showRhythm}
             position={position}
             onSelect={toggleSelect}
@@ -168,6 +182,7 @@ export function ChordsSection(p: Props) {
             onSetType={(t) => actions.onSetType(i, t)}
             onSetDegree={(d) => actions.onSetDegree(i, d)}
             rhythm={p.rhythmOverrides[i] ?? null}
+            meter={meter}
             onRhythm={(r) => p.onChordRhythm(i, r)}
           />
         ))}

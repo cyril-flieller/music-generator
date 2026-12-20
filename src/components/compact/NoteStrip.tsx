@@ -43,6 +43,8 @@ interface Props {
   notes: HeardNote[]
   chords: Chord[]
   lengths: number[]
+  // The length of a bar in beats.
+  bar?: number
   scaleNotes: SpelledNote[]
   // Where each chord is heard, when that differs from its column: a pushed change sounds before its bar.
   audible?: ChordSpan[]
@@ -51,11 +53,11 @@ interface Props {
 // The notes of the current pass over the progression, each where the scheduler put it on the chords' columns, as long as
 // its slot, named in the key and toned by its role over the chord sounding when it starts. The newest one is the last drawn,
 // which says it is the one playing.
-export function NoteStrip({ notes, chords, lengths, scaleNotes, audible }: Props) {
+export function NoteStrip({ notes, chords, lengths, bar, scaleNotes, audible }: Props) {
   const [columns, setColumns] = useState<Column[]>([])
   const strip = useRef<HTMLOListElement>(null)
   const [kept, setKept] = useState<StripLayout | null>(null)
-  const spans = useMemo(() => spansOf(lengths), [lengths])
+  const spans = useMemo(() => spansOf(lengths, bar), [lengths, bar])
   const tones = useToneContext(scaleNotes)
 
   useLayoutEffect(() => {

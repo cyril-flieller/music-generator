@@ -15,6 +15,7 @@ import type { GuitarShape } from '../voicing/guitar'
 import { GuitarDiagram } from './GuitarDiagram'
 import { Piano } from './Piano'
 import { useOverlay } from '../hooks/useOverlay'
+import type { Meter } from '../theory/time'
 import { ChordOptions } from './ChordOptions'
 
 const PIANO_HEIGHT = 76
@@ -46,6 +47,7 @@ interface Props {
   onSetType: (type: ChordType) => void
   onSetDegree: (degree: number) => void
   rhythm: string | null
+  meter?: Meter
   onRhythm: (rhythm: string | null) => void
   drag: ReorderDrag
 }
@@ -162,6 +164,7 @@ export function ChordCard(props: Props) {
             scale={scale}
             rerollHint={props.rerollHint}
             rhythm={props.rhythm}
+            meter={props.meter}
             panel={panel}
             onToggleLock={props.onToggleLock}
             onReroll={props.onReroll}

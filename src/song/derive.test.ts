@@ -21,6 +21,29 @@ describe('deriveScene', () => {
     expect(d.drumRows).toEqual(patternRows(DRUM_PATTERNS[s.drums!.pattern]))
   })
 
+  it('derives a bass line and drum rows that fit the bar of a 3/4 scene', () => {
+    const s = scene()
+    for (const style of ['pedal', 'walking', 'two-feel', 'anticipation', 'boogie', 'funk', 'smooth'] as const) {
+      const d = deriveScene({
+        ...s,
+        meter: '3/4',
+        bass: { ...s.bass!, style, rhythm: 'waltzBass13', options: { ...s.bass!.options, fill: true } },
+        drums: { ...s.drums!, pattern: 'waltz' },
+      })
+      expect(d.timeline.bar).toBe(3)
+      expect(d.drumRows.kick).toHaveLength(12)
+      for (const bar of d.bass) for (const n of bar) expect(n.beat + n.beats, style).toBeLessThanOrEqual(3 + 1e-9)
+    }
+  })
+
+  it('rebuilds the drum rows when the meter changes', () => {
+    const s = { ...scene(), drums: { ...scene().drums!, pattern: 'waltz' } }
+    const before = deriveScene(s)
+    const next = deriveScene({ ...s, meter: '3/4' }, before)
+    expect(next.drumRows).not.toBe(before.drumRows)
+    expect(next.drumRows).toEqual(patternRows(DRUM_PATTERNS.waltz, '3/4'))
+  })
+
   it('has no bass line without a bass and still has drum rows without drums', () => {
     const d = deriveScene(defaultScene(counter('s')))
     expect(d.bass).toEqual([])
@@ -66,12 +89,12 @@ describe('deriveScene', () => {
   it('rebuilds the timeline when the meter changes', () => {
     const s = scene()
     s.chords.changes = 'half'
-    s.chords.slots = s.chords.slots.slice(0, 2)
+    s.chords.slots = s.chords.slots.slice(0, 3)
     const first = deriveScene(s)
-    expect(first.timeline).toMatchObject({ bar: 4, total: 4 })
-    const next = deriveScene({ ...s, meter: '3/4' }, first)
-    expect(next.timeline).toMatchObject({ bar: 3, total: 6, lengths: [2, 4] })
-    expect(resolveScene({ ...s, meter: '3/4' }, newSong(counter())).meter).toBe('3/4')
+    expect(first.timeline).toMatchObject({ bar: 4, total: 8 })
+    const next = deriveScene({ ...s, meter: '6/8' }, first)
+    expect(next.timeline).toMatchObject({ bar: 3, total: 6, lengths: [1.5, 1.5, 3] })
+    expect(resolveScene({ ...s, meter: '6/8' }, newSong(counter())).meter).toBe('6/8')
   })
 
   it('returns the previous derivation when no module it holds changed', () => {

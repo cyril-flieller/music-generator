@@ -2,6 +2,10 @@ import { CHORD_TYPES, DEGREE_FUNCTION, validTypes, type ChordType } from './chor
 import type { BassStyle } from './bassTypes'
 import type { SpelledNote } from './notes'
 import { pick, type Rng } from './random'
+import { fitsMeter, type Meter } from './time'
+import { CHORD_RHYTHMS } from './comping'
+import { RHYTHMS } from './bassRhythms'
+import { DRUM_PATTERNS } from './drums'
 
 export type TonicCategory = 'major' | 'minor' | 'other'
 
@@ -263,6 +267,25 @@ export const FEELS: Record<FeelId, Feel> = {
   folk: { name: 'Folk', bassStyle: 'root-fifth', bassRhythm: 'country', drums: 'twoStep', comp: 'folkStrum' },
   hiphop: { name: 'Hip-hop', bassStyle: 'pedal', bassRhythm: 'trap', drums: 'trap', comp: 'sustain' },
   epic: { name: 'Epic', bassStyle: 'octave', bassRhythm: 'eighths', drums: 'halfTime', comp: 'halves' },
+}
+
+type FeelParts = Pick<Feel, 'bassRhythm' | 'drums' | 'comp'>
+
+// What a feel plays in a meter its own rhythms are not written for. A meter without an entry keeps what it has.
+const METER_FEELS: Partial<Record<Meter, FeelParts>> = {
+  '3/4': { bassRhythm: 'waltzBass', drums: 'waltz', comp: 'waltz34' },
+}
+
+// The feel with the rhythms that fit the meter: the ones it has when they fit, else those of the meter.
+export function feelIn(feel: Feel, meter?: Meter): Feel {
+  const fallback = meter && METER_FEELS[meter]
+  if (!fallback) return feel
+  return {
+    ...feel,
+    bassRhythm: fitsMeter(RHYTHMS[feel.bassRhythm] ?? {}, meter) ? feel.bassRhythm : fallback.bassRhythm,
+    drums: fitsMeter(DRUM_PATTERNS[feel.drums] ?? {}, meter) ? feel.drums : fallback.drums,
+    comp: fitsMeter(CHORD_RHYTHMS[feel.comp] ?? {}, meter) ? feel.comp : fallback.comp,
+  }
 }
 
 const FEEL_RULES: [RegExp, FeelId][] = [

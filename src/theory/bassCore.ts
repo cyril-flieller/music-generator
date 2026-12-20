@@ -29,6 +29,8 @@ export interface BarContext {
   rhythm: Rhythm
   smoothBass: number
   range: BassRange
+  // The length of the bar in beats.
+  bar: number
 }
 
 export function scaleStep(from: number, step: 1 | -1, scale: SpelledNote[]) {

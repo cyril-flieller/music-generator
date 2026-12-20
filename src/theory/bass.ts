@@ -7,10 +7,11 @@ import { chordPitches, note, scalePitches, scaleStep } from './bassCore'
 import type { BarContext, BassRange, Draft, Pitch } from './bassCore'
 import type { BassNote, BassOptions, BassRole, BassStyle, Rhythm } from './bassTypes'
 import { pick, seededRng, type Rng } from './random'
+import { EPS, barBeats } from './time'
 
 export { BASS_STYLES } from './bassTypes'
 export type { BassNote, BassOptions, BassRole, BassStyle, Rhythm } from './bassTypes'
-export { RHYTHMS, STYLE_RHYTHMS, defaultStyleRhythm, rhythmFor } from './bassRhythms'
+export { RHYTHMS, STYLE_RHYTHMS, defaultStyleRhythm, rhythmFor, styleRhythmsFor } from './bassRhythms'
 
 const OWN_RHYTHM = Object.keys(STYLE_RHYTHMS) as BassStyle[]
 export const hasOwnRhythm = (style: BassStyle) => OWN_RHYTHM.includes(style)
@@ -340,9 +341,10 @@ function bar(style: BassStyle, ctx: BarContext): Draft[] {
       const line = walkingLine(ctx, passing, approachOptions(ctx))
       const variant = ctx.opts.styleRhythm ?? 'quarters'
       if (variant === 'halfTime') return [note(line[0], 0, 2), note(line[2], 2, 1, 0.85), note(line[3], 3, 1, 0.85)]
-      const quarters = line.map((p, k) => note(p, k, 1, k === 0 ? 1 : 0.85))
+      const walk = ctx.bar < 4 ? [line[0], line[1], line[3]] : line
+      const quarters = walk.map((p, k) => note(p, k, 1, k === 0 ? 1 : 0.85))
       if (variant !== 'skips') return quarters
-      const at = pick([1, 3], rng)
+      const at = pick(ctx.bar < 4 ? [1, 2] : [1, 3], rng)
       return quarters.flatMap((n, k) =>
         k === at ? [{ ...n, beats: 2 / 3 }, note({ midi: n.midi, role: 'ghost' }, k + 2 / 3, 1 / 3, 0.3)] : [n],
       )
@@ -354,6 +356,7 @@ function bar(style: BassStyle, ctx: BarContext): Draft[] {
         .filter((p) => Math.abs(p.midi - lead.midi) <= 7)
       const middle = pick(middles, rng) ?? at(side('5'))
       const variant = ctx.opts.styleRhythm ?? 'classic'
+      if (ctx.bar < 4) return [note(at('R'), 0, 2), note(lead, 2, 1, 0.8)]
       if (variant === 'dotted')
         return [note(at('R'), 0, 1.5), note(at('R'), 1.5, 0.5, 0.6), note(middle, 2, 1.5), note(lead, 3.5, 0.5, 0.8)]
       if (variant === 'skip')
@@ -366,8 +369,13 @@ function bar(style: BassStyle, ctx: BarContext): Draft[] {
       return [note(at('R'), 0, 2), note(middle, 2, 1.5), note(lead, 3.5, 0.5, 0.8)]
     }
     case 'anticipation': {
-      const pushed = (beat: number, hold: number) => ({ ...note({ midi: target, role: 'R' }, beat, 4 - beat), hold })
+      const pushed = (beat: number, hold: number) => ({
+        ...note({ midi: target, role: 'R' }, beat, ctx.bar - beat),
+        hold,
+      })
       const variant = ctx.opts.styleRhythm ?? 'push4'
+      if (ctx.bar < 4)
+        return [note(at('R'), 0, 1.5), note(at(side(pick<ToneKey>(['5', '8'], rng))), 1.5, 1), pushed(2.5, 1.5)]
       if (variant === 'tumbao') return [note(at('R'), 0, 1.5), note(at(side('5')), 1.5, 1.5), pushed(3, 2.5)]
       if (variant === 'double')
         return [note(at('R'), 0, 1.5), note(at(side('8')), 1.5, 1), note(at(side('5')), 2.5, 1), pushed(3.5, 2)]
@@ -406,12 +414,13 @@ function bar(style: BassStyle, ctx: BarContext): Draft[] {
       )
       const variant = ctx.opts.styleRhythm ?? 'straight'
       if (variant === 'quarters')
-        return steps.slice(0, 4).map(([iv, role], k) => note({ midi: fit(root + iv, range), role }, k, 1))
+        return steps.slice(0, ctx.bar).map(([iv, role], k) => note({ midi: fit(root + iv, range), role }, k, 1))
+      const eighths = steps.slice(0, ctx.bar * 2)
       if (variant === 'shuffle')
-        return steps.map(([iv, role], k) =>
+        return eighths.map(([iv, role], k) =>
           note({ midi: fit(root + iv, range), role }, Math.floor(k / 2) + (k % 2 ? 2 / 3 : 0), k % 2 ? 1 / 3 : 2 / 3),
         )
-      return steps.map(([iv, role], k) => note({ midi: fit(root + iv, range), role }, k * 0.5, 0.5))
+      return eighths.map(([iv, role], k) => note({ midi: fit(root + iv, range), role }, k * 0.5, 0.5))
     }
     case 'funk': {
       const pitch = (kind: FunkKind): Pitch => {
@@ -476,6 +485,10 @@ function finger(drafts: Draft[][], { tuning }: BassRange): BassNote[][] {
   })
 }
 
+// A note that starts after the bar is dropped and one that runs past it is cut, as a rhythm written for a longer bar does.
+const inBar = (notes: Draft[], bar: number): Draft[] =>
+  notes.filter((n) => n.beat < bar - EPS).map((n) => (n.beat + n.beats > bar + EPS ? { ...n, beats: bar - n.beat } : n))
+
 export function bassLine(
   chords: Chord[],
   style: BassStyle,
@@ -485,6 +498,7 @@ export function bassLine(
   opts: BassOptions = { jazz: false, fill: false },
 ): BassNote[][] {
   const range = makeRange(opts.tuning ?? BASS_TUNING)
+  const length = barBeats(opts.meter)
   const r = roots(chords, range)
   const chain = smoothChain(chords, r[0], range)
   const drafts = chords.map((chord, i) => {
@@ -501,11 +515,12 @@ export function bassLine(
       rhythm: rhythmFor(rhythm, i),
       smoothBass: chain[i],
       range,
+      bar: length,
     }
     let notes = bar(style, ctx)
     if (style === 'anticipation' && i > 0) notes = notes.map((n, k) => (k === 0 ? { ...n, tied: true } : n))
     if (opts.fill && i === chords.length - 1 && chords.length > 1) notes = endingFill(notes, ctx, r[0], style)
-    return notes
+    return inBar(notes, length)
   })
   return finger(drafts, range)
 }

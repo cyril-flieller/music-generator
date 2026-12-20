@@ -62,10 +62,10 @@ describe('timeline', () => {
 
   it('carries the bar length and stretches the last chord to a 3 beat bar', () => {
     expect(chordTimeline(2, CHANGE_PATTERNS.half).bar).toBe(4)
-    const t = chordTimeline(2, CHANGE_PATTERNS.half, 3)
-    expect(t).toMatchObject({ bar: 3, lengths: [2, 4], starts: [0, 2], total: 6 })
-    expect(t.spans).toEqual(chordSpans(2, CHANGE_PATTERNS.half, 3))
-    expect(timelineOf(2, 'half', '3/4')).toEqual(t)
+    const t = chordTimeline(3, CHANGE_PATTERNS.half, 3)
+    expect(t).toMatchObject({ bar: 3, lengths: [1.5, 1.5, 3], starts: [0, 1.5, 3], total: 6 })
+    expect(t.spans).toEqual(chordSpans(3, CHANGE_PATTERNS.half, 3))
+    expect(timelineOf(3, 'half', '6/8')).toEqual(t)
     expect(timelineOf(2, 'half', '6/8').bar).toBe(3)
     expect(timelineOf(2, 'half', '4/4')).toEqual(timelineOf(2, 'half'))
   })

@@ -4,9 +4,10 @@ import { BASS_STYLES, RHYTHMS } from './bass'
 import { validTypes } from './chords'
 import { CHORD_RHYTHMS } from './comping'
 import { DRUM_PATTERNS } from './drums'
-import { FEELS, PRESETS, feelOf, pickerPresets, presetChords, presetLength, randomSlots } from './presets'
+import { FEELS, PRESETS, feelIn, feelOf, pickerPresets, presetChords, presetLength, randomSlots } from './presets'
 import { seededRng } from './random'
 import { ALL_MODES } from './scales'
+import { fitsMeter } from './time'
 
 describe('presets', () => {
   it('covers every length for every mode', () => {
@@ -59,5 +60,31 @@ describe('grooves', () => {
     expect(byName('Eight-bar blues')).toBe('blues')
     expect(byName('Andalusian cadence')).toBe('latin')
     expect(byName('Pop axis')).toBe('pop')
+  })
+})
+
+describe('grooves in other meters', () => {
+  it('leaves a feel alone in 4/4', () => {
+    for (const feel of Object.values(FEELS)) {
+      expect(feelIn(feel)).toBe(feel)
+      expect(feelIn(feel, '4/4')).toBe(feel)
+    }
+  })
+
+  it('gives every feel rhythms that fit 3/4', () => {
+    for (const feel of Object.values(FEELS)) {
+      const waltz = feelIn(feel, '3/4')
+      expect(waltz.bassStyle).toBe(feel.bassStyle)
+      expect(fitsMeter(CHORD_RHYTHMS[waltz.comp], '3/4'), feel.name).toBe(true)
+      expect(fitsMeter(RHYTHMS[waltz.bassRhythm], '3/4'), feel.name).toBe(true)
+      expect(fitsMeter(DRUM_PATTERNS[waltz.drums], '3/4'), feel.name).toBe(true)
+    }
+  })
+
+  it('keeps what already fits', () => {
+    const hiphop = feelIn(FEELS.hiphop, '3/4')
+    expect(hiphop.comp).toBe('sustain')
+    expect(hiphop.bassRhythm).toBe('waltzBass')
+    expect(hiphop.drums).toBe('waltz')
   })
 })

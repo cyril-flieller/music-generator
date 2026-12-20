@@ -4,6 +4,10 @@ import { deriveScene } from '../song/derive'
 import { sceneBeats } from '../song/scene'
 import { parseSong, serializeSong } from '../song/serialization'
 import { STEPS_PER_BEAT } from '../theory/melody'
+import { RHYTHMS } from '../theory/bass'
+import { CHANGE_PATTERNS, CHORD_RHYTHMS } from '../theory/comping'
+import { DRUM_PATTERNS } from '../theory/drums'
+import { fitsMeter } from '../theory/time'
 import { at, doubleTime, line } from './build'
 import { DEMOS } from './index'
 
@@ -52,6 +56,15 @@ describe.each(DEMOS)('$name', (demo) => {
       const derived = deriveScene(scene)
       expect(derived.chords).toHaveLength(scene.chords.slots.length)
       if (scene.bass) expect(derived.bass.flat().length).toBeGreaterThan(0)
+    }
+  })
+
+  it('only uses rhythms and patterns that fit the meter of each scene', () => {
+    for (const { meter, chords, bass, drums } of Object.values(song.scenes)) {
+      expect(fitsMeter(CHORD_RHYTHMS[chords.rhythm], meter)).toBe(true)
+      expect(fitsMeter(CHANGE_PATTERNS[chords.changes], meter)).toBe(true)
+      if (bass) expect(fitsMeter(RHYTHMS[bass.rhythm], meter)).toBe(true)
+      if (drums) expect(fitsMeter(DRUM_PATTERNS[drums.pattern], meter)).toBe(true)
     }
   })
 

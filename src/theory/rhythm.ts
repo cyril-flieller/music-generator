@@ -1,7 +1,7 @@
 // Rhythm notation for one chord: quantised onsets, written lengths, rests, and values split on the
-// beat structure of 4/4 (no value hides the middle of the bar, short values stay inside their beat).
+// beat structure of the bar (in 4/4 no value hides the middle of the bar, short values stay inside their beat).
 
-import { BEATS_PER_BAR, EPS } from './time'
+import { EPS, barBeats } from './time'
 
 export interface NoteValue {
   beats: number
@@ -51,39 +51,47 @@ const near = (a: number, b: number) => Math.abs(a - b) < EPS
 const frac = (x: number) => x - Math.floor(x + EPS)
 const onGrid = (x: number, step: number) => near(x / step, Math.round(x / step))
 
-// A value may start at `at` (position inside its 4-beat measure) when it respects the beat structure.
-function fits(value: NoteValue, at: number, rest: boolean): boolean {
+// A value may start at `at` (position inside its measure) when it respects the beat structure.
+function fits(value: NoteValue, at: number, rest: boolean, bar: number): boolean {
   const end = at + value.beats
-  if (end > BEATS_PER_BAR + EPS) return false
+  if (end > bar + EPS) return false
   if (value.triplet) return Math.floor(at + EPS) === Math.floor(end - EPS)
   if (rest) {
     if (value.dotted) return false
     if (value.beats === 4) return near(at, 0)
     return onGrid(at, value.beats)
   }
-  const crossesMiddle = at < 2 - EPS && end > 2 + EPS
+  const crossesMiddle = bar === 4 && at < 2 - EPS && end > 2 + EPS
   if (value.beats === 4) return near(at, 0)
   if (value.beats === 3) return near(at, 0) || near(at, 1)
-  if (value.beats === 2) return onGrid(at, 1)
+  if (value.beats === 2) return bar === 4 ? onGrid(at, 1) : near(at, 0)
   if (value.beats >= 1) {
+    if (bar !== 4 && value.beats > 1 && !near(at, 0)) return false
     if (crossesMiddle && !(near(at, 1) && value.beats === 2)) return false
     return onGrid(at, 1) || (onGrid(at, 0.5) && !crossesMiddle)
   }
   return Math.floor(at + EPS) === Math.floor(end - EPS) && (value.dotted ? onGrid(at, 1) : onGrid(at, value.beats))
 }
 
-function split(start: number, length: number, rest: boolean, triplets: boolean, offset: number): RhythmSymbol[] {
+function split(
+  start: number,
+  length: number,
+  rest: boolean,
+  triplets: boolean,
+  offset: number,
+  bar: number,
+): RhythmSymbol[] {
   const out: RhythmSymbol[] = []
   let at = start
   let left = length
   while (left > EPS) {
     const abs = at + offset
-    const pos = abs - Math.floor(abs / BEATS_PER_BAR + EPS) * BEATS_PER_BAR
+    const pos = abs - Math.floor(abs / bar + EPS) * bar
     const candidates = triplets
       ? NOTE_VALUES.filter((n) => n.triplet || n.beats >= 1)
       : NOTE_VALUES.filter((n) => !n.triplet)
     const value =
-      candidates.find((n) => n.beats <= left + EPS && fits(n, pos, rest)) ??
+      candidates.find((n) => n.beats <= left + EPS && fits(n, pos, rest, bar)) ??
       NOTE_VALUES.filter((n) => n.beats <= left + EPS).at(-1) ??
       NOTE_VALUES.at(-1)!
     out.push({ beat: at, value, rest, tie: false })
@@ -94,8 +102,8 @@ function split(start: number, length: number, rest: boolean, triplets: boolean, 
   return out
 }
 
-// `offset` is where the chord starts in the progression, so bar lines fall every 4 beats from the top.
-export function notate(events: RhythmInput[], length: number, offset = 0): RhythmSymbol[] {
+// `offset` is where the chord starts in the progression, so bar lines fall every `bar` beats from the top.
+export function notate(events: RhythmInput[], length: number, offset = 0, bar = barBeats()): RhythmSymbol[] {
   const triplets = events.some((e) => !onGrid(e.beat, 0.25) && onGrid(e.beat * 3, 1))
   const step = triplets ? 1 / 3 : 0.25
   const quantise = (x: number) => (triplets && onGrid(x, 0.5) ? x : Math.round(x / step) * step)
@@ -110,15 +118,15 @@ export function notate(events: RhythmInput[], length: number, offset = 0): Rhyth
   const out: RhythmSymbol[] = []
   let cursor = 0
   onsets.forEach((at, k) => {
-    if (at > cursor + EPS) out.push(...split(cursor, at - cursor, true, triplets, offset))
+    if (at > cursor + EPS) out.push(...split(cursor, at - cursor, true, triplets, offset, bar))
     const gap = (onsets[k + 1] ?? length) - at
     const sounding = byOnset.get(at)!
     const shortest = Math.min(gap, triplets ? 1 / 3 : 0.5)
     const written = sounding >= gap * 0.75 ? gap : Math.min(gap, Math.max(shortest, quantise(sounding)))
-    out.push(...split(at, written, false, triplets, offset))
+    out.push(...split(at, written, false, triplets, offset, bar))
     cursor = at + written
   })
-  if (length > cursor + EPS) out.push(...split(cursor, length - cursor, true, triplets, offset))
+  if (length > cursor + EPS) out.push(...split(cursor, length - cursor, true, triplets, offset, bar))
   return out
 }
 

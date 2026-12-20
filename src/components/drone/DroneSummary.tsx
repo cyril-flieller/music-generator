@@ -23,13 +23,18 @@ interface Props {
 // Playing: one thin row per voice that sounds, on the chords' columns. A held note is one block in the soft tint of its
 // tone, and the note under the playhead takes the full fill.
 function DroneStrip({ drone, voicings }: Props) {
-  const { chords, scale, chordLengths, position } = useScene()
+  const { chords, scale, chordLengths, bar, position } = useScene()
   const { noteColors } = usePrefs()
   const root = useRef<HTMLDivElement>(null)
   const lanes = useMemo(
     () =>
-      buildLanes(voicings, chordLengths, (midi, i) => toneOfNote({ midi, chord: chords[i], scale, noteColors }).tone),
-    [voicings, chordLengths, chords, scale, noteColors],
+      buildLanes(
+        voicings,
+        chordLengths,
+        (midi, i) => toneOfNote({ midi, chord: chords[i], scale, noteColors }).tone,
+        bar,
+      ),
+    [voicings, chordLengths, chords, scale, noteColors, bar],
   )
   const starts = useMemo(() => {
     const at = [0]
@@ -43,7 +48,9 @@ function DroneStrip({ drone, voicings }: Props) {
       ref={root}
       className="cs-drone"
       aria-hidden
-      style={{ gridTemplateColumns: chordColumns(chordLengths, chords.length), '--rows': rows.length } as CSSProperties}
+      style={
+        { gridTemplateColumns: chordColumns(chordLengths, chords.length, bar), '--rows': rows.length } as CSSProperties
+      }
     >
       {rows.flatMap((holds, row) =>
         holds.flatMap((hold) =>

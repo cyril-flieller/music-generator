@@ -8,7 +8,7 @@ import { useRovingGrid } from '../hooks/useRovingGrid'
 import { clsx } from '../util/clsx'
 import { useScene } from './sceneContext'
 import { DRUM_PATTERNS, DRUM_VOICES, VOICE_LABELS, type DrumVoice } from '../theory/drums'
-import { BEATS_PER_BAR } from '../theory/time'
+import { forMeter } from '../theory/time'
 import { MoreMenu } from './MoreMenu'
 import { genreOptions, namedOptions } from './selectData'
 import { ModuleShell } from './ModuleShell'
@@ -28,12 +28,14 @@ interface Props {
 }
 
 export function DrumsSection(props: Props) {
-  const { derived, chordLengths, playing, position } = useScene()
+  const { derived, chordLengths, meter, bar, playing, position } = useScene()
   const rows = derived.drumRows
   const steps = rows.kick.length
-  const perBeat = steps / BEATS_PER_BAR
+  // A pattern whose steps do not split evenly over the beats of the bar is drawn as one block.
+  const beats = Number.isInteger(steps / bar) ? bar : 1
+  const perBeat = steps / beats
   const beatColumns = `repeat(${perBeat}, minmax(var(--drum-cell), 1fr))`
-  const columns = `var(--drum-label) ${Array.from({ length: BEATS_PER_BAR }, () => beatColumns).join(' var(--beat-gap) ')}`
+  const columns = `var(--drum-label) ${Array.from({ length: beats }, () => beatColumns).join(' var(--beat-gap) ')}`
   const [step, setStep] = useState<number | null>(null)
   const roving = useRovingGrid({
     bounds: { rowMin: 0, rowMax: DRUM_VOICES.length - 1, colMin: 0, colMax: steps - 1 },
@@ -42,9 +44,9 @@ export function DrumsSection(props: Props) {
   })
 
   useFrame(() => {
-    const bar = (60 / props.bpm) * BEATS_PER_BAR
+    const length = (60 / props.bpm) * bar
     const elapsed = audioTime() - props.barStart
-    setStep(elapsed >= 0 && elapsed < bar ? Math.floor(elapsed / (bar / steps)) : null)
+    setStep(elapsed >= 0 && elapsed < length ? Math.floor(elapsed / (length / steps)) : null)
   }, playing !== null)
 
   const current = playing === null ? null : step
@@ -56,6 +58,7 @@ export function DrumsSection(props: Props) {
         <DrumsSummary
           rows={rows}
           lengths={chordLengths}
+          bar={bar}
           position={position}
           playing={playing !== null}
           kitName={DRUM_KITS[props.kit]?.name ?? props.kit}
@@ -72,7 +75,7 @@ export function DrumsSection(props: Props) {
             w={190}
             size="xs"
             aria-label="Drum pattern"
-            data={genreOptions(DRUM_PATTERNS)}
+            data={genreOptions(forMeter(DRUM_PATTERNS, meter, props.pattern))}
             value={props.pattern}
             onChange={props.onPattern}
           />

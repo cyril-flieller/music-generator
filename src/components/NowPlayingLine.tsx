@@ -3,11 +3,10 @@ import { IconChevronRight } from '@tabler/icons-react'
 import { useRef } from 'react'
 import { ChordChip } from './ChordChip'
 import { useFrame } from '../hooks/useFrame'
-import { BEATS_PER_BAR } from '../theory/time'
 import type { NowPlaying } from './nowPlaying'
 
 // The fill and the bar counter follow the playhead straight in the DOM, once per frame, without React renders.
-function useLiveProgress({ position, start, length, bars }: NowPlaying) {
+function useLiveProgress({ position, start, length, bar: beats, bars }: NowPlaying) {
   const fill = useRef<HTMLSpanElement>(null)
   const bar = useRef<HTMLSpanElement>(null)
   useFrame(() => {
@@ -15,7 +14,7 @@ function useLiveProgress({ position, start, length, bars }: NowPlaying) {
     if (p === null) return
     const ratio = Math.min(1, Math.max(0, (p - start) / length))
     if (fill.current) fill.current.style.transform = `scaleX(${ratio})`
-    const text = `${Math.min(bars, Math.floor(p / BEATS_PER_BAR) + 1)}/${bars}`
+    const text = `${Math.min(bars, Math.floor(p / beats) + 1)}/${bars}`
     if (bar.current && bar.current.textContent !== text) bar.current.textContent = text
   })
   return { fill, bar }

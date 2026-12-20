@@ -76,7 +76,8 @@ export default function App() {
   const { audio, transport, loop, mainOn, songOn } = playback
   const { playing, segment, position } = transport
   const playingPart = songOn ? (segment?.partId ?? null) : null
-  const { lengths: chordLengths, spans: chordSpans } = derived.timeline
+  const { lengths: chordLengths, spans: chordSpans, bar } = derived.timeline
+  const { meter } = draft
 
   const now = useMemo(
     () =>
@@ -124,6 +125,8 @@ export default function App() {
       scale,
       chordLengths,
       chordSpans,
+      meter,
+      bar,
       derived,
       view,
       showTab: showTabs,
@@ -140,6 +143,8 @@ export default function App() {
       scale,
       chordLengths,
       chordSpans,
+      meter,
+      bar,
       derived,
       view,
       showTabs,

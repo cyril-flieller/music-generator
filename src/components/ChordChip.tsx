@@ -19,6 +19,8 @@ interface ChipProps {
   clickable?: boolean
   as?: 'span' | 'li'
   hidden?: boolean
+  // Where the chord starts, in beats, for what lights chips as the playhead reaches them.
+  start?: number
   className?: string
   style?: CSSProperties
   // Puts the label inside something, such as the button of a chord that locks on click.
@@ -37,6 +39,7 @@ export function ChordChip({
   clickable,
   as: Tag = 'span',
   hidden,
+  start,
   className,
   style,
   wrap,
@@ -53,6 +56,7 @@ export function ChordChip({
       data-tone={toneOfDegree(chord.degree)}
       className={clsx('chord-chip', active && 'active', locked && 'locked', clickable && 'clickable', className)}
       style={style}
+      data-start={start}
       aria-hidden={hidden || undefined}
     >
       {wrap ? wrap(label) : label}

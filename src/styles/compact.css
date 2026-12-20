@@ -23,6 +23,16 @@
   overflow: hidden;
 }
 
+/* A chord of the playing strip appears when the playhead reaches it, like a drum brick or a note, and stays until the loop wraps. */
+.cs-rows .cs-chord.cs-reveal {
+  opacity: 0;
+  transition: opacity 0.06s ease-out;
+}
+
+.cs-rows .cs-chord.cs-reveal.on {
+  opacity: 1;
+}
+
 /* Every collapsed module is two lines of 36px, whatever the chords and playing or not. Stopped: the options, then one line of
    what the module has. Playing: the strip over both lines. */
 .cs-frame {
@@ -291,7 +301,8 @@
     animation: none;
   }
 
-  .cs-step-col .cs-brick {
+  .cs-step-col .cs-brick,
+  .cs-rows .cs-chord.cs-reveal {
     transition: none;
   }
 }

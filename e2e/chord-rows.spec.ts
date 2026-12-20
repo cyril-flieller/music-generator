@@ -267,6 +267,79 @@ test('a covered chord comes to the front on hover and on focus, and a tap hits t
   await expect(page.getByRole('button', { name: 'Expand Chords' })).toBeVisible()
 })
 
+test('the compact chords appear as the playhead reaches them and keep their place', async ({ page }) => {
+  await loadMichao(page, 'Winter')
+  await collapseAll(page)
+  const chips = module(page, 'Chords').locator('.cs-chord.cs-reveal')
+  await expect(chips).toHaveCount(0)
+  const stopped = await boxes(chipsOf(page))
+
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(chips.first()).toBeAttached()
+  const placed = await boxes(chips)
+  expect(placed).toHaveLength(16)
+
+  const read = () =>
+    chips.evaluateAll((els) =>
+      els.map((el) => ({
+        start: Number((el as HTMLElement).dataset.start),
+        on: el.classList.contains('on'),
+        opacity: Number(getComputedStyle(el).opacity),
+      })),
+    )
+  await expect
+    .poll(async () => {
+      const all = await read()
+      const lit = all.filter((n) => n.on)
+      const coming = all.filter((n) => !n.on)
+      return (
+        lit.length > 0 &&
+        coming.length > 0 &&
+        Math.max(...lit.map((n) => n.start)) <= Math.min(...coming.map((n) => n.start)) &&
+        coming.every((n) => n.opacity < 1) &&
+        lit.every((n) => n.opacity > 0)
+      )
+    })
+    .toBe(true)
+
+  const count = async () => (await read()).filter((n) => n.on).length
+  const first = await count()
+  await expect.poll(count).not.toBe(first)
+
+  const last = chips.last()
+  await expect(last.getByRole('button', { includeHidden: true })).toBeDisabled()
+  const unlit = await last.evaluate((el) => {
+    const button = el.querySelector('button')!
+    const disabled = button.disabled
+    button.click()
+    return {
+      disabled,
+      hidden: el.getAttribute('aria-hidden'),
+      tabIndex: button.tabIndex,
+      pressed: button.getAttribute('aria-pressed'),
+    }
+  })
+  expect(unlit, 'a chord the playhead has not reached cannot be reached or locked').toEqual({
+    disabled: true,
+    hidden: 'true',
+    tabIndex: -1,
+    pressed: 'false',
+  })
+
+  const locked = module(page, 'Chords').locator('.cs-chord-btn[aria-pressed="true"]')
+  await expect(locked).toHaveCount(0)
+  const reached = chips.first().getByRole('button')
+  await reached.click()
+  await expect(locked).toHaveCount(1)
+  await reached.click()
+  await expect(locked).toHaveCount(0)
+  expectSameBoxes(await boxes(chips), placed, 'the chords stay where they are while they appear')
+
+  await page.getByRole('button', { name: 'Stop', exact: true }).first().click()
+  await expect(module(page, 'Chords').locator('.cs-opt').first()).toBeVisible()
+  expectSameBoxes(await boxes(chipsOf(page)), stopped, 'stopped again')
+})
+
 test('the raise does not animate when motion is reduced', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await loadMichao(page, 'Winter')

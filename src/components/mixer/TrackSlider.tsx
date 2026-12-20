@@ -21,6 +21,15 @@ interface SliderProps {
   fill?: 'start' | 'center' | 'none'
   muted?: boolean
   className?: string
+  // Called once with the final value when a drag ends, and after every keyboard change. A slider that previews a drag
+  // locally commits here instead of on every move.
+  onCommit?: (value: number) => void
+  // Called when the system takes the pointer away mid drag, so a local preview can be dropped.
+  onCancel?: () => void
+  // The span a modulator moves the value over, drawn on the rail, in the unit of the scale.
+  range?: { from: number; to: number }
+  // The value as heard right now, drawn on the rail as a dot.
+  live?: number
 }
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
@@ -48,10 +57,14 @@ export function TrackSlider({
   fill = 'none',
   muted,
   className,
+  onCommit,
+  onCancel,
+  range,
+  live,
 }: SliderProps) {
   const vertical = orientation === 'vertical'
   const rail = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ id: number; grab: number } | null>(null)
+  const drag = useRef<{ id: number; grab: number; last: number | null } | null>(null)
   const lastTap = useRef(0)
   const pos = scale.toPos(value)
 
@@ -67,7 +80,9 @@ export function TrackSlider({
     const p = clamp(raw - drag.current.grab)
     const { snap } = scale
     const next = snap && Math.abs(p - scale.toPos(snap.value)) <= snap.radius ? snap.value : scale.fromPos(p)
-    if (next !== value) onChange(next, true)
+    if (next === value) return
+    drag.current.last = next
+    onChange(next, true)
   }
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -84,7 +99,7 @@ export function TrackSlider({
     e.currentTarget.focus({ preventScroll: true })
     const onThumb = (e.target as HTMLElement).closest('.mx-thumb') !== null
     const raw = posOf(e)
-    drag.current = { id: e.pointerId, grab: onThumb && raw !== null ? raw - pos : 0 }
+    drag.current = { id: e.pointerId, grab: onThumb && raw !== null ? raw - pos : 0, last: null }
     e.currentTarget.setPointerCapture?.(e.pointerId)
     apply(e)
   }
@@ -93,10 +108,21 @@ export function TrackSlider({
     if (drag.current?.id === e.pointerId) apply(e)
   }
 
-  const end = (e: PointerEvent<HTMLDivElement>) => {
-    if (drag.current?.id !== e.pointerId) return
+  const release = (e: PointerEvent<HTMLDivElement>) => {
+    const held = drag.current
+    if (held?.id !== e.pointerId) return null
     drag.current = null
     e.currentTarget.releasePointerCapture?.(e.pointerId)
+    return held
+  }
+
+  const end = (e: PointerEvent<HTMLDivElement>) => {
+    const held = release(e)
+    if (held?.last != null) onCommit?.(held.last)
+  }
+
+  const cancel = (e: PointerEvent<HTMLDivElement>) => {
+    if (release(e)) onCancel?.()
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -111,7 +137,9 @@ export function TrackSlider({
     }
     if (next === null) return
     e.preventDefault()
-    if (next !== value) onChange(next, false)
+    if (next === value) return
+    onChange(next, false)
+    onCommit?.(next)
   }
 
   const origin = fill === 'center' ? scale.toPos(0) : 0
@@ -136,7 +164,7 @@ export function TrackSlider({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={end}
-      onPointerCancel={end}
+      onPointerCancel={cancel}
       onDoubleClick={onReset}
       onKeyDown={onKeyDown}
     >
@@ -149,6 +177,13 @@ export function TrackSlider({
             style={{ '--at': scale.toPos(m.value) } as CSSProperties}
           />
         ))}
+        {range && (
+          <span
+            className="mx-range"
+            style={{ '--from': scale.toPos(range.from), '--to': scale.toPos(range.to) } as CSSProperties}
+          />
+        )}
+        {live !== undefined && <span className="mx-live" style={{ '--at': scale.toPos(live) } as CSSProperties} />}
         <div className="mx-thumb" />
       </div>
     </div>

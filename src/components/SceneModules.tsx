@@ -10,6 +10,7 @@ import { CHORD_RHYTHMS } from '../theory/comping'
 import { BassSection } from './BassSection'
 import { ChordControls } from './ChordControls'
 import { ChordsSection } from './ChordsSection'
+import { DroneSection } from './drone/DroneSection'
 import { DrumsSection } from './DrumsSection'
 import { ImprovSection } from './ImprovSection'
 import { TrackModule } from './TrackModule'
@@ -150,6 +151,8 @@ export function SceneModules({ editor, prog, melody, playback, chordRhythms, lin
           onToggle={playback.toggleImprov}
         />
       )}
+
+      {draft.drone && <DroneSection drone={draft.drone} send={dispatch} bars={playback.transport.droneBars} />}
 
       {melody.tracks.map((track) => (
         <TrackModule key={track.id} track={track} onChange={melody.update} />

@@ -1,7 +1,7 @@
 import { createContext } from 'react'
 import { MODULE_NAMES, trackLabel } from '../song/names'
 
-export type BaseModuleKey = 'chords' | 'bass' | 'drums' | 'melody'
+export type BaseModuleKey = 'chords' | 'bass' | 'drums' | 'melody' | 'drone'
 // Every melody track is a module of its own.
 export type ModuleKey = BaseModuleKey | `track:${number}`
 
@@ -10,7 +10,7 @@ export const trackIdOf = (key: ModuleKey): number | null => (key.startsWith('tra
 
 // The modules of a scene in page order, and the title each one carries.
 export function listModules(
-  scene: { drums: unknown; bass: unknown; melody: unknown },
+  scene: { drums: unknown; bass: unknown; melody: unknown; drone: unknown },
   tracks: readonly { id: number; name: string }[],
 ) {
   const present: ModuleKey[] = [
@@ -18,6 +18,7 @@ export function listModules(
     ...(scene.drums ? (['drums'] as const) : []),
     ...(scene.bass ? (['bass'] as const) : []),
     ...(scene.melody ? (['melody'] as const) : []),
+    ...(scene.drone ? (['drone'] as const) : []),
     ...tracks.map((t) => trackKey(t.id)),
   ]
   const titles: Record<string, string> = {

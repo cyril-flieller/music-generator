@@ -8,7 +8,7 @@ import { ModuleGlyph } from './moduleIcons'
 import { kindOfModule } from './moduleKinds'
 import type { BaseModuleKey, ModuleKey } from './moduleLayout'
 
-const ADDABLE = ['bass', 'drums', 'melody'] as const satisfies BaseModuleKey[]
+const ADDABLE = ['bass', 'drums', 'melody', 'drone'] as const satisfies BaseModuleKey[]
 
 interface AddProps {
   present: string[]

@@ -1,0 +1,108 @@
+// @vitest-environment jsdom
+import { fireEvent, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { defaultDrone } from '../../song/scene'
+import type { DroneAction } from '../../song/actions'
+import { renderUi } from '../../test/dom'
+import { DroneContext, type DroneView } from './context'
+import { DronePad } from './DronePad'
+import { DroneLoop } from './loop'
+
+beforeEach(() => {
+  HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext
+})
+
+function setup(puck: [number, number] = [0.5, 0.5]) {
+  const sent: DroneAction[] = []
+  const view: DroneView = {
+    drone: { ...defaultDrone(), puck },
+    send: (a) => sent.push(a),
+    corners: ['Calm', 'Glass', 'Swarm', 'Storm'],
+    bars: () => null,
+    canvases: { loop: new DroneLoop(), palette: () => ({}) as never, forgetPalette: () => {} },
+    voicings: [],
+  }
+  renderUi(
+    <DroneContext.Provider value={view}>
+      <DronePad />
+    </DroneContext.Provider>,
+  )
+  const pad = screen.getByRole('application', { name: 'Texture pad' })
+  pad.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100 }) as DOMRect
+  pad.setPointerCapture = () => {}
+  pad.releasePointerCapture = () => {}
+  return { pad, sent }
+}
+
+const pointer = (el: Element, type: string, x: number, y: number) =>
+  fireEvent(el, new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true }) as unknown as PointerEvent)
+
+describe('DronePad keyboard', () => {
+  it('moves the home point by 5% with an arrow key and by 1% with shift, one action per key', () => {
+    const { pad, sent } = setup()
+    fireEvent.keyDown(pad, { key: 'ArrowRight' })
+    fireEvent.keyDown(pad, { key: 'ArrowUp', shiftKey: true })
+    expect(sent).toEqual([
+      { type: 'drone/patch', patch: { puck: [0.55, 0.5] } },
+      { type: 'drone/patch', patch: { puck: [0.5, 0.49] } },
+    ])
+  })
+
+  it('does nothing at the edge and for other keys', () => {
+    const { pad, sent } = setup([1, 0])
+    fireEvent.keyDown(pad, { key: 'ArrowRight' })
+    fireEvent.keyDown(pad, { key: 'ArrowUp' })
+    fireEvent.keyDown(pad, { key: 'a' })
+    expect(sent).toEqual([])
+  })
+})
+
+describe('DronePad pointer', () => {
+  it('previews a drag and stores both coordinates once, on release', () => {
+    const { pad, sent } = setup()
+    pointer(pad, 'pointerdown', 20, 10)
+    pointer(pad, 'pointermove', 100, 50)
+    pointer(pad, 'pointermove', 150, 75)
+    expect(sent).toEqual([])
+    expect(screen.getByRole('slider', { name: 'Pad X, left to right' }).getAttribute('aria-valuenow')).toBe('75')
+    pointer(pad, 'pointerup', 150, 75)
+    expect(sent).toEqual([{ type: 'drone/patch', patch: { puck: [0.75, 0.75] } }])
+  })
+
+  it('puts the point back when the pointer is cancelled', () => {
+    const { pad, sent } = setup()
+    pointer(pad, 'pointerdown', 20, 10)
+    pointer(pad, 'pointermove', 150, 75)
+    pointer(pad, 'pointercancel', 150, 75)
+    expect(sent).toEqual([])
+    expect(screen.getByRole('slider', { name: 'Pad X, left to right' }).getAttribute('aria-valuenow')).toBe('50')
+  })
+})
+
+describe('DronePad labels', () => {
+  it('gives the axis sliders the corner weights as their value text', () => {
+    setup([0.25, 0.5])
+    const x = screen.getByRole('slider', { name: 'Pad X, left to right' })
+    expect(x.getAttribute('aria-valuetext')).toBe('25%. Calm 38%, Glass 13%, Swarm 38%, Storm 13%')
+    expect(screen.getByRole('slider', { name: 'Pad Y, top to bottom' }).getAttribute('aria-valuetext')).toContain(
+      '50%.',
+    )
+  })
+
+  it('shows the four corner names with the home mix', () => {
+    setup([0, 0])
+    expect(screen.getByText('Calm')).toBeTruthy()
+    expect(screen.getByText('100%')).toBeTruthy()
+    expect(screen.getByText(/mix at the home point/)).toBeTruthy()
+  })
+
+  it('moves with an axis slider key (up raises the value, which is lower on the pad) and stores the whole point', () => {
+    const { sent } = setup([0.4, 0.6])
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Pad Y, top to bottom' }), { key: 'ArrowUp' })
+    expect(sent).toEqual([{ type: 'drone/patch', patch: { puck: [0.4, 0.65] } }])
+  })
+})
+
+vi.mock('./useLoop', async () => ({
+  useLoopCanvas: () => {},
+}))

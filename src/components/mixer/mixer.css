@@ -127,6 +127,33 @@
   background: var(--border-strong);
 }
 
+/* The span a modulator moves a value over, and the value as heard now. Both sit on the rail, under the thumb. */
+.mx-range,
+.mx-live {
+  position: absolute;
+  pointer-events: none;
+}
+
+[data-orientation='horizontal'] > .mx-rail > .mx-range {
+  top: 50%;
+  height: 4px;
+  margin-top: -9px;
+  border-radius: 99px;
+  left: calc(var(--from) * 100%);
+  width: calc((var(--to) - var(--from)) * 100%);
+  background: var(--mod-range, var(--state-lock));
+}
+
+[data-orientation='horizontal'] > .mx-rail > .mx-live {
+  top: 50%;
+  left: calc(var(--at) * 100%);
+  width: 7px;
+  height: 7px;
+  margin: -14px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--state-playing);
+}
+
 .mx-mark {
   position: absolute;
   background: var(--border-strong);

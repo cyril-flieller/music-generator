@@ -1,0 +1,516 @@
+/* The smallest touch target the module allows. */
+:root {
+  --touch: 44px;
+}
+
+/* The Drone module. Colors come from the token sheets only. Violet is what plays (the sounding point and the current chord),
+   blue is the tools (the sliders and the home puck), the rest is neutral. The canvas colors are the --drone-* tokens below,
+   which the drawing code reads from the page at draw time, so they follow the color scheme. */
+.drone {
+  --drone-dot: color-mix(in srgb, var(--text-dimmed) 55%, var(--surface));
+  --drone-dot-hot: var(--state-playing);
+  --drone-path: var(--text-strong);
+  --drone-halo: var(--surface);
+  --drone-sound: var(--state-playing);
+  --drone-sound-ring: var(--surface);
+  --drone-wave: var(--text-muted);
+  --drone-wave-soft: var(--border-strong);
+  --drone-fill: color-mix(in srgb, var(--text-dimmed) 16%, var(--surface));
+  --drone-axis: var(--border-strong);
+  --lane-h: 34px;
+  min-width: 0;
+}
+
+.drone-zones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-xl) var(--mantine-spacing-xl);
+  align-items: start;
+}
+
+.drone-zones > .drone-sound {
+  grid-column: 1 / -1;
+}
+
+.drone-zone {
+  min-width: 0;
+}
+
+.drone-zone-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  margin-bottom: 8px;
+}
+
+.drone-zone-title {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 700;
+}
+
+/* The pad. It is the only part of the page that keeps the pointer: a touch that starts on it does not scroll. */
+.drone-pad-surface {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  min-height: 220px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--surface-sunken);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.drone-pad-surface:focus-visible {
+  outline: 2px solid var(--state-focus);
+  outline-offset: 2px;
+}
+
+.drone-pad-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.drone-corner {
+  position: absolute;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  color: var(--text-body);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.drone-corner b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.drone-corner.tl {
+  top: 8px;
+  left: 8px;
+}
+
+.drone-corner.tr {
+  top: 8px;
+  right: 8px;
+}
+
+.drone-corner.bl {
+  bottom: 8px;
+  left: 8px;
+}
+
+.drone-corner.br {
+  bottom: 8px;
+  right: 8px;
+}
+
+.drone-puck {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  border: 3px solid var(--tool-action-on-bg);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tool-action-on-bg) 22%, transparent);
+  box-shadow: 0 0 0 2px var(--surface);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.drone-pad-note {
+  margin: 6px 0 0;
+  color: var(--text-dimmed);
+  font-size: 12px;
+}
+
+.drone-axes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 20px;
+  margin-top: 2px;
+}
+
+.drone-axis {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.drone-axis .mx-slider {
+  flex: 1;
+  min-width: 0;
+}
+
+.drone-axis-name {
+  width: 1.2ch;
+  color: var(--text-dimmed);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Sliders: a name and a value over the rail. */
+.drone-sliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 20px;
+  margin-top: 10px;
+}
+
+.drone-sliders[data-idle] {
+  opacity: 0.5;
+}
+
+.drone-param {
+  min-width: 0;
+}
+
+.drone-param-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.drone-param-value {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.drone .mx-slider[data-orientation='horizontal']:focus-visible {
+  outline: none;
+}
+
+.drone-segments {
+  max-width: 100%;
+}
+
+@media (max-width: 48em) {
+  .drone-segments {
+    width: 100%;
+  }
+
+  .drone-segments .mantine-SegmentedControl-label {
+    font-size: 14px;
+  }
+}
+
+/* Notes: one row per voice on the columns of the chords. */
+.drone-lanes {
+  --lane-label: 112px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--lane-label) minmax(0, 1fr);
+  grid-template-rows: repeat(var(--rows), auto);
+  gap: 4px 8px;
+}
+
+.drone-lane-head,
+.drone-lane {
+  display: grid;
+  grid-template-columns: var(--cols);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drone-lane-head {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.drone-lane {
+  grid-column: 2;
+  height: var(--lane-h);
+}
+
+.drone-lane-chord {
+  --chip-h: 24px;
+  justify-self: stretch;
+  margin: 0 1px;
+  overflow: hidden;
+  font-size: 12px;
+}
+
+.drone-voice {
+  grid-column: 1;
+  align-self: center;
+}
+
+.drone-voice .mantine-Switch-body {
+  align-items: center;
+  min-height: var(--lane-h);
+}
+
+.drone-voice .mantine-Switch-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.drone-hold {
+  display: flex;
+  min-width: 0;
+  margin: 0 1px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.drone-tint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-basis: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  background: var(--tone-fill);
+  color: var(--tone-on);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* A note out of the scale has no fill: its edge and ink carry it. */
+.drone-tint[data-tone='out'] {
+  box-shadow: inset 0 0 0 1.5px var(--tone-edge);
+  color: var(--tone-ink);
+}
+
+.drone-hold-length {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.drone-lane[data-off],
+.drone-voice[data-off] .mantine-Switch-label {
+  opacity: 0.4;
+}
+
+/* The chord that plays: a violet frame over its column, the chip above it wears the app's playing wash. */
+.drone-now-wrap {
+  grid-column: 2;
+  grid-row: 1 / span var(--rows);
+  display: grid;
+  grid-template-columns: var(--cols);
+  pointer-events: none;
+}
+
+.drone-now {
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px var(--state-playing);
+}
+
+.drone-notes-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 10px;
+}
+
+.drone-hint {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.drone-octave {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.drone-octave-name {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.drone-octave-value {
+  min-width: 2.2ch;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sound: a card per layer. */
+.drone-layers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--mantine-spacing-lg);
+}
+
+.drone-layer {
+  min-width: 0;
+}
+
+.drone-layer[data-off] .drone-layer-sliders {
+  opacity: 0.55;
+}
+
+.drone-layer-head {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  margin-bottom: 6px;
+}
+
+.drone-switch .mantine-Switch-label {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.drone-layer-canvas {
+  display: block;
+  width: 100%;
+  height: 72px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--surface-sunken);
+}
+
+.drone-layer-sliders {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+/* The collapsed line. */
+.drone-held {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.drone-held-note {
+  min-width: 2.2rem;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: var(--tone-fill);
+  color: var(--tone-on);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+}
+
+.drone-held-note[data-tone='out'] {
+  box-shadow: inset 0 0 0 1.5px var(--tone-edge);
+  color: var(--tone-ink);
+}
+
+.drone-mini {
+  flex: none;
+  width: 44px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--surface-sunken);
+  overflow: visible;
+}
+
+.drone-mini-path {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+
+.drone-mini-puck {
+  fill: var(--tool-action-on-bg);
+}
+
+/* Tabs of the phone layout. */
+.drone-tabs .mantine-Tabs-list {
+  margin-bottom: var(--mantine-spacing-md);
+}
+
+.drone-tabs .mantine-Tabs-tab {
+  min-height: var(--touch);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.drone-tabs .mantine-Tabs-tab:focus-visible {
+  outline: 2px solid var(--state-focus);
+  outline-offset: -2px;
+}
+
+.drone-tabs .mantine-Tabs-tab[data-active] {
+  color: var(--text-strong);
+}
+
+@media (max-width: 48em) {
+  .drone {
+    --lane-h: var(--touch);
+  }
+
+  .drone-lanes {
+    --lane-label: 62px;
+  }
+
+  .drone-voice-word {
+    display: none;
+  }
+
+  .drone-pad-surface {
+    aspect-ratio: 4 / 3;
+    min-height: 240px;
+  }
+
+  .drone-sliders {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .drone-axes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .drone-lane-chord {
+    padding: 0 3px;
+  }
+
+  .drone-hold-length {
+    display: none;
+  }
+}
+
+@media (max-width: 48em), (pointer: coarse) {
+  .drone .mx-slider[data-orientation='horizontal'] {
+    height: var(--touch);
+  }
+
+  .drone .drone-step.tool-btn {
+    min-width: var(--touch);
+    min-height: var(--touch);
+  }
+
+  .drone .mantine-SegmentedControl-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--touch);
+  }
+
+  .drone .mantine-Switch-body {
+    min-height: var(--touch);
+    align-items: center;
+  }
+
+  .drone-preset.mantine-Select-input {
+    min-height: var(--touch);
+  }
+}

@@ -1,0 +1,25 @@
+import { createContext, useContext } from 'react'
+import type { DroneAction } from '../../song/actions'
+import type { SceneDrone } from '../../song/types'
+import type { DroneCanvases } from './useLoop'
+
+// What every part of the open module reads: the stored drone, a way to change it, and the live bits the canvases draw.
+export interface DroneView {
+  drone: SceneDrone
+  send: (action: DroneAction) => void
+  // The names of the four textures, in corner order.
+  corners: readonly string[]
+  // Drone clock in bars as heard now, or null when nothing sounds.
+  bars: () => number | null
+  canvases: DroneCanvases
+  // The MIDI note of every voice on every chord, voice 1 (the highest) first.
+  voicings: number[][]
+}
+
+export const DroneContext = createContext<DroneView | null>(null)
+
+export function useDrone(): DroneView {
+  const view = useContext(DroneContext)
+  if (!view) throw new Error('useDrone needs a DroneContext above it')
+  return view
+}

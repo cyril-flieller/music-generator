@@ -9,7 +9,7 @@ test('no horizontal overflow at 375', async ({ page }, info) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
-const MODULES = ['Add Bass', 'Add Melody', 'Add Track']
+const MODULES = ['Add Bass', 'Add Melody', 'Add Drone', 'Add Track']
 
 async function addModules(page: Page) {
   for (const item of MODULES) {

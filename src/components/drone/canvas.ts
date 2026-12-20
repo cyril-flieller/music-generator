@@ -1,0 +1,205 @@
+import { hash } from '../../theory/drone/noise'
+import { paramAt } from '../../theory/drone/patch'
+import { puckAt } from '../../theory/drone/path'
+import type { DroneParam, FilterType, Point, SceneDrone } from '../../theory/droneTypes'
+
+// The canvas colors are custom properties of the module (drone.css), resolved by the browser at draw time, so a scheme
+// change only needs them read again.
+const TOKENS = {
+  dot: '--drone-dot',
+  hot: '--drone-dot-hot',
+  path: '--drone-path',
+  halo: '--drone-halo',
+  sound: '--drone-sound',
+  soundRing: '--drone-sound-ring',
+  wave: '--drone-wave',
+  waveSoft: '--drone-wave-soft',
+  fill: '--drone-fill',
+  axis: '--drone-axis',
+} as const
+
+export type Palette = Record<keyof typeof TOKENS, string>
+
+export function readPalette(root: Element): Palette {
+  // A probe lets the browser resolve a token to a plain color, whatever it is made of, which a canvas always understands.
+  const probe = document.createElement('span')
+  probe.hidden = true
+  root.appendChild(probe)
+  const out = {} as Palette
+  for (const [key, token] of Object.entries(TOKENS)) {
+    probe.style.color = `var(${token})`
+    out[key as keyof Palette] = getComputedStyle(probe).color
+  }
+  probe.remove()
+  return out
+}
+
+// Sizes the drawing buffer to the box on screen at the device pixel ratio, and returns the box in CSS pixels.
+export function fitCanvas(el: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
+  const box = el.getBoundingClientRect()
+  const ratio = window.devicePixelRatio || 1
+  const width = Math.max(1, Math.round(box.width))
+  const height = Math.max(1, Math.round(box.height))
+  el.width = Math.round(width * ratio)
+  el.height = Math.round(height * ratio)
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+  return { width, height }
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+
+export interface PadFrame {
+  drone: SceneDrone
+  // Where the home puck is, which a drag in progress moves ahead of the stored scene.
+  home: Point
+  // Drone clock in bars, or null when nothing sounds.
+  bars: number | null
+  palette: Palette
+}
+
+// The point that sounds at this frame, or null while nothing plays.
+export function soundingPoint(drone: SceneDrone, home: Point, bars: number | null): Point | null {
+  if (bars === null) return null
+  return puckAt(drone.path, home, bars)
+}
+
+// A closed outline of the path at the home position, for the line under the sounding point.
+export function pathPoints(drone: SceneDrone, home: Point, count = 90): Point[] {
+  if (drone.path.mode === 'still') return []
+  return Array.from({ length: count + 1 }, (_, i) => puckAt(drone.path, home, (drone.path.bars * i) / count))
+}
+
+// The field of the pad: two waves interfere the way two detuned notes beat. Detune sets the beating and scatter breaks the
+// grid. The dots near the sounding point wear the playing color, the rest stay neutral.
+export function drawPad(ctx: CanvasRenderingContext2D, w: number, h: number, time: number, frame: PadFrame) {
+  const { drone, home, palette } = frame
+  const at = soundingPoint(drone, home, frame.bars)
+  const live = at ?? home
+  const level = (param: DroneParam) => paramAt(drone, param, live) / 100
+  const detune = level('swDetune')
+  const scatter = level('gScatter')
+  const cutoff = level('cutoff')
+  const grain = level('gLevel')
+  const px = live[0] * w
+  const py = live[1] * h
+  const step = w < 420 ? 9 : 11
+  const t = frame.bars === null ? 0 : time
+  const tick = Math.floor(t * (1 + grain * 7))
+
+  for (let y = step / 2, r = 0; y < h; y += step, r++) {
+    for (let x = step / 2, c = 0; x < w; x += step, c++) {
+      const d1 = Math.hypot(x - px, y - py) / 34
+      const d2 = Math.hypot(x - w * 0.5, y - h * 1.15) / (34 + detune * 26)
+      const wave = (Math.sin(d1 - t * 1.1) + Math.sin(d2 * (1 + cutoff * 0.7) + t * 0.8)) / 2
+      const near = Math.exp(-Math.pow(Math.hypot(x - px, y - py) / (w * 0.26), 2))
+      const jitter = (hash(r * 131 + c + tick) - 0.5) * 2 * scatter
+      const e = clamp(0.36 + wave * 0.4 + near * 0.4 + jitter * 0.5, 0, 1.2)
+      ctx.globalAlpha = 0.22 + e * 0.62
+      ctx.fillStyle = at && near * e > 0.22 ? palette.hot : palette.dot
+      ctx.beginPath()
+      ctx.arc(x + jitter * step * 0.6, y, 0.5 + e * step * 0.34, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.globalAlpha = 1
+
+  const line = pathPoints(drone, home)
+  if (line.length > 1) {
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
+    const trace = () => {
+      ctx.beginPath()
+      line.forEach(([x, y], i) => (i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)))
+    }
+    trace()
+    ctx.strokeStyle = palette.halo
+    ctx.lineWidth = 5
+    ctx.stroke()
+    trace()
+    ctx.strokeStyle = palette.path
+    ctx.lineWidth = 1.75
+    ctx.stroke()
+  }
+
+  if (at) {
+    ctx.beginPath()
+    ctx.arc(at[0] * w, at[1] * h, 7, 0, Math.PI * 2)
+    ctx.fillStyle = palette.sound
+    ctx.fill()
+    ctx.lineWidth = 3
+    ctx.strokeStyle = palette.soundRing
+    ctx.stroke()
+  }
+}
+
+export interface LayerFrame {
+  drone: SceneDrone
+  home: Point
+  bars: number | null
+  palette: Palette
+  on: boolean
+}
+
+// Swarm: the detuned copies of one wave, from a sine toward a saw as Shape rises.
+export function drawSwarm(ctx: CanvasRenderingContext2D, w: number, h: number, time: number, frame: LayerFrame) {
+  const { drone, palette } = frame
+  const live = soundingPoint(drone, frame.home, frame.bars) ?? frame.home
+  const level = (param: DroneParam) => paramAt(drone, param, live) / 100
+  const voices = Math.round(1 + level('swVoices') * 15)
+  const detune = level('swDetune')
+  const shape = Math.min(1, level('swShape') * 1.5)
+  const t = frame.bars === null ? 0 : time
+  ctx.lineWidth = 1.3
+  ctx.strokeStyle = palette.wave
+  for (let i = 0; i < voices; i++) {
+    const o = voices === 1 ? 0 : (i / (voices - 1)) * 2 - 1
+    ctx.beginPath()
+    for (let x = 0; x <= w; x += 2) {
+      const q = (x / w) * 3 * (1 + o * detune * 0.12) + t * 0.25
+      const f = q - Math.floor(q)
+      const y = Math.sin(q * Math.PI * 2) * (1 - shape) + (f * 2 - 1) * shape
+      if (x) ctx.lineTo(x, h / 2 - y * h * 0.36)
+      else ctx.moveTo(x, h / 2 - y * h * 0.36)
+    }
+    ctx.globalAlpha = (frame.on ? 0.3 : 0.12) + (frame.on ? 0.5 : 0.1) * (1 - Math.abs(o))
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+}
+
+// The magnitude of a two pole filter at a frequency, relative to its cutoff.
+function response(type: FilterType, ratio: number, q: number) {
+  const x = ratio * ratio
+  const lowpass = 1 / Math.hypot(1 - x, ratio / q)
+  return type === 'bandpass' ? (ratio / q) * lowpass : lowpass
+}
+
+// Filter: the response curve over 20 Hz to 20 kHz, moving with the sounding cutoff.
+export function drawFilter(ctx: CanvasRenderingContext2D, w: number, h: number, _time: number, frame: LayerFrame) {
+  const { drone, palette } = frame
+  const live = soundingPoint(drone, frame.home, frame.bars) ?? frame.home
+  const cutoffHz = 40 * Math.pow(14000 / 40, paramAt(drone, 'cutoff', live) / 100)
+  const q = 0.7 + (paramAt(drone, 'res', live) / 100) * 9
+  const top = h * 0.2
+  const floor = h - 3
+  const curve: Point[] = []
+  for (let x = 0; x <= w; x += 2) {
+    const hz = 20 * Math.pow(1000, x / w)
+    const gain = clamp(response(drone.filter, hz / cutoffHz, q), 0, 4)
+    curve.push([x, clamp(floor - (gain / 4) * (floor - top) * 1.6, 2, floor)])
+  }
+  ctx.globalAlpha = frame.on ? 1 : 0.4
+  ctx.beginPath()
+  ctx.moveTo(0, floor)
+  curve.forEach(([x, y]) => ctx.lineTo(x, y))
+  ctx.lineTo(w, floor)
+  ctx.closePath()
+  ctx.fillStyle = palette.fill
+  ctx.fill()
+  ctx.beginPath()
+  curve.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+  ctx.lineWidth = 1.6
+  ctx.strokeStyle = palette.wave
+  ctx.stroke()
+  ctx.globalAlpha = 1
+}

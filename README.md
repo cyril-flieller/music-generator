@@ -33,7 +33,7 @@ npm run format:check # prettier --check src
 
 ## Deploy
 
-Pushing to `main` runs lint, typecheck, tests and build, then deploys to GitHub Pages through `.github/workflows/deploy.yml`. In the repo settings, set Pages > Source to "GitHub Actions".
+Pull requests and pushes to `main` run lint, typecheck, tests, build and e2e through `.github/workflows/ci.yml`. The site deploys to GitHub Pages only when a release is created: merging the Release Please PR runs `.github/workflows/deploy.yml`, which can also be started by hand. In the repo settings, set Pages > Source to "GitHub Actions".
 
 ## Layout
 

@@ -63,14 +63,19 @@ describe('a triad outside the mode in a scene', () => {
     expect(slots(varied)[2].quality).toBeUndefined()
   })
 
-  it('clears the quality when the degree or the type is set, and keeps it on a locked slot', () => {
+  it('clears the quality when the degree is set, and keeps it on a locked slot', () => {
     const s = state()
     expect(slots(act(s, { type: 'progression/setDegree', index: 1, degree: 5 }))[1]).toEqual(slot(5))
-    expect(slots(act(s, { type: 'progression/setType', index: 2, chordType: '7' }))[2]).toEqual(slot(4, { type: '7' }))
     const locked = act(s, { type: 'progression/toggleLock', index: 1 })
     expect(slots(act(locked, { type: 'progression/setDegree', index: 1, degree: 5 }))[1]).toEqual(
       slot(5, { quality: 'major', locked: true }),
     )
+  })
+
+  it('keeps the quality when the type is set: a seventh on E major is E7', () => {
+    const s = act(state(), { type: 'progression/setType', index: 2, chordType: '7' })
+    expect(slots(s)[2]).toEqual(slot(4, { type: '7', quality: 'major' }))
+    expect(sceneChords(s.editor.draft.chords)[2].symbol).toBe('E7')
   })
 
   it('keeps the quality when slots are swapped', () => {
@@ -121,14 +126,14 @@ describe('a triad outside the mode in a file', () => {
     expect(read(json).scenes[s.parts[0].sceneId].chords.slots[0]).toEqual(slot(0))
   })
 
-  it('drops a quality on a type that is not a triad, and one it does not know', () => {
+  it('keeps a quality on a type that takes it and drops one it does not know', () => {
     const { s } = song()
     const json = JSON.parse(serializeSong(s))
     const raw = json.scenes[s.parts[0].sceneId].chords.slots
     raw[0] = { ...raw[0], type: '7', quality: 'major' }
     raw[1] = { ...raw[1], quality: 'diminished' }
     const back = read(json).scenes[s.parts[0].sceneId].chords.slots
-    expect(back[0]).toEqual(slot(0, { type: '7' }))
+    expect(back[0]).toEqual(slot(0, { type: '7', quality: 'major' }))
     expect(back[1]).toEqual(slot(3))
   })
 })

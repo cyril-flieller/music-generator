@@ -1,7 +1,7 @@
 import { DRUM_PATTERNS, nextHit, patternRows } from '../theory/drums'
 import { RHYTHMS, defaultStyleRhythm, styleRhythmsFor } from '../theory/bassRhythms'
 import { CHANGE_PATTERNS, CHORD_RHYTHMS } from '../theory/comping'
-import { FEELS, diatonic, feelIn, feelOf, plainSlot, presetByName } from '../theory/presets'
+import { FEELS, diatonic, feelIn, feelOf, plainSlot, presetByName, settled } from '../theory/presets'
 import {
   RANDOM,
   anotherPreset,
@@ -395,16 +395,22 @@ export function reducer(s: EditorState, a: Action): EditorState {
     case 'progression/swap':
       return swap(s, a.from, a.to)
     case 'progression/setType':
-      return editSlot(s, a.index, (slot) => ({ ...(slot.locked ? slot : diatonic(slot)), type: a.chordType }))
+      return editSlot(s, a.index, (slot) => settled({ ...slot, type: a.chordType }))
     case 'progression/setDegree':
       return editSlot(s, a.index, (slot) => ({ ...(slot.locked ? slot : diatonic(slot)), degree: a.degree }))
 
     case 'progression/setQuality':
-      return editSlot(s, a.index, ({ quality: _quality, ...slot }) => ({
-        ...slot,
-        type: 'triad',
-        ...(a.quality ? { quality: a.quality } : {}),
-      }))
+      return editSlot(s, a.index, ({ quality: _quality, ...slot }) =>
+        settled({ ...slot, ...(a.quality ? { quality: a.quality } : {}) }),
+      )
+    case 'progression/setAlter':
+      return editSlot(s, a.index, ({ alter: _alter, ...slot }) =>
+        settled({ ...slot, ...(a.alter ? { alter: a.alter } : {}) }),
+      )
+    case 'progression/setSeventh':
+      return editSlot(s, a.index, ({ seventh: _seventh, ...slot }) =>
+        settled({ ...slot, ...(a.seventh ? { seventh: a.seventh } : {}) }),
+      )
     case 'scene/meter':
       return mapDraft(s, (d) => inMeter(d, a.meter))
 

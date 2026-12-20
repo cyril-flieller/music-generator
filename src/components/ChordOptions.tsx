@@ -1,7 +1,16 @@
 import { Button, Text } from '@mantine/core'
 import { IconArrowsShuffle, IconLock, IconLockOpen, IconMetronome } from '@tabler/icons-react'
 import type { ReactNode, Ref } from 'react'
-import { buildChord, validTypes, type Chord, type ChordType, type Quality } from '../theory/chords'
+import {
+  buildChord,
+  seventhsOf,
+  validTypes,
+  type Alter,
+  type Chord,
+  type ChordType,
+  type Quality,
+  type Seventh,
+} from '../theory/chords'
 import { noteName } from '../theory/notes'
 import { CHORD_RHYTHMS } from '../theory/comping'
 import type { SpelledNote } from '../theory/notes'
@@ -15,12 +24,24 @@ const SAME = '__same'
 
 // A type button shows what the type adds to the root, which the card already names. A bare triad says its quality.
 const QUALITY: Record<string, string> = { '': 'maj', '°': 'dim', '+': 'aug' }
-// A triad that is not the one of the key is chosen here, by its third.
+// A chord that is not the one of the key is built here: the triad it sits on, a flat or sharp root, its seventh.
 const QUALITY_CHOICES: [Quality | null, string][] = [
   [null, 'From the key'],
   ['major', 'Major'],
   ['minor', 'Minor'],
+  ['dim', 'Dim'],
+  ['aug', 'Aug'],
 ]
+const ALTER_CHOICES: [Alter | null, string, string][] = [
+  [-1, '♭', 'Flat root'],
+  [null, '♮', 'Natural root'],
+  [1, '♯', 'Sharp root'],
+]
+const SEVENTH_CHOICES: Record<Seventh, [string, string]> = {
+  dominant: ['♭7', 'Dominant seventh'],
+  major: ['maj7', 'Major seventh'],
+  minor: ['°7', 'Diminished seventh'],
+}
 
 const suffixOf = (chord: Chord) => {
   const root = noteName(chord.root)
@@ -40,6 +61,8 @@ interface Props {
   onReroll: () => void
   onSetType: (type: ChordType) => void
   onSetQuality: (quality: Quality | null) => void
+  onSetAlter: (alter: Alter | null) => void
+  onSetSeventh: (seventh: Seventh) => void
   onSetDegree: (degree: number) => void
   onRhythm: (rhythm: string | null) => void
   onSelectOpen: (open: boolean) => void
@@ -60,6 +83,8 @@ function Field({ label, wide, children }: { label: string; wide?: boolean; child
 // only grey in it is the buttons and the pickers.
 export function ChordOptions(props: Props) {
   const { chord, slot, scale } = props
+  const built = { quality: chord.quality, alter: chord.alter }
+  const sevenths = chord.seventh && chord.quality ? seventhsOf(chord.type, chord.quality) : []
   return (
     <div className="card-options" role="group" aria-label={`${chord.symbol} options`} ref={props.panel}>
       <div className="opt-grid">
@@ -81,7 +106,7 @@ export function ChordOptions(props: Props) {
           />
         </div>
         <Field label="Root" wide>
-          <div className="opt-picks">
+          <div className="opt-picks" role="group" aria-label="Chord root">
             {scale.map((_, d) => {
               const option = buildChord(scale, d, slot.type)
               return (
@@ -103,28 +128,27 @@ export function ChordOptions(props: Props) {
             })}
           </div>
         </Field>
-        <Field label="Type" wide>
-          <div className="opt-picks">
-            {validTypes(scale, chord.degree, chord.quality).map((t) => (
+        <Field label="Root shift" wide>
+          <div className="opt-picks choices" role="group" aria-label="Chord root shift">
+            {ALTER_CHOICES.map(([alter, label, name]) => (
               <Button
-                key={t}
-                aria-label={buildChord(scale, chord.degree, t, chord.quality).symbol}
-                title={buildChord(scale, chord.degree, t, chord.quality).symbol}
+                key={name}
                 size="compact-xs"
                 variant="light"
                 color="gray"
-                className="opt-btn opt-pick"
-                data-active={chord.type === t || undefined}
-                aria-pressed={chord.type === t}
-                onClick={() => props.onSetType(t)}
+                className="opt-btn opt-choice"
+                aria-label={name}
+                data-active={(chord.alter ?? null) === alter || undefined}
+                aria-pressed={(chord.alter ?? null) === alter}
+                onClick={() => props.onSetAlter(alter)}
               >
-                {suffixOf(buildChord(scale, chord.degree, t, chord.quality))}
+                {label}
               </Button>
             ))}
           </div>
         </Field>
         <Field label="Quality" wide>
-          <div className="opt-picks quality" role="group" aria-label="Chord quality">
+          <div className="opt-picks choices" role="group" aria-label="Chord quality">
             {QUALITY_CHOICES.map(([quality, label]) => (
               <Button
                 key={label}
@@ -134,6 +158,7 @@ export function ChordOptions(props: Props) {
                 className="opt-btn opt-choice"
                 data-active={(chord.quality ?? null) === quality || undefined}
                 aria-pressed={(chord.quality ?? null) === quality}
+                disabled={quality === null && chord.alter !== undefined}
                 onClick={() => props.onSetQuality(quality)}
               >
                 {label}
@@ -141,6 +166,47 @@ export function ChordOptions(props: Props) {
             ))}
           </div>
         </Field>
+        <Field label="Type" wide>
+          <div className="opt-picks" role="group" aria-label="Chord type">
+            {validTypes(scale, chord.degree, built).map((t) => (
+              <Button
+                key={t}
+                aria-label={buildChord(scale, chord.degree, t, built).symbol}
+                title={buildChord(scale, chord.degree, t, built).symbol}
+                size="compact-xs"
+                variant="light"
+                color="gray"
+                className="opt-btn opt-pick"
+                data-active={chord.type === t || undefined}
+                aria-pressed={chord.type === t}
+                onClick={() => props.onSetType(t)}
+              >
+                {suffixOf(buildChord(scale, chord.degree, t, built))}
+              </Button>
+            ))}
+          </div>
+        </Field>
+        {sevenths.length > 1 && (
+          <Field label="Seventh" wide>
+            <div className="opt-picks choices" role="group" aria-label="Chord seventh">
+              {sevenths.map((seventh) => (
+                <Button
+                  key={seventh}
+                  size="compact-xs"
+                  variant="light"
+                  color="gray"
+                  className="opt-btn opt-choice"
+                  aria-label={SEVENTH_CHOICES[seventh][1]}
+                  data-active={chord.seventh === seventh || undefined}
+                  aria-pressed={chord.seventh === seventh}
+                  onClick={() => props.onSetSeventh(seventh)}
+                >
+                  {SEVENTH_CHOICES[seventh][0]}
+                </Button>
+              ))}
+            </div>
+          </Field>
+        )}
         <Field label="Rhythm" wide>
           <OptionSelect
             size="xs"

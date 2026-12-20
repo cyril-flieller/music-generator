@@ -1,7 +1,7 @@
 import type { Mix } from '../audio/fx'
 import type { MelodyTrack } from '../audio/transport'
 import type { BassOptions, BassStyle } from '../theory/bassTypes'
-import type { ChordType, Quality } from '../theory/chords'
+import type { Alter, ChordType, Quality, Seventh } from '../theory/chords'
 import type { DrumVoice } from '../theory/drums'
 import type { DroneParam } from '../theory/droneTypes'
 import type { MelodyNote } from '../theory/melody'
@@ -33,6 +33,8 @@ export type ProgressionAction =
   | { type: 'progression/setType'; index: number; chordType: ChordType }
   | { type: 'progression/setDegree'; index: number; degree: number }
   | { type: 'progression/setQuality'; index: number; quality: Quality | null }
+  | { type: 'progression/setAlter'; index: number; alter: Alter | null }
+  | { type: 'progression/setSeventh'; index: number; seventh: Seventh | null }
 
 export type ChordsAction =
   | { type: 'chords/sound'; sound: string }

@@ -66,6 +66,8 @@ function Section({ playing, changes = 'bar' }: { playing: number | null; changes
             onReroll: noop,
             onSetType: noop,
             onSetQuality: noop,
+            onSetAlter: noop,
+            onSetSeventh: noop,
             onSetDegree: noop,
             onSwap: noop,
           }}

@@ -1,4 +1,13 @@
-import { CHORD_TYPES, DEGREE_FUNCTION, validTypes, type ChordType, type Quality } from './chords'
+import {
+  CHORD_TYPES,
+  DEGREE_FUNCTION,
+  isBorrowed,
+  seventhsOf,
+  typeFits,
+  validTypes,
+  type Alteration,
+  type ChordType,
+} from './chords'
 import type { BassStyle } from './bassTypes'
 import type { SpelledNote } from './notes'
 import { pick, type Rng } from './random'
@@ -215,22 +224,32 @@ export function randomType(scale: SpelledNote[], degree: number, rng: Rng): Chor
   return types[types.length - 1]
 }
 
-export interface Slot extends PresetChord {
+// An alteration is a chord that is not the one of the key. Absent reads as diatonic.
+export interface Slot extends PresetChord, Alteration {
   locked: boolean
-  // A triad whose third is not the one of the key. Absent reads as diatonic.
-  quality?: Quality
 }
 
 // What a slot keeps when it is stored: the keyed id and anything else does not belong to the scene.
-export const plainSlot = ({ degree, type, locked, quality }: Slot): Slot => ({
+export const plainSlot = ({ degree, type, locked, quality, alter, seventh }: Slot): Slot => ({
   degree,
   type,
   locked,
   ...(quality ? { quality } : {}),
+  ...(alter ? { alter } : {}),
+  ...(seventh ? { seventh } : {}),
 })
 
-// The chord of a slot the user has not chosen: the key decides its quality again.
-export const diatonic = <T extends Slot>({ quality: _quality, ...slot }: T): T => slot as T
+// The chord of a slot the user has not chosen: the key decides its chord again.
+export const diatonic = <T extends Slot>({ quality: _q, alter: _a, seventh: _s, ...slot }: T): T => slot as T
+
+// A slot whose fields agree: nothing of an alteration without one, a type the quality takes, a seventh the type takes.
+export function settled<T extends Slot>(slot: T): T {
+  if (!isBorrowed(slot)) return diatonic(slot)
+  const quality = slot.quality ?? 'major'
+  const type = typeFits(slot.type, quality) ? slot.type : 'triad'
+  const { seventh, ...rest } = slot
+  return (seventh && seventhsOf(type, quality).includes(seventh) ? { ...rest, type, seventh } : { ...rest, type }) as T
+}
 
 export function randomChord(scale: SpelledNote[], rng: Rng, avoid?: number): PresetChord {
   const degree = pick(

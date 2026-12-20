@@ -94,7 +94,8 @@ test('a chord takes the major quality in a minor key', async ({ page }) => {
 
   const card = page.locator('.chord-card').first()
   await card.getByRole('button', { name: 'Chord options' }).click()
-  await card.locator('.opt-picks').first().getByText('D', { exact: true }).click()
+  await card.getByRole('group', { name: 'Chord root' }).getByText('D', { exact: true }).click()
+  await card.getByRole('group', { name: 'Chord type' }).getByRole('button').first().click()
   const symbol = card.locator('.chord-name .box-title')
   const roman = card.locator('.chord-name .roman')
   await expect(symbol).toHaveText(/^Dm/)
@@ -110,6 +111,48 @@ test('a chord takes the major quality in a minor key', async ({ page }) => {
   await expect(roman).toHaveText('iv')
 
   await quality.getByRole('button', { name: 'Major' }).click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+})
+
+test('a chord takes a flat root and a seventh outside the key', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await pick(page, 'Key', 'C')
+  await pick(page, 'Scale', 'Major')
+  await pick(page, 'Mode', 'Ionian (major)')
+
+  const card = page.locator('.chord-card').first()
+  await card.getByRole('button', { name: 'Chord options' }).click()
+  await card.getByRole('group', { name: 'Chord root' }).getByText('B', { exact: true }).click()
+  await card.getByRole('group', { name: 'Chord type' }).getByRole('button').first().click()
+  const symbol = card.locator('.chord-name .box-title')
+  const roman = card.locator('.chord-name .roman')
+  await expect(symbol).toHaveText('B°')
+
+  await card.getByRole('button', { name: 'Flat root' }).click()
+  await expect(symbol).toHaveText('B♭')
+  await expect(roman).toHaveText('♭VII')
+  await expect(card.getByRole('button', { name: 'Flat root' })).toHaveAttribute('aria-pressed', 'true')
+
+  await card.getByRole('button', { name: 'B♭7', exact: true }).click()
+  await expect(symbol).toHaveText('B♭7')
+  const seventh = card.getByRole('group', { name: 'Chord seventh' })
+  await expect(seventh.getByRole('button', { name: 'Dominant seventh' })).toHaveAttribute('aria-pressed', 'true')
+
+  await seventh.getByRole('button', { name: 'Major seventh' }).click()
+  await expect(symbol).toHaveText('B♭maj7')
+  await expect(roman).toHaveText('♭VIImaj7')
+  await seventh.getByRole('button', { name: 'Dominant seventh' }).click()
+  await expect(symbol).toHaveText('B♭7')
+
+  await card.getByRole('group', { name: 'Chord quality' }).getByRole('button', { name: 'Minor' }).click()
+  await expect(symbol).toHaveText('B♭m7')
+  await card.getByRole('group', { name: 'Chord root shift' }).getByRole('button', { name: 'Natural root' }).click()
+  await expect(symbol).toHaveText('Bm7')
+
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
   await page.getByRole('button', { name: 'Stop' }).click()

@@ -6,7 +6,7 @@ import type { ReorderDrag } from '../hooks/useReorder'
 import { clsx } from '../util/clsx'
 import type { View } from './sceneContext'
 import { useToneContext } from '../hooks/usePrefs'
-import type { Chord, ChordType, Quality } from '../theory/chords'
+import type { Alter, Chord, ChordType, Quality, Seventh } from '../theory/chords'
 import { CHORD_RHYTHMS } from '../theory/comping'
 import { chordMarks } from '../theory/marks'
 import { noteName, type SpelledNote } from '../theory/notes'
@@ -46,6 +46,8 @@ interface Props {
   onReroll: () => void
   onSetType: (type: ChordType) => void
   onSetQuality: (quality: Quality | null) => void
+  onSetAlter: (alter: Alter | null) => void
+  onSetSeventh: (seventh: Seventh) => void
   onSetDegree: (degree: number) => void
   rhythm: string | null
   meter?: Meter
@@ -171,6 +173,8 @@ export function ChordCard(props: Props) {
             onReroll={props.onReroll}
             onSetType={props.onSetType}
             onSetQuality={props.onSetQuality}
+            onSetAlter={props.onSetAlter}
+            onSetSeventh={props.onSetSeventh}
             onSetDegree={props.onSetDegree}
             onRhythm={props.onRhythm}
             onSelectOpen={setSelectOpen}

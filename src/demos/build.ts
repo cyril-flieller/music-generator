@@ -2,7 +2,8 @@ import { TRACK_CHANNEL, trackBus, type Channel } from '../audio/fx'
 import type { MelodyTrack } from '../audio/transport'
 import { defaultStyleRhythm } from '../theory/bassRhythms'
 import type { BassStyle } from '../theory/bassTypes'
-import type { ChordType } from '../theory/chords'
+import { CHORD_TYPES, type Alter, type ChordType, type Quality, type Seventh } from '../theory/chords'
+import { settled } from '../theory/presets'
 import { parseNote } from '../theory/notes'
 import type { MelodyNote } from '../theory/melody'
 import { RANDOM } from '../theory/progression'
@@ -59,8 +60,7 @@ export interface SceneSpec {
   key: string
   mode: string
   meter?: Meter
-  // Degrees from 1 with an optional chord type, as in the presets: "1 5:7 6 4". "4:maj" and "2:min" are a major or
-  // minor triad whatever the key has there.
+  // Degrees from 1 with an optional chord type, as in the presets: "1 5:7 6 4". See slotsOf for the chords outside the key.
   chords: string
   changes?: string
   rhythm: string
@@ -77,12 +77,33 @@ export interface PartSpec {
   scene: SceneSpec
 }
 
-function slotsOf(chords: string): Scene['chords']['slots'] {
+const QUALITY_WORDS: Record<string, Quality> = { maj: 'major', min: 'minor', dim: 'dim', aug: 'aug' }
+const SEVENTH_WORDS: Record<string, Seventh> = { dom7: 'dominant', maj7: 'major', dim7: 'minor' }
+
+// A chord is a degree from 1, with a b or a # in front to move its root, then parts after colons in any order:
+//   a quality: maj, min, dim or aug, the triad it is built on instead of the one of the key
+//   a type: triad, sus2, sus4, 6, add9, 7, 7sus4 or 9
+//   a seventh: dom7, maj7 or dim7, which is a 7 chord when no type is named
+// "5:7" is the 7 of the key on the fifth, "4:maj" a major triad on the fourth, "b7:maj" Bb in C, "#4:dim" F#dim in C,
+// "5:maj:7" a dominant seventh on the fifth in a minor key, "b7:maj:maj7" a Bbmaj7.
+export function slotsOf(chords: string): Scene['chords']['slots'] {
   return chords.split(' ').map((token) => {
-    const [degree, kind = 'triad'] = token.split(':')
-    const quality = kind === 'maj' ? 'major' : kind === 'min' ? 'minor' : undefined
-    const type = quality ? 'triad' : (kind as ChordType)
-    return { degree: Number(degree) - 1, type, locked: false, ...(quality ? { quality } : {}) }
+    const [head, ...parts] = token.split(':')
+    const alter: Alter | undefined = head.startsWith('b') ? -1 : head.startsWith('#') ? 1 : undefined
+    const slot: Scene['chords']['slots'][number] = {
+      degree: Number(alter ? head.slice(1) : head) - 1,
+      type: 'triad',
+      locked: false,
+      ...(alter ? { alter } : {}),
+    }
+    for (const part of parts) {
+      if (part in QUALITY_WORDS) slot.quality = QUALITY_WORDS[part]
+      else if (part in SEVENTH_WORDS) slot.seventh = SEVENTH_WORDS[part]
+      else if (CHORD_TYPES.includes(part as ChordType)) slot.type = part as ChordType
+      else throw new Error(`Unknown chord part "${part}" in "${token}"`)
+    }
+    if (slot.seventh && slot.type === 'triad') slot.type = '7'
+    return settled(slot)
   })
 }
 

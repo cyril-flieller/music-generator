@@ -4,7 +4,7 @@ import { useRef, type ReactNode } from 'react'
 import { REFERENCE_LABEL, ROLE_NAMES, toneOfDegree, toneOfRole } from '../display/tones'
 import { usePrefs } from '../hooks/usePrefs'
 import { CHORD_RHYTHMS } from '../theory/comping'
-import type { ChordType, Quality, Role } from '../theory/chords'
+import type { Alter, ChordType, Quality, Role, Seventh } from '../theory/chords'
 import { noteName } from '../theory/notes'
 import { RANDOM, type Progression } from '../theory/progression'
 import type { GuitarShape } from '../voicing/guitar'
@@ -40,6 +40,8 @@ interface ChordActions {
   onReroll: (i: number) => void
   onSetType: (i: number, type: ChordType) => void
   onSetQuality: (i: number, quality: Quality | null) => void
+  onSetAlter: (i: number, alter: Alter | null) => void
+  onSetSeventh: (i: number, seventh: Seventh) => void
   onSetDegree: (i: number, degree: number) => void
   onSwap: (from: number, to: number) => void
 }
@@ -184,6 +186,8 @@ export function ChordsSection(p: Props) {
             onReroll={() => actions.onReroll(i)}
             onSetType={(t) => actions.onSetType(i, t)}
             onSetQuality={(q) => actions.onSetQuality(i, q)}
+            onSetAlter={(a) => actions.onSetAlter(i, a)}
+            onSetSeventh={(x) => actions.onSetSeventh(i, x)}
             onSetDegree={(d) => actions.onSetDegree(i, d)}
             rhythm={p.rhythmOverrides[i] ?? null}
             meter={meter}

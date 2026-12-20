@@ -148,10 +148,17 @@ describe('progression/setQuality', () => {
   }
   const slotOf = (s: EditorState, i: number) => draft(s).chords.slots[i]
 
-  it('sets the quality, forces a triad and marks the preset modified', () => {
+  it('sets the quality, keeps a type it takes and marks the preset modified', () => {
     const s = act(minor(), { type: 'progression/setType', index: 1, chordType: '7' })
     const next = act(s, { type: 'progression/setQuality', index: 1, quality: 'major' })
-    expect(slotOf(next, 1)).toMatchObject({ type: 'triad', quality: 'major' })
+    expect(slotOf(next, 1)).toMatchObject({ type: '7', quality: 'major' })
+    const dim = act(next, { type: 'progression/setQuality', index: 1, quality: 'dim' })
+    expect(slotOf(dim, 1)).toMatchObject({ type: '7', quality: 'dim' })
+    const sus = act(minor(), { type: 'progression/setType', index: 1, chordType: 'sus4' })
+    expect(slotOf(act(sus, { type: 'progression/setQuality', index: 1, quality: 'aug' }), 1)).toMatchObject({
+      type: 'triad',
+      quality: 'aug',
+    })
     expect(draft(next).chords.modified).toBe(true)
   })
 

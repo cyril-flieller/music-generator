@@ -19,31 +19,31 @@ const names = (tones: { letter: number; acc: number; pc: number }[]) => tones.ma
 
 describe('a triad outside the mode', () => {
   it('spells D major in A minor as D F♯ A and E major as E G♯ B', () => {
-    const d = buildChord(A_MINOR, 3, 'triad', 'major')
+    const d = buildChord(A_MINOR, 3, 'triad', { quality: 'major' })
     expect(names(d.tones)).toEqual(['D', 'F♯', 'A'])
     expect(d.symbol).toBe('D')
-    const e = buildChord(A_MINOR, 4, 'triad', 'major')
+    const e = buildChord(A_MINOR, 4, 'triad', { quality: 'major' })
     expect(names(e.tones)).toEqual(['E', 'G♯', 'B'])
     expect(e.symbol).toBe('E')
   })
 
   it('shows the quality in the numeral', () => {
     expect(buildChord(A_MINOR, 3).roman).toBe('iv')
-    expect(buildChord(A_MINOR, 3, 'triad', 'major').roman).toBe('IV')
-    expect(buildChord(A_MINOR, 4, 'triad', 'major').roman).toBe('V')
-    expect(buildChord(A_MINOR, 0, 'triad', 'major').roman).toBe('I')
+    expect(buildChord(A_MINOR, 3, 'triad', { quality: 'major' }).roman).toBe('IV')
+    expect(buildChord(A_MINOR, 4, 'triad', { quality: 'major' }).roman).toBe('V')
+    expect(buildChord(A_MINOR, 0, 'triad', { quality: 'major' }).roman).toBe('I')
   })
 
   it('makes a major degree minor, with the third on its letter', () => {
     const c = scaleOf('C', 'major-0')
-    const f = buildChord(c, 3, 'triad', 'minor')
+    const f = buildChord(c, 3, 'triad', { quality: 'minor' })
     expect(names(f.tones)).toEqual(['F', 'A♭', 'C'])
     expect(f.symbol).toBe('Fm')
     expect(f.roman).toBe('iv')
   })
 
   it('spells the fifth of a diminished degree', () => {
-    const b = buildChord(scaleOf('C', 'major-0'), 6, 'triad', 'major')
+    const b = buildChord(scaleOf('C', 'major-0'), 6, 'triad', { quality: 'major' })
     expect(names(b.tones)).toEqual(['B', 'D♯', 'F♯'])
     expect(b.symbol).toBe('B')
     expect(b.roman).toBe('VII')
@@ -51,8 +51,8 @@ describe('a triad outside the mode', () => {
 
   it('keeps the root on the scale degree and the intervals of the quality', () => {
     for (let d = 0; d < 7; d++) {
-      const major = buildChord(A_MINOR, d, 'triad', 'major')
-      const minor = buildChord(A_MINOR, d, 'triad', 'minor')
+      const major = buildChord(A_MINOR, d, 'triad', { quality: 'major' })
+      const minor = buildChord(A_MINOR, d, 'triad', { quality: 'minor' })
       expect(major.root).toEqual(A_MINOR[d])
       expect(major.intervals).toEqual([0, 4, 7])
       expect(minor.intervals).toEqual([0, 3, 7])
@@ -62,9 +62,9 @@ describe('a triad outside the mode', () => {
   })
 
   it('gives the chord the key scale with its third and fifth in place of the key ones', () => {
-    const d = buildChord(A_MINOR, 3, 'triad', 'major')
+    const d = buildChord(A_MINOR, 3, 'triad', { quality: 'major' })
     expect(names(d.scale)).toEqual(['A', 'B', 'C', 'D', 'E', 'F♯', 'G'])
-    const e = buildChord(A_MINOR, 4, 'triad', 'major')
+    const e = buildChord(A_MINOR, 4, 'triad', { quality: 'major' })
     expect(names(e.scale)).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G♯'])
   })
 
@@ -76,26 +76,35 @@ describe('a triad outside the mode', () => {
     }
   })
 
-  it('applies to a triad only', () => {
-    for (const type of CHORD_TYPES.filter((t) => t !== 'triad')) {
-      const plain = buildChord(A_MINOR, 3, type)
-      expect(buildChord(A_MINOR, 3, type, 'major')).toEqual(plain)
-    }
+  it('builds every other type from the chosen triad, not from the key', () => {
+    const d = (type: (typeof CHORD_TYPES)[number]) => buildChord(A_MINOR, 3, type, { quality: 'major' })
+    expect(d('7').symbol).toBe('D7')
+    expect(names(d('7').tones)).toEqual(['D', 'F♯', 'A', 'C'])
+    expect(d('9').symbol).toBe('D9')
+    expect(d('6').symbol).toBe('D6')
+    expect(d('add9').symbol).toBe('Dadd9')
+    expect(d('sus2').symbol).toBe('Dsus2')
+    expect(d('sus4').symbol).toBe('Dsus4')
+    expect(d('7sus4').symbol).toBe('D7sus4')
+    expect(buildChord(A_MINOR, 3, '7').symbol).toBe('Dm7')
   })
 
-  it('offers the triad only', () => {
-    expect(validTypes(A_MINOR, 3, 'major')).toEqual(['triad'])
+  it('offers the types the quality takes', () => {
+    expect(validTypes(A_MINOR, 3, { quality: 'major' })).toEqual([...CHORD_TYPES])
+    expect(validTypes(A_MINOR, 3, { quality: 'minor' })).toEqual([...CHORD_TYPES])
+    expect(validTypes(A_MINOR, 3, { quality: 'dim' })).toEqual(['triad', '7'])
+    expect(validTypes(A_MINOR, 3, { quality: 'aug' })).toEqual(['triad', '7'])
     expect(validTypes(A_MINOR, 3).length).toBeGreaterThan(1)
   })
 
   it('names the notes of the chord by its own spelling', () => {
-    const d = buildChord(A_MINOR, 3, 'triad', 'major')
+    const d = buildChord(A_MINOR, 3, 'triad', { quality: 'major' })
     expect(nameOfNote(66, d, A_MINOR)).toBe('F♯')
   })
 })
 
 describe('what plays over a triad outside the mode', () => {
-  const d = buildChord(A_MINOR, 3, 'triad', 'major')
+  const d = buildChord(A_MINOR, 3, 'triad', { quality: 'major' })
   const chords = [buildChord(A_MINOR, 0), d, buildChord(A_MINOR, 4), buildChord(A_MINOR, 0)]
   const pcs = (notes: { midi: number }[]) => new Set(notes.map((n) => mod(n.midi, 12)))
   const FSHARP = 6
@@ -186,7 +195,7 @@ describe('what plays over a triad outside the mode', () => {
 
   it('says in the follow hint which scale it plays', () => {
     expect(followHint({ mode: 'major-5', tonic: A_MINOR[0], chord: d, audible: true })).toBe(
-      'On: the key scale from D, with the D third and fifth over D. Off: A natural minor throughout.',
+      'On: the key scale from D, altered to fit over D. Off: A natural minor throughout.',
     )
   })
 })

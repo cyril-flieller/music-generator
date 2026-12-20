@@ -167,7 +167,7 @@ export function createImprovModel(settings: ImprovSettings) {
   })
 
   const triadOf = memo((i: number): TriadChoice => {
-    const triad = buildChord(scale, chords[i].degree, 'triad', chords[i].quality)
+    const triad = buildChord(scale, chords[i].degree, 'triad', chords[i])
     const shapes = stringSets
       .flatMap((set) =>
         triadShapes(
@@ -180,7 +180,9 @@ export function createImprovModel(settings: ImprovSettings) {
     return { triad, shapes }
   })
 
-  const colorIndex = chords.map((c) => chords.findIndex((d) => d.degree === c.degree && d.quality === c.quality))
+  const colorIndex = chords.map((c) =>
+    chords.findIndex((d) => d.degree === c.degree && d.quality === c.quality && d.alter === c.alter),
+  )
   let groups: TriadGroup[] | null = null
   const triadGroups = () =>
     (groups ??= [...new Set(colorIndex)].map((index) => ({

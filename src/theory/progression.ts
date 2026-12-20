@@ -1,4 +1,4 @@
-import { buildChord } from './chords'
+import { buildChord, isBorrowed } from './chords'
 import { parseNote, type SpelledNote } from './notes'
 import {
   FEELS,
@@ -58,9 +58,7 @@ export function categoryOf(scale: SpelledNote[]): TonicCategory {
 export function applyPreset(preset: Preset, previous: KeyedSlot[]): Progression {
   const target = presetChords(preset)
   const slots = target.map((c, i) => keyed({ ...c, locked: false }, previous, i))
-  const modified = slots.some(
-    (s, i) => s.degree !== target[i].degree || s.type !== target[i].type || s.quality !== undefined,
-  )
+  const modified = slots.some((s, i) => s.degree !== target[i].degree || s.type !== target[i].type || isBorrowed(s))
   return { source: preset.name, modified, slots }
 }
 

@@ -124,7 +124,7 @@ export function followHint({
   const key = getMode(mode)
   const { family } = key
   const own = chord.quality
-    ? `the key scale from ${noteName(chord.root)}, with the ${chord.symbol} third and fifth`
+    ? `the key scale from ${noteName(chord.root)}, altered to fit`
     : `${noteName(chord.root)} ${plain(getMode(modeId(family.id, (key.index + chord.degree) % family.modes.length)).name)}`
   const text = `On: ${own} over ${chord.symbol}. Off: ${noteName(tonic)} ${plain(key.name)} throughout.`
   return audible ? text : `${text} Same notes, changes pentatonic and positions.`

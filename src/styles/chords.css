@@ -192,9 +192,10 @@
   gap: var(--opt-gap);
 }
 
-.opt-picks.quality {
+.opt-picks.choices {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: var(--opt-h);
+  grid-template-rows: none;
+  grid-auto-rows: var(--opt-h);
 }
 
 .opt-grid .opt-btn .mantine-Button-inner {

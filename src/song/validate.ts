@@ -12,7 +12,7 @@ import {
   type Mix,
 } from '../audio/fx'
 import { BASS_SOUNDS, CHORD_SOUNDS, MELODY_SOUNDS } from '../audio/instruments'
-import type { MelodyTrack } from '../audio/transport'
+import { COMPACT_VIEWS, type MelodyTrack } from '../audio/transport'
 import { ARP_PATTERNS } from '../theory/arpeggio'
 import { BASS_STYLES, BASS_TUNINGS, RHYTHMS, STYLE_RHYTHMS, defaultStyleRhythm, type BassStyle } from '../theory/bass'
 import { CHORD_TYPES, QUALITY_IDS, SEVENTH_IDS } from '../theory/chords'
@@ -388,6 +388,7 @@ function validateTrack(raw: unknown, path: string): MelodyTrack {
   const t = obj(raw, path)
   if (t.kind !== 'pianoRoll') fail(`${path}.kind`, 'unsupported track kind')
   const id = whole(t.id, `${path}.id`, 1, MAX_ID)
+  const view = COMPACT_VIEWS.find((v) => v === t.compactView)
   return {
     kind: 'pianoRoll',
     id,
@@ -408,6 +409,7 @@ function validateTrack(raw: unknown, path: string): MelodyTrack {
     sound: known(t.sound, MELODY_SOUNDS, defaultMelody().sound),
     on: flag(t.on, `${path}.on`, true),
     transpose: whole(t.transpose, `${path}.transpose`, -48, 48, 0),
+    ...(view && { compactView: view }),
   }
 }
 

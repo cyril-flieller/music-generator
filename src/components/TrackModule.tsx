@@ -1,4 +1,4 @@
-import { Button, SegmentedControl, Stack, TextInput, Tooltip } from '@mantine/core'
+import { Button, Input, SegmentedControl, Stack, TextInput, Tooltip } from '@mantine/core'
 import { IconInfoCircle } from '@tabler/icons-react'
 import { memo, useCallback, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { toneOfDegree } from '../display/tones'
@@ -8,6 +8,7 @@ import { useRovingGrid } from '../hooks/useRovingGrid'
 import type { Cell } from '../hooks/rovingGrid'
 import type { Position } from '../types'
 import { MELODY_SOUNDS, playMelody, trackBus } from '../audio'
+import type { CompactView } from '../audio/transport'
 import type { MelodyTrack } from '../hooks/usePlayback'
 import type { Chord } from '../theory/chords'
 import { gapToNext, rollRange, STEPS_PER_BEAT, toggleNote, type Articulation, type MelodyNote } from '../theory/melody'
@@ -17,6 +18,7 @@ import { pitchName, rollNotes, type RollNote } from './rollTones'
 import { MoreMenu } from './MoreMenu'
 import { ModuleShell } from './ModuleShell'
 import { TrackSummary } from './compact/TrackSummary'
+import { useTrackView } from './compact/trackView'
 import { trackLabel } from '../song/names'
 import { barsLabel } from './song/format'
 import { trackKey } from './moduleLayout'
@@ -46,6 +48,20 @@ const shift = (semitones: number) => {
   const sign = semitones > 0 ? '+' : '−'
   const parts = [octaves && `${Math.abs(octaves)} oct`, rest && `${Math.abs(rest)} st`].filter(Boolean)
   return `${sign}${parts.join(' ')}`
+}
+
+const VIEW_CHOICES = [
+  { value: 'default', label: 'Default' },
+  { value: 'roll', label: 'Roll' },
+  { value: 'notes', label: 'Notes' },
+]
+
+// Default follows the display preference, so it is written as no field at all.
+function withView(track: MelodyTrack, view: CompactView | 'default'): MelodyTrack {
+  const next = { ...track }
+  if (view === 'default') delete next.compactView
+  else next.compactView = view
+  return next
 }
 
 interface Sounding {
@@ -353,6 +369,7 @@ export function TrackModule({ track, onChange }: Props) {
       ),
     [track.notes, track.transpose, chords, lengths, scale, noteColors],
   )
+  const view = useTrackView(track)
   const title = trackLabel(track.name)
   return (
     <ModuleShell
@@ -363,6 +380,8 @@ export function TrackModule({ track, onChange }: Props) {
         <TrackSummary
           track={track}
           heard={heard}
+          chords={chords}
+          scale={scale}
           lengths={lengths}
           bar={bar}
           position={position}
@@ -371,58 +390,12 @@ export function TrackModule({ track, onChange }: Props) {
             { label: 'Sound', value: MELODY_SOUNDS[track.sound]?.name ?? track.sound },
             { label: 'Notes', value: track.notes.length },
             { label: 'Length', value: barsLabel(Math.ceil(total / bar)) },
+            { label: 'View', value: view === 'notes' ? 'Notes' : 'Roll' },
           ]}
         />
       }
       aside={
         <div className="track-toolbar">
-          <div className="track-control">
-            <span className="track-control-label">Transpose</span>
-            <Button.Group>
-              {[
-                [-12, '−oct', '−oct: down an octave'],
-                [-1, '−', 'Down a semitone'],
-              ].map(([d, label, hint]) => (
-                <Button
-                  key={label}
-                  size="compact-xs"
-                  variant="default"
-                  aria-label={hint as string}
-                  title={hint as string}
-                  disabled={track.transpose + (d as number) < -LIMIT}
-                  onClick={() => onChange({ ...track, transpose: track.transpose + (d as number) })}
-                >
-                  {label}
-                </Button>
-              ))}
-              <Button
-                size="compact-xs"
-                variant="default"
-                className="track-transpose-value"
-                c="var(--text-body)"
-                title="Back to the original pitch"
-                onClick={() => onChange({ ...track, transpose: 0 })}
-              >
-                {shift(track.transpose)}
-              </Button>
-              {[
-                [1, '+', 'Up a semitone'],
-                [12, '+oct', '+oct: up an octave'],
-              ].map(([d, label, hint]) => (
-                <Button
-                  key={label}
-                  size="compact-xs"
-                  variant="default"
-                  aria-label={hint as string}
-                  title={hint as string}
-                  disabled={track.transpose + (d as number) > LIMIT}
-                  onClick={() => onChange({ ...track, transpose: track.transpose + (d as number) })}
-                >
-                  {label}
-                </Button>
-              ))}
-            </Button.Group>
-          </div>
           <div className="track-control">
             <span className="track-control-label">New notes</span>
             <SegmentedControl
@@ -484,6 +457,63 @@ export function TrackModule({ track, onChange }: Props) {
               value={track.sound}
               onChange={(v) => onChange({ ...track, sound: v })}
             />
+            <Input.Wrapper label="Transpose" size="xs">
+              <Button.Group w="100%">
+                {[
+                  [-12, '−oct', '−oct: down an octave'],
+                  [-1, '−', 'Down a semitone'],
+                ].map(([d, label, hint]) => (
+                  <Button
+                    key={label}
+                    size="compact-xs"
+                    variant="default"
+                    aria-label={hint as string}
+                    title={hint as string}
+                    disabled={track.transpose + (d as number) < -LIMIT}
+                    onClick={() => onChange({ ...track, transpose: track.transpose + (d as number) })}
+                  >
+                    {label}
+                  </Button>
+                ))}
+                <Button
+                  size="compact-xs"
+                  variant="default"
+                  className="track-transpose-value"
+                  c="var(--text-body)"
+                  title="Back to the original pitch"
+                  onClick={() => onChange({ ...track, transpose: 0 })}
+                >
+                  {shift(track.transpose)}
+                </Button>
+                {[
+                  [1, '+', 'Up a semitone'],
+                  [12, '+oct', '+oct: up an octave'],
+                ].map(([d, label, hint]) => (
+                  <Button
+                    key={label}
+                    size="compact-xs"
+                    variant="default"
+                    aria-label={hint as string}
+                    title={hint as string}
+                    disabled={track.transpose + (d as number) > LIMIT}
+                    onClick={() => onChange({ ...track, transpose: track.transpose + (d as number) })}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </Button.Group>
+            </Input.Wrapper>
+            <Input.Wrapper label="Compact view" size="xs">
+              <SegmentedControl
+                fullWidth
+                size="xs"
+                radius="md"
+                aria-label="Compact view"
+                value={track.compactView ?? 'default'}
+                onChange={(v) => onChange(withView(track, v as CompactView | 'default'))}
+                data={VIEW_CHOICES}
+              />
+            </Input.Wrapper>
           </MoreMenu>
         </div>
       }

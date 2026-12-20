@@ -1,3 +1,4 @@
+import { COMPACT_VIEWS, type CompactView } from '../audio/transport'
 import { defaultStorage, type StorageLike } from '../song/storage'
 import { deepEqual } from '../util/deepEqual'
 import { NOTE_COLORS, type NoteColors } from './tones'
@@ -13,12 +14,15 @@ export type Theme = (typeof THEMES)[number]
 export interface Prefs {
   noteColors: NoteColors
   theme: Theme
+  // How a piano roll track is drawn in its collapsed module, unless the track chooses its own.
+  rollView: CompactView
 }
 
-export const DEFAULT_PREFS: Prefs = { noteColors: 'chord', theme: 'auto' }
+export const DEFAULT_PREFS: Prefs = { noteColors: 'chord', theme: 'auto', rollView: 'roll' }
 
 const isNoteColors = (v: unknown): v is NoteColors => NOTE_COLORS.some((c) => c === v)
 const isTheme = (v: unknown): v is Theme => THEMES.some((t) => t === v)
+const isView = (v: unknown): v is CompactView => COMPACT_VIEWS.some((c) => c === v)
 
 // Anything that is not a valid stored envelope of this version gives the defaults, a field at a time.
 export function parsePrefs(text: string | null): Prefs {
@@ -38,6 +42,7 @@ export function parsePrefs(text: string | null): Prefs {
   return {
     noteColors: isNoteColors(stored.noteColors) ? stored.noteColors : DEFAULT_PREFS.noteColors,
     theme: isTheme(stored.theme) ? stored.theme : DEFAULT_PREFS.theme,
+    rollView: isView(stored.rollView) ? stored.rollView : DEFAULT_PREFS.rollView,
   }
 }
 

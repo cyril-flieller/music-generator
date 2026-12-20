@@ -29,16 +29,26 @@ describe('display preferences', () => {
     const storage = new FakeStorage()
     expect(createPrefsStore(storage).get().theme).toBe('auto')
     createPrefsStore(storage).set({ theme: 'dark' })
-    expect(createPrefsStore(storage).get()).toEqual({ noteColors: 'chord', theme: 'dark' })
+    expect(createPrefsStore(storage).get()).toEqual({ noteColors: 'chord', theme: 'dark', rollView: 'roll' })
   })
 
   it('ignore a theme that is not one of the three', () => {
     const text = JSON.stringify({ format: PREFS_FORMAT, version: 1, prefs: { noteColors: 'key', theme: 'sepia' } })
-    expect(parsePrefs(text)).toEqual({ noteColors: 'key', theme: 'auto' })
+    expect(parsePrefs(text)).toEqual({ noteColors: 'key', theme: 'auto', rollView: 'roll' })
+  })
+
+  it('start on the roll for the piano roll tracks, keep a chosen view on this device, and ignore any other value', () => {
+    const storage = new FakeStorage()
+    expect(createPrefsStore(storage).get().rollView).toBe('roll')
+    createPrefsStore(storage).set({ rollView: 'notes' })
+    expect(stored(storage).prefs.rollView).toBe('notes')
+    expect(createPrefsStore(storage).get().rollView).toBe('notes')
+    const text = JSON.stringify({ format: PREFS_FORMAT, version: 1, prefs: { noteColors: 'key', rollView: 'grid' } })
+    expect(parsePrefs(text)).toEqual({ noteColors: 'key', theme: 'auto', rollView: 'roll' })
   })
 
   it('start on By chord', () => {
-    expect(createPrefsStore(new FakeStorage()).get()).toEqual({ noteColors: 'chord', theme: 'auto' })
+    expect(createPrefsStore(new FakeStorage()).get()).toEqual({ noteColors: 'chord', theme: 'auto', rollView: 'roll' })
     expect(DEFAULT_PREFS.noteColors).toBe('chord')
   })
 
@@ -48,9 +58,9 @@ describe('display preferences', () => {
     expect(stored(storage)).toEqual({
       format: PREFS_FORMAT,
       version: PREFS_VERSION,
-      prefs: { noteColors: 'key', theme: 'auto' },
+      prefs: { noteColors: 'key', theme: 'auto', rollView: 'roll' },
     })
-    expect(createPrefsStore(storage).get()).toEqual({ noteColors: 'key', theme: 'auto' })
+    expect(createPrefsStore(storage).get()).toEqual({ noteColors: 'key', theme: 'auto', rollView: 'roll' })
   })
 
   it('tell their listeners once per change, and not when nothing changes', () => {
@@ -128,6 +138,7 @@ describe('display preferences', () => {
     expect(JSON.stringify(history)).toBe(before.history)
     expect(history.past).toHaveLength(0)
     expect(JSON.stringify(song)).not.toContain('noteColors')
+    expect(JSON.stringify(song)).not.toContain('rollView')
   })
 })
 

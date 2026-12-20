@@ -14,6 +14,7 @@ import {
 import { IconArrowsShuffle, IconGuitarPick, IconPiano } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { COMPACT_VIEWS, type CompactView } from '../audio/transport'
 import { THEMES, type Theme } from '../display/prefs'
 import { NOTE_COLORS, REFERENCE_LABEL } from '../display/tones'
 import type { Library } from '../hooks/useLibrary'
@@ -85,7 +86,7 @@ function Settings({
   songs: LibraryProps
 }) {
   const { family } = getMode(tonality.mode)
-  const { noteColors, set } = usePrefs()
+  const { noteColors, rollView, set } = usePrefs()
   const { colorScheme, setColorScheme } = useMantineColorScheme()
   return (
     <Stack gap="md">
@@ -166,6 +167,23 @@ function Settings({
         />
         <Text fz="xs" c="dimmed">
           Notes are colored {REFERENCE_LABEL[noteColors]}. Saved on this device, not in the song.
+        </Text>
+      </Stack>
+      <Stack gap={6}>
+        <Text fz="xs" fw={600} c="dimmed" tt="uppercase">
+          Piano roll compact view
+        </Text>
+        <SegmentedControl
+          radius="md"
+          w="fit-content"
+          aria-label="Piano roll compact view"
+          value={rollView}
+          onChange={(v) => set({ rollView: v as CompactView })}
+          data={COMPACT_VIEWS.map((value) => ({ value, label: value === 'roll' ? 'Roll' : 'Notes' }))}
+        />
+        <Text fz="xs" c="dimmed">
+          How piano roll tracks show their notes while collapsed, unless a track sets its own. Saved on this device, not
+          in the song.
         </Text>
       </Stack>
       <Stack gap={6}>

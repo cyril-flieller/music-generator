@@ -5,6 +5,19 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Chord progression generator</title>
+    <script>
+      // Sets the color scheme before the first paint, from the same preference the app saves, so a dark device never flashes white.
+      ;(function () {
+        var theme = 'auto'
+        try {
+          var saved = JSON.parse(localStorage.getItem('music-generator:prefs') || 'null')
+          if (saved && saved.prefs && ['light', 'dark', 'auto'].indexOf(saved.prefs.theme) > -1)
+            theme = saved.prefs.theme
+        } catch (e) {}
+        var dark = theme === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark'
+        document.documentElement.setAttribute('data-mantine-color-scheme', dark ? 'dark' : 'light')
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

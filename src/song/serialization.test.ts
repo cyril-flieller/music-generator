@@ -386,6 +386,11 @@ describe('mix channels', () => {
     }
     const [loud] = channel({ ...base, fx: [slot('eq', 1, { low: 40, mid: -40, midFreq: 1, high: 'x' })] }).fx
     expect(loud.params).toEqual({ low: 12, mid: -12, midFreq: 300, high: 0 })
+    const [swept] = channel({
+      ...base,
+      fx: [slot('envelope', 1, { mode: 'highpass', direction: 'sideways', range: 99, response: 0, mix: -1 })],
+    }).fx
+    expect(swept.params).toEqual({ ...defaultParams('envelope'), range: 5, response: 2, mix: 0 })
     const [crushed] = channel({ ...base, fx: [slot('lofi', 1, { bits: 99, tone: 5, mix: 3 })] }).fx
     expect(crushed.params).toEqual({ bits: 12, tone: 500, mix: 1 })
   })

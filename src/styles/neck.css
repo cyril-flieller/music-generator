@@ -9,26 +9,26 @@ svg.neck {
 }
 
 .neck-wood {
-  fill: #f6efe4;
-  stroke: #e2d6c2;
+  fill: var(--neck-wood);
+  stroke: var(--neck-wood-edge);
 }
 
 .inlay {
-  fill: #e2d6c2;
+  fill: var(--neck-inlay);
 }
 
 .neck-fret {
-  stroke: #c9bba4;
+  stroke: var(--neck-fret);
   stroke-width: 1.5;
 }
 
 .neck-nut {
-  stroke: #3d3a35;
+  stroke: var(--neck-nut);
   stroke-width: 5;
 }
 
 .neck-string {
-  stroke: #8d8475;
+  stroke: var(--neck-string);
 }
 
 .neck-fret-number {
@@ -81,13 +81,13 @@ g[data-art='ghost'] .neck-dot {
 .fade-scale .neck-dot,
 .fade-parent .neck-dot {
   fill: none;
-  stroke: var(--mantine-color-gray-6);
+  stroke: var(--text-dimmed);
   stroke-width: 1;
 }
 
 .fade-scale .neck-label,
 .fade-parent .neck-label {
-  fill: var(--mantine-color-gray-8);
+  fill: var(--text-body);
 }
 
 .fade-scale .neck-target,
@@ -123,7 +123,7 @@ g[data-art='ghost'] .neck-dot {
 
 .neck-target {
   fill: none;
-  stroke: var(--mantine-color-gray-6);
+  stroke: var(--text-dimmed);
   stroke-width: 1.25;
 }
 

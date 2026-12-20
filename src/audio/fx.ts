@@ -12,6 +12,8 @@ export const MAX_FX = 4
 export type Division = '1/16' | '1/8T' | '1/8' | '1/8.' | '1/4'
 export type ReverbSpace = 'room' | 'hall' | 'plate'
 export type FilterMode = 'lowpass' | 'highpass' | 'bandpass'
+export type EnvelopeMode = 'lowpass' | 'bandpass'
+export type EnvelopeDirection = 'up' | 'down'
 
 // Length of each delay division in quarter notes.
 export const DIVISION_BEATS: Record<Division, number> = {
@@ -36,6 +38,16 @@ export interface FxParams {
   pingpong: { division: Division; feedback: number; tone: number; mix: number }
   lofi: { bits: number; tone: number; mix: number }
   wah: { rate: number; depth: number; frequency: number; resonance: number; mix: number }
+  envelope: {
+    mode: EnvelopeMode
+    sensitivity: number
+    frequency: number
+    range: number
+    direction: EnvelopeDirection
+    resonance: number
+    response: number
+    mix: number
+  }
   reverb: { space: ReverbSpace; level: number }
 }
 
@@ -51,6 +63,7 @@ export const FX_TYPES: readonly FxType[] = [
   'tremolo',
   'autopan',
   'wah',
+  'envelope',
   'delay',
   'pingpong',
   'filter',
@@ -232,6 +245,35 @@ export const FX_SPEC: FxSpec = {
       mix: num('Mix', 0, 1, 0.8, 0.01, '%'),
     },
   },
+  envelope: {
+    label: 'Envelope filter',
+    params: {
+      mode: {
+        kind: 'enum',
+        label: 'Mode',
+        default: 'lowpass',
+        options: [
+          { value: 'lowpass', label: 'Low-pass' },
+          { value: 'bandpass', label: 'Band-pass' },
+        ],
+      },
+      sensitivity: num('Sensitivity', 0, 1, 0.5, 0.01, '%'),
+      frequency: num('Base freq', 60, 4000, 300, 1, 'Hz', 'log'),
+      range: num('Range (oct)', 0.5, 5, 3, 0.1),
+      direction: {
+        kind: 'enum',
+        label: 'Direction',
+        default: 'up',
+        options: [
+          { value: 'up', label: 'Up' },
+          { value: 'down', label: 'Down' },
+        ],
+      },
+      resonance: num('Resonance', 0.5, 12, 4, 0.1, '', 'log'),
+      response: num('Response', 2, 40, 10, 0.5, 'Hz', 'log'),
+      mix: num('Mix', 0, 1, 1, 0.01, '%'),
+    },
+  },
   reverb: {
     label: 'Reverb',
     params: {
@@ -326,6 +368,60 @@ export const FX_PRESETS: { [T in FxType]: readonly FxPreset<T>[] } = {
     { name: 'Slow', params: { rate: 0.8, depth: 0.7, frequency: 700, resonance: 4, mix: 0.8 } },
     { name: 'Quack', params: { rate: 2.5, depth: 0.9, frequency: 900, resonance: 8, mix: 1 } },
     { name: 'Funk', params: { rate: 4, depth: 0.6, frequency: 1200, resonance: 6, mix: 0.9 } },
+  ],
+  envelope: [
+    {
+      name: 'Funk bass',
+      params: {
+        mode: 'lowpass',
+        sensitivity: 0.6,
+        frequency: 150,
+        range: 3,
+        direction: 'up',
+        resonance: 8,
+        response: 12,
+        mix: 1,
+      },
+    },
+    {
+      name: 'Quack',
+      params: {
+        mode: 'bandpass',
+        sensitivity: 0.7,
+        frequency: 300,
+        range: 2.5,
+        direction: 'up',
+        resonance: 6,
+        response: 20,
+        mix: 0.9,
+      },
+    },
+    {
+      name: 'Subtle',
+      params: {
+        mode: 'lowpass',
+        sensitivity: 0.3,
+        frequency: 500,
+        range: 1.5,
+        direction: 'up',
+        resonance: 2,
+        response: 8,
+        mix: 0.6,
+      },
+    },
+    {
+      name: 'Down sweep',
+      params: {
+        mode: 'lowpass',
+        sensitivity: 0.5,
+        frequency: 2500,
+        range: 3,
+        direction: 'down',
+        resonance: 5,
+        response: 6,
+        mix: 1,
+      },
+    },
   ],
   reverb: [
     { name: 'Small room', params: { space: 'room', level: 0.25 } },

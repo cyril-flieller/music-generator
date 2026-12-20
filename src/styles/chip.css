@@ -13,7 +13,7 @@
   height: var(--chip-h);
   padding: 0 9px;
   border-radius: 8px;
-  color: var(--mantine-color-dark-9);
+  color: var(--text-strong);
   font-size: 13px;
   font-weight: 600;
   line-height: var(--chip-h);
@@ -31,5 +31,5 @@
 .chord-chip-degree {
   font-size: 0.78em;
   font-weight: 400;
-  color: var(--mantine-color-gray-7);
+  color: var(--text-muted);
 }

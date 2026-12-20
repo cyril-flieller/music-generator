@@ -1,6 +1,6 @@
 .section {
   padding: 10px var(--mantine-spacing-md) var(--mantine-spacing-md);
-  background: rgb(255 255 255 / 70%);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
 }
 
 .section-head {
@@ -80,7 +80,7 @@
 }
 
 .module-compact:hover {
-  border-color: var(--mantine-color-gray-5);
+  border-color: var(--border-strong);
   box-shadow: var(--mantine-shadow-sm);
 }
 
@@ -110,7 +110,11 @@
   position: sticky;
   z-index: 90;
   padding: 4px 0;
-  background: linear-gradient(180deg, rgb(246 245 255 / 95%), rgb(246 245 255 / 80%));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--page) 95%, transparent),
+    color-mix(in srgb, var(--page) 80%, transparent)
+  );
   backdrop-filter: blur(6px);
 }
 
@@ -156,5 +160,5 @@
 
 .module-glyph {
   flex: none;
-  color: var(--mantine-color-gray-7);
+  color: var(--text-muted);
 }

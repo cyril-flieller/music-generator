@@ -47,7 +47,7 @@
 
 .np-arrow {
   flex: none;
-  color: var(--mantine-color-gray-5);
+  color: var(--border-strong);
 }
 
 .np-next {
@@ -100,7 +100,7 @@
   white-space: nowrap;
   font-size: 12px;
   font-weight: 600;
-  color: var(--mantine-color-violet-8);
+  color: var(--state-playing);
 }
 
 @media (max-width: 48em) {

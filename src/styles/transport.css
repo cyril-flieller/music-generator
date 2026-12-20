@@ -1,6 +1,6 @@
 .play-button {
   min-width: 96px;
-  box-shadow: 0 4px 14px rgb(18 184 134 / 35%);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--mantine-color-teal-6) 35%, transparent);
 }
 
 .scale-note {
@@ -52,7 +52,7 @@
 
 .toolbar-panel .settings-panel {
   padding: 8px 12px 12px;
-  border-top: 1px solid var(--mantine-color-gray-2);
+  border-top: 1px solid var(--border-subtle);
   max-height: calc(100dvh - 110px);
   overflow-y: auto;
   overscroll-behavior: contain;

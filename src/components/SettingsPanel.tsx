@@ -1,7 +1,20 @@
-import { Center, Collapse, Button, Divider, Group, SegmentedControl, Stack, Switch, Text, Tooltip } from '@mantine/core'
+import {
+  Center,
+  Collapse,
+  Button,
+  Divider,
+  Group,
+  SegmentedControl,
+  Stack,
+  Switch,
+  Text,
+  Tooltip,
+  useMantineColorScheme,
+} from '@mantine/core'
 import { IconArrowsShuffle, IconDownload, IconGuitarPick, IconPiano, IconUpload } from '@tabler/icons-react'
 import { useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { THEMES, type Theme } from '../display/prefs'
 import { NOTE_COLORS, REFERENCE_LABEL } from '../display/tones'
 import { usePrefs } from '../hooks/usePrefs'
 import { KEY_ROOTS, displayKey } from '../theory/notes'
@@ -42,6 +55,8 @@ interface Props {
   compact: boolean
 }
 
+const THEME_LABEL: Record<Theme, string> = { auto: 'System', light: 'Light', dark: 'Dark' }
+
 const viewOption = (value: View, label: string, icon: ReactNode) => ({
   value,
   label: (
@@ -66,6 +81,7 @@ function Settings({
   const { family } = getMode(tonality.mode)
   const input = useRef<HTMLInputElement>(null)
   const { noteColors, set } = usePrefs()
+  const { colorScheme, setColorScheme } = useMantineColorScheme()
   return (
     <Stack gap="md">
       {page === 'scene' && (
@@ -138,6 +154,22 @@ function Settings({
         />
         <Text fz="xs" c="dimmed">
           Notes are colored {REFERENCE_LABEL[noteColors]}. Saved on this device, not in the song.
+        </Text>
+      </Stack>
+      <Stack gap={6}>
+        <Text fz="xs" fw={600} c="dimmed" tt="uppercase">
+          Theme
+        </Text>
+        <SegmentedControl
+          radius="md"
+          w="fit-content"
+          aria-label="Theme"
+          value={colorScheme}
+          onChange={(v) => setColorScheme(v as Theme)}
+          data={THEMES.map((value) => ({ value, label: THEME_LABEL[value] }))}
+        />
+        <Text fz="xs" c="dimmed">
+          System follows the device. Saved on this device, not in the song.
         </Text>
       </Stack>
       <Divider />

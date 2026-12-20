@@ -415,6 +415,44 @@ function wah(ctx: AudioContext): Built<'wah'> {
   }
 }
 
+let absCurve: Float32Array<ArrayBuffer> | null = null
+
+// Three points, the shaper interpolates between them linearly, which gives |x|.
+const rectifyCurve = () => (absCurve ??= new Float32Array([1, 0, 1]))
+
+// The envelope of the input moves the cutoff through `detune`. Attack and release are one smoothing lowpass, so they
+// share the same speed.
+function envelope(ctx: AudioContext): Built<'envelope'> {
+  const input = ctx.createGain()
+  const out = ctx.createGain()
+  const dry = ctx.createGain()
+  const band = ctx.createBiquadFilter()
+  const wet = ctx.createGain()
+  const rectify = ctx.createWaveShaper()
+  rectify.curve = rectifyCurve()
+  const smooth = ctx.createBiquadFilter()
+  smooth.type = 'lowpass'
+  smooth.Q.value = 0.5
+  const sweep = ctx.createGain()
+  input.connect(dry).connect(out)
+  input.connect(band).connect(wet).connect(out)
+  input.connect(rectify).connect(smooth).connect(sweep).connect(band.detune)
+  return {
+    in: input,
+    out,
+    nodes: [input, out, dry, band, wet, rectify, smooth, sweep],
+    apply: (p, t, tc) => {
+      band.type = p.mode
+      setParam(band.frequency, p.frequency, t, tc)
+      setParam(band.Q, p.resonance, t, tc)
+      setParam(smooth.frequency, p.response, t, tc)
+      setParam(sweep.gain, (p.direction === 'down' ? -1 : 1) * p.sensitivity * 8 * p.range * 1200, t, tc)
+      setParam(dry.gain, 1 - p.mix, t, tc)
+      setParam(wet.gain, p.mix * (p.mode === 'bandpass' ? 1.5 : 1), t, tc)
+    },
+  }
+}
+
 function reverb(ctx: AudioContext, env: FxEnv): Built<'reverb'> {
   const input = ctx.createGain()
   const out = ctx.createGain()
@@ -467,6 +505,8 @@ function build(ctx: AudioContext, type: FxType, env: FxEnv): Built<FxType> {
       return lofi(ctx) as Built<FxType>
     case 'wah':
       return wah(ctx) as Built<FxType>
+    case 'envelope':
+      return envelope(ctx) as Built<FxType>
     case 'reverb':
       return reverb(ctx, env) as Built<FxType>
   }

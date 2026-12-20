@@ -213,7 +213,7 @@
 .opt-pick[data-active],
 .opt-pick[data-active]:hover {
   background: var(--tone-ink);
-  color: var(--mantine-color-white);
+  color: var(--on-ink);
   font-weight: 800;
 }
 

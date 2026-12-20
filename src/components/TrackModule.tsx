@@ -321,7 +321,7 @@ export function TrackModule({ track, onChange }: Props) {
                 size="compact-xs"
                 variant="default"
                 className="track-transpose-value"
-                c="gray.8"
+                c="var(--text-body)"
                 title="Back to the original pitch"
                 onClick={() => onChange({ ...track, transpose: 0 })}
               >

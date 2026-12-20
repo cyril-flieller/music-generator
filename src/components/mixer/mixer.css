@@ -49,7 +49,7 @@
   content: '';
   position: absolute;
   border-radius: 99px;
-  background: var(--mantine-color-gray-3);
+  background: var(--border);
 }
 
 [data-orientation='vertical'] > .mx-rail::before {
@@ -58,7 +58,7 @@
   bottom: calc(var(--thumb) / -2);
   width: 6px;
   margin-left: -3px;
-  background: var(--mantine-color-dark-4);
+  background: var(--control-rail);
 }
 
 [data-orientation='horizontal'] > .mx-rail::before {
@@ -72,7 +72,7 @@
 .mx-fill {
   position: absolute;
   border-radius: 99px;
-  background: var(--mantine-color-violet-5);
+  background: var(--tool-action-on-bg);
 }
 
 [data-orientation='horizontal'] > .mx-rail > .mx-fill {
@@ -86,9 +86,9 @@
 .mx-thumb {
   position: absolute;
   z-index: 2;
-  background: #fff;
-  border: 2px solid var(--mantine-color-violet-6);
-  box-shadow: 0 1px 4px rgb(30 20 60 / 28%);
+  background: var(--surface-raised);
+  border: 2px solid var(--tool-action-on-bg);
+  box-shadow: 0 1px 4px var(--shadow-color);
 }
 
 [data-orientation='vertical'] > .mx-rail > .mx-thumb {
@@ -98,7 +98,11 @@
   height: var(--thumb);
   border-radius: 6px;
   transform: translate(-50%, 50%);
-  background: linear-gradient(#fff 0 44%, var(--mantine-color-violet-1) 44% 56%, #fff 56% 100%);
+  background: linear-gradient(
+    var(--surface-raised) 0 44%,
+    var(--tool-action-bg) 44% 56%,
+    var(--surface-raised) 56% 100%
+  );
 }
 
 [data-orientation='horizontal'] > .mx-rail > .mx-thumb {
@@ -111,26 +115,26 @@
 }
 
 .mx-slider:focus-visible .mx-thumb {
-  outline: 2px solid var(--mantine-color-violet-4);
+  outline: 2px solid var(--state-focus);
   outline-offset: 2px;
 }
 
 .mx-slider[data-muted] .mx-thumb {
-  border-color: var(--mantine-color-gray-5);
+  border-color: var(--border-strong);
 }
 
 .mx-slider[data-muted] .mx-fill {
-  background: var(--mantine-color-gray-5);
+  background: var(--border-strong);
 }
 
 .mx-mark {
   position: absolute;
-  background: var(--mantine-color-gray-5);
+  background: var(--border-strong);
   pointer-events: none;
 }
 
 .mx-mark.major {
-  background: var(--mantine-color-violet-6);
+  background: var(--tool-action-on-bg);
 }
 
 [data-orientation='vertical'] > .mx-rail > .mx-mark {
@@ -190,7 +194,7 @@
   align-self: stretch;
   overflow: hidden;
   border-radius: 3px;
-  background: var(--mantine-color-gray-2);
+  background: var(--border-subtle);
 }
 
 .mx-meter-bar {
@@ -223,7 +227,7 @@
   --hold: 0;
 
   position: absolute;
-  background: var(--mantine-color-dark-6);
+  background: var(--text-body);
 }
 
 [data-orientation='vertical'] .mx-meter-hold {
@@ -247,7 +251,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--mantine-color-gray-3);
+  background: var(--border);
   cursor: pointer;
 }
 
@@ -273,7 +277,7 @@
 
 .mx-name-icon {
   flex: none;
-  color: var(--mantine-color-violet-7);
+  color: var(--tool-action-ink);
 }
 
 .mx-name > span:last-child {
@@ -303,7 +307,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--mantine-color-teal-5);
+  background: var(--state-playing);
   animation: mx-pulse 1.6s ease-in-out infinite;
 }
 
@@ -343,15 +347,15 @@
 }
 
 .mx-fxbtn[data-empty] {
-  color: var(--mantine-color-gray-5);
+  color: var(--border-strong);
   background: transparent;
-  border: 1px dashed var(--mantine-color-gray-4);
+  border: 1px dashed var(--border-mid);
 }
 
 .mx-fxbtn[data-empty][aria-pressed='true'] {
-  color: var(--mantine-color-violet-7);
-  background: var(--mantine-color-violet-0);
-  border: 1px solid var(--mantine-color-violet-5);
+  color: var(--tool-action-ink);
+  background: var(--tool-action-bg);
+  border: 1px solid var(--tool-action-on-bg);
 }
 
 .mx-fxbtn[data-bypassed] {
@@ -369,9 +373,9 @@
   align-items: stretch;
   max-height: min(430px, calc(100dvh - 190px));
   padding: 10px 12px 12px;
-  border-top: 1px solid var(--mantine-color-gray-2);
+  border-top: 1px solid var(--border-subtle);
   border-radius: 0 0 var(--mantine-radius-lg) var(--mantine-radius-lg);
-  background: rgb(255 255 255 / 94%);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
 }
 
 .mx-strips {
@@ -393,7 +397,7 @@
 
 .mx-cluster ~ .mx-cluster {
   padding-left: 12px;
-  border-left: 1px dashed var(--mantine-color-gray-4);
+  border-left: 1px dashed var(--border-mid);
 }
 
 .mx-cluster-strips {
@@ -414,9 +418,9 @@
   gap: 5px;
   width: 78px;
   padding: 7px 3px 8px;
-  border: 1px solid var(--mantine-color-gray-2);
+  border: 1px solid var(--border-subtle);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
   transition:
     border-color 120ms,
@@ -425,18 +429,19 @@
 }
 
 .mx-strip:hover {
-  border-color: var(--mantine-color-violet-2);
+  border-color: var(--border-strong);
 }
 
 .mx-strip.selected {
+  --tool-edge: var(--tool-action-edge);
   border-color: transparent;
-  background: var(--tool-action-bg);
+  background: var(--state-playing-tint);
 }
 
 .mx-strip.master {
   cursor: default;
-  background: var(--mantine-color-gray-0);
-  border-color: var(--mantine-color-gray-3);
+  background: var(--surface-subtle);
+  border-color: var(--border);
 }
 
 .mx-strip .mx-name {
@@ -499,7 +504,7 @@
   padding: 0 4px 0 12px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-left: 1px solid var(--mantine-color-gray-2);
+  border-left: 1px solid var(--border-subtle);
 }
 
 @media (max-width: 62em) {
@@ -531,7 +536,7 @@
   flex-direction: column;
   gap: 8px;
   padding-top: 10px;
-  border-top: 1px solid var(--mantine-color-gray-2);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .mx-params.bypassed {
@@ -548,7 +553,7 @@
 
 .mx-param-value {
   font-variant-numeric: tabular-nums;
-  color: var(--mantine-color-violet-8);
+  color: var(--tool-action-ink);
 }
 
 .mx-param .mx-slider {
@@ -562,7 +567,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--mantine-color-gray-0);
+  background: var(--surface-subtle);
 }
 
 .mx-sheet {
@@ -579,8 +584,8 @@
   align-items: center;
   gap: 8px;
   padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
-  border-bottom: 1px solid var(--mantine-color-gray-2);
-  background: #fff;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface);
 }
 
 .mx-sheet-title {
@@ -597,14 +602,14 @@
 .mx-master-pin {
   flex: none;
   padding: 8px 10px;
-  border-bottom: 1px solid var(--mantine-color-gray-2);
-  background: #fff;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface);
 }
 
 .mx-master-pin .mx-row {
   margin: 0;
-  border-color: var(--mantine-color-gray-3);
-  background: var(--mantine-color-gray-0);
+  border-color: var(--border);
+  background: var(--surface-subtle);
 }
 
 .mx-list {
@@ -626,9 +631,9 @@
   gap: 2px;
   margin-bottom: 8px;
   padding: 6px 10px 8px;
-  border: 1px solid var(--mantine-color-gray-2);
+  border: 1px solid var(--border-subtle);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .mx-row-top {
@@ -691,8 +696,8 @@
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border-bottom: 1px solid var(--mantine-color-gray-2);
-  background: #fff;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface);
 }
 
 .mx-inspect-bar .mantine-Select-root {

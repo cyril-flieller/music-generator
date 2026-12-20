@@ -87,7 +87,7 @@
 }
 
 .string-chip .mantine-Chip-label:not([data-checked]) {
-  color: var(--mantine-color-gray-7);
+  color: var(--text-muted);
 }
 
 /* Next to the play mode, the pattern takes what is left of the row down to a small width, so Create track stays beside it. */

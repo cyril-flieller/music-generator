@@ -1,7 +1,7 @@
 /* Progression picker: a wide panel of cards, a full screen sheet on a phone. */
 .pp-modal {
   overflow: hidden;
-  background: linear-gradient(180deg, #fff, #faf9ff);
+  background: linear-gradient(180deg, var(--surface), var(--surface-subtle));
 }
 
 .pp {
@@ -16,8 +16,8 @@
   gap: 10px;
   align-items: center;
   padding: 16px 20px;
-  border-bottom: 1px solid var(--mantine-color-gray-2);
-  background: rgb(255 255 255 / 90%);
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
 }
 
 .pp-search {
@@ -44,7 +44,7 @@
 .pp-group-title span {
   padding: 1px 7px;
   border-radius: 9px;
-  background: var(--mantine-color-gray-1);
+  background: var(--surface-sunken);
   letter-spacing: 0;
 }
 
@@ -60,9 +60,9 @@
   gap: 10px;
   min-width: 0;
   padding: 12px 14px;
-  border: 1px solid var(--mantine-color-gray-3);
+  border: 1px solid var(--border);
   border-radius: var(--mantine-radius-md);
-  background: #fff;
+  background: var(--surface-raised);
   text-align: left;
   cursor: pointer;
   font: inherit;
@@ -74,7 +74,7 @@
 }
 
 .pp-card:hover {
-  border-color: var(--mantine-color-gray-5);
+  border-color: var(--border-strong);
   box-shadow: var(--mantine-shadow-sm);
   transform: translateY(-1px);
 }
@@ -85,9 +85,7 @@
 }
 
 .pp-card.active {
-  border-color: var(--tool-action-on-bg);
-  background: var(--tool-action-bg);
-  box-shadow: 0 0 0 1px var(--tool-action-on-bg);
+  background: var(--state-playing-tint);
 }
 
 .pp-card.random {
@@ -114,15 +112,15 @@
   flex: none;
   padding: 1px 8px;
   border-radius: 9px;
-  background: var(--mantine-color-gray-1);
+  background: var(--surface-sunken);
   font-size: 11px;
   font-weight: 600;
   color: var(--mantine-color-dimmed);
 }
 
 .pp-card.active .pp-feel {
-  background: var(--tool-action-bg-hover);
-  color: var(--tool-action-ink);
+  background: var(--state-playing-wash);
+  color: var(--text-strong);
 }
 
 .pp-romans {
@@ -135,13 +133,13 @@
 .pp-roman {
   padding: 1px 7px;
   border-radius: 6px;
-  background: var(--mantine-color-gray-1);
+  background: var(--surface-sunken);
   font-size: 0.85rem;
 }
 
 .pp-card.active .pp-roman {
-  background: var(--tool-action-on-bg);
-  color: var(--tool-action-on-ink);
+  background: var(--state-playing-wash);
+  color: var(--text-strong);
 }
 
 .pp-count,

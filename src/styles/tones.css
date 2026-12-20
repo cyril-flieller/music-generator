@@ -2,6 +2,31 @@
    Slot 1 is Okabe-Ito vermilion, which a piano key never is. Red only means destructive actions and clipping, and
    those use Mantine red on a button with its own icon and label. The other hues are Okabe-Ito too. */
 :root {
+  /* The surfaces and the text, named by role. Every sheet takes its neutral colors from here, so the dark scheme below only
+     redefines values. The grays of Mantine are not used as surfaces: they do not change with the scheme. */
+  --page: #f7f7fb;
+  --page-glow-a: rgb(139 92 246 / 14%);
+  --page-glow-b: rgb(59 130 246 / 10%);
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-subtle: #f8f9fa;
+  --surface-sunken: #f1f3f5;
+  --border-subtle: #e9ecef;
+  --border: #dee2e6;
+  --border-mid: #ced4da;
+  --border-strong: #adb5bd;
+  --text: #000000;
+  --text-strong: #14121c;
+  --text-body: #343a40;
+  --text-muted: #495057;
+  --text-dimmed: #868e96;
+  /* The text on something drawn in the ink of a tone, which is dark on light surfaces and light on dark ones. */
+  --on-ink: #ffffff;
+  --control-rail: #424242;
+  --shadow-color: rgb(30 20 60 / 28%);
+  --title-a: var(--mantine-color-violet-7);
+  --title-b: var(--mantine-color-indigo-5);
+
   --s1-fill: #d55e00;
   --s1-ink: #a54900;
   --s1-tint: #f7dfcc;
@@ -54,23 +79,51 @@
   --drum-metal: #5b6b7c;
   --drum-other: #7a5c4a;
 
+  /* Violet means current: what plays, and what is selected while nothing plays. A selected item is the tint, a playing one
+     the wash. They are the only violet of the app, and blue is left to the action tools. */
   --state-playing: #5f3dc4;
   --state-playing-tint: #efebfc;
   /* The wash of a part card that plays, far enough from an idle card to tell apart in every vision. */
-  --state-playing-wash: color-mix(in srgb, var(--state-playing) 22%, #fff);
+  --state-playing-wash: color-mix(in srgb, var(--state-playing) 22%, var(--surface));
   --state-lock: #4a4858;
   --state-target: #3b3a4a;
   --state-focus: #101828;
   /* A container without a tone of its own (a part card) wears the playing hue. */
   --tone-edge: var(--state-playing);
   --tone-tint: var(--state-playing-tint);
-  /* The base of a chord container, a little darker than white (Mantine gray 1). */
-  --surface-chord: #f1f3f5;
-  /* The steps behind the notes of a piano roll, neutral grays with no hue of a tone: the rows out of the scale are white. */
-  --roll-bg-scale: #f8f9fa;
-  --roll-bg-tonic: #f1f3f5;
-  /* The ring of the playing note of the piano roll, with a white line beside it so it reads on any fill. */
-  --ring-playing-out: 0 0 0 1px #fff, 0 0 0 2.5px var(--state-playing);
+  /* The base of a chord container, a little darker than the surface. */
+  --surface-chord: var(--surface-sunken);
+  /* The share of its fill the wash of a playing chord container takes over the chord surface. */
+  --wash-share: 42%;
+  /* The steps behind the notes of a piano roll, neutral grays with no hue of a tone: the rows out of the scale are the surface. */
+  --roll-bg-scale: var(--surface-subtle);
+  --roll-bg-tonic: var(--surface-sunken);
+  /* The ring of the playing note of the piano roll, with a line of the surface beside it so it reads on any fill. */
+  --ring-playing-out: 0 0 0 1px var(--surface), 0 0 0 2.5px var(--state-playing);
+
+  /* The keys of a piano: one outline for every key, marked or not. */
+  --key-white: #ffffff;
+  --key-black: #222222;
+  --key-border: #5f666d;
+  --key-white-faded: #e9ecef;
+  --key-black-faded: #868e96;
+  --key-idle-share: 40%;
+  --key-idle-on: #14121c;
+  --key-lit-on: #ffffff;
+
+  /* A fretboard, a chord diagram and a tab: the wood, the metal, the paper. */
+  --neck-wood: #f6efe4;
+  --neck-wood-edge: #e2d6c2;
+  --neck-inlay: #e2d6c2;
+  --neck-fret: #c9bba4;
+  --neck-nut: #3d3a35;
+  --neck-string: #8d8475;
+  --guitar-barre: #d9d6cc;
+  --guitar-fret: #aaaaaa;
+  --guitar-string: #555555;
+  --tab-beat: #e4e4ec;
+  --tab-line: #b8b8c4;
+  --tab-bar: #6b6b78;
 
   --meter-low: var(--mantine-color-teal-5);
   --meter-mid: var(--mantine-color-yellow-4);
@@ -79,16 +132,114 @@
   --meter-clip-glow: var(--mantine-color-red-5);
 }
 
+/* Mantine's own semantic colors follow the same surfaces, so its inputs, menus and modals match the rest. */
+:root[data-mantine-color-scheme] {
+  --mantine-color-body: var(--surface);
+  --mantine-color-text: var(--text);
+  --mantine-color-dimmed: var(--text-dimmed);
+  --mantine-color-default: var(--surface-raised);
+  --mantine-color-default-hover: var(--surface-sunken);
+  --mantine-color-default-border: var(--border-mid);
+  --mantine-color-placeholder: var(--text-dimmed);
+}
+
+/* The dark scheme: the same names, other values. Mantine puts its attribute on the root, so this is the one switch. The hues
+   of the seven slots stay Okabe-Ito, the root stays vermilion, and the fills are tuned to hold 3:1 on the dark surfaces. The
+   ink is the light end of a hue, the tint a dark and quiet one, and the text on a fill stays 4.5:1. */
+:root[data-mantine-color-scheme='dark'] {
+  --page: #1a1a1a;
+  --page-glow-a: rgb(139 92 246 / 11%);
+  --page-glow-b: rgb(59 130 246 / 8%);
+  --surface: #242424;
+  --surface-raised: #2c2c2c;
+  --surface-subtle: #292929;
+  --surface-sunken: #2f2f2f;
+  --border-subtle: #383838;
+  --border: #444444;
+  --border-mid: #555555;
+  --border-strong: #6a6a6a;
+  --text: #e6e6ea;
+  --text-strong: #f2f2f5;
+  --text-body: #eeeef2;
+  --text-muted: #b8b8bf;
+  --text-dimmed: #a1a1aa;
+  --on-ink: #14121c;
+  --control-rail: #8a8a8a;
+  --shadow-color: rgb(0 0 0 / 55%);
+  --title-a: var(--mantine-color-violet-4);
+  --title-b: var(--mantine-color-indigo-3);
+
+  --s1-ink: #ff9147;
+  --s1-tint: #4d2c14;
+  --s2-ink: #7cc6f2;
+  --s2-tint: #1d3a4d;
+  --s3-ink: #2fd0a0;
+  --s3-tint: #14403a;
+  --s4-ink: #e79ec6;
+  --s4-tint: #47293b;
+  --s5-fill: #1973b9;
+  --s5-ink: #69b4ef;
+  --s5-tint: #102536;
+  --s6-ink: #f3b83a;
+  --s6-tint: #493612;
+  --s7-ink: #f4ea6a;
+  --s7-tint: #454116;
+
+  --scale-fill: #4b5262;
+  --scale-ink: #c3c8d4;
+  --scale-tint: #2e323b;
+  --scale-on: #f2f2f5;
+  --scale-edge: #8b93a4;
+
+  --out-ink: #aab0bd;
+  --out-on: #aab0bd;
+  --out-edge: #8b93a4;
+
+  --drum-kick: #8aa2e8;
+  --drum-snare: #b39ae0;
+  --drum-metal: #9db0c4;
+  --drum-other: #d1a68a;
+
+  --state-playing: #a78bfa;
+  --state-playing-tint: #2d2650;
+  --state-lock: #b7b4c6;
+  --state-target: #d6d4e2;
+  --state-focus: #f1f3f8;
+
+  --wash-share: 34%;
+
+  --key-white: #cdd0d6;
+  --key-black: #0e0e11;
+  --key-border: #6f6f6f;
+  --key-white-faded: #4a4c50;
+  --key-black-faded: #3a3a3e;
+  --key-idle-share: 30%;
+  --key-lit-on: #14121c;
+
+  --neck-wood: #2b2622;
+  --neck-wood-edge: #453d34;
+  --neck-inlay: #453d34;
+  --neck-fret: #6e6354;
+  --neck-nut: #b9b1a4;
+  --neck-string: #a89f8f;
+  --guitar-barre: #5a574f;
+  --guitar-fret: #6b6b6b;
+  --guitar-string: #aaaaaa;
+  --tab-beat: #3a3a42;
+  --tab-line: #62626e;
+  --tab-bar: #a0a0ae;
+}
+
 /* The wash of a container that is playing: its fill over the chord surface, so a whole card can wear it. */
 :root,
 [data-tone] {
-  --tone-wash: color-mix(in srgb, var(--tone-fill) 42%, var(--surface-chord));
-  /* The surface of a chord at rest: its tint, eased toward white so the active wash stays far enough from it, even for the
-     yellow under tritan vision. */
-  --tone-surface: color-mix(in srgb, var(--tone-tint) 50%, #fff);
+  --tone-wash: color-mix(in srgb, var(--tone-fill) var(--wash-share), var(--surface-chord));
+  /* The surface of a chord at rest: its tint, eased toward the surface so the active wash stays far enough from it, even for
+     the yellow under tritan vision. */
+  --tone-surface: color-mix(in srgb, var(--tone-tint) 50%, var(--surface));
   --tone-surface-active: var(--tone-wash);
   /* The fill of a marked piano key at rest: its hue, clearly there, below the full fill of a sounding key. */
-  --tone-key-idle: color-mix(in srgb, var(--tone-fill) 40%, #fff);
+  --tone-key-idle: color-mix(in srgb, var(--tone-fill) var(--key-idle-share), var(--key-white));
 }
 
 /* --tone-note-edge: every note of a piano roll wears the same 1px edge, drawn inside its box, in the ink of its tone: the fill alone
@@ -171,7 +322,7 @@
 .tone-box,
 .chord-chip {
   --box-bg: var(--tone-surface);
-  --box-dim: var(--mantine-color-gray-7);
+  --box-dim: var(--text-muted);
   --mantine-color-dimmed: var(--box-dim);
   --box-lock: inset 0 0 0 0 transparent;
   --box-lift: 0 0 0 0 transparent;
@@ -207,7 +358,7 @@
 
 .tone-box.active,
 .chord-chip.active {
-  --box-dim: var(--mantine-color-gray-8);
+  --box-dim: var(--text-body);
   --box-bg: var(--tone-surface-active);
 }
 
@@ -220,7 +371,7 @@
 
 /* The options of a chord card are a form, so they sit on white. */
 .tone-box.options {
-  --box-bg: var(--mantine-color-white);
+  --box-bg: var(--surface-raised);
 }
 
 .tone-box .box-title {

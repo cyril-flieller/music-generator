@@ -1,7 +1,5 @@
 svg.piano {
   width: 100%;
-  /* One outline for every key, marked or not, white or black: only the fill carries the tone. */
-  --key-border: #5f666d;
 }
 
 .key {
@@ -10,11 +8,11 @@ svg.piano {
 }
 
 .key.white {
-  fill: #fff;
+  fill: var(--key-white);
 }
 
 .key.black {
-  fill: #222;
+  fill: var(--key-black);
 }
 
 /* The size of a note name comes from the width of its key: the name and its accidental fit inside a black key. */
@@ -49,6 +47,10 @@ svg.piano g[data-tone='scale'] > .key {
 }
 
 svg.piano g[data-tone] > .key-label {
+  fill: var(--key-idle-on);
+}
+
+svg.piano g[data-tone='scale'] > .key-label {
   fill: var(--scale-on);
 }
 
@@ -59,7 +61,7 @@ svg.piano g[data-art='ghost'] > .key-label {
 
 svg.piano g[data-tone='out'] > .key,
 svg.piano g[data-art='ghost'] > .key {
-  fill: #fff;
+  fill: var(--key-white);
 }
 
 /* A sounding key goes from the light fill of its tone to the full fill, and its name from the ink to the on-fill color. A
@@ -81,12 +83,12 @@ svg.piano g.lit[data-art='ghost'] > .key {
 svg.piano g.lit[data-tone='scale'] > .key-label,
 svg.piano g.lit[data-tone='out'] > .key-label,
 svg.piano g.lit[data-art='ghost'] > .key-label {
-  fill: var(--mantine-color-white);
+  fill: var(--key-lit-on);
 }
 
 .key-target {
   fill: none;
-  stroke: var(--mantine-color-dark-4);
+  stroke: var(--text-body);
   stroke-width: 1;
   opacity: 0.7;
 }
@@ -108,22 +110,22 @@ svg.piano g.lit[data-art='ghost'] > .key-label {
 
 /* A key of the parent scale, pushed back: it only shows where the scale would be. */
 svg.piano g.fade-parent > .key.white {
-  fill: var(--mantine-color-gray-2);
+  fill: var(--key-white-faded);
 }
 
 svg.piano g.fade-parent > .key.black {
-  fill: var(--mantine-color-gray-6);
+  fill: var(--key-black-faded);
 }
 
 svg.piano g.fade-parent > .key-label {
-  fill: var(--mantine-color-gray-7);
+  fill: var(--text-muted);
 }
 
 .hatch-bg {
-  fill: #fff;
+  fill: var(--surface);
 }
 
 .hatch-line {
-  stroke: var(--mantine-color-gray-6);
+  stroke: var(--text-dimmed);
   stroke-width: 1;
 }

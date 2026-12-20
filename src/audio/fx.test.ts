@@ -60,12 +60,16 @@ describe('FX_SPEC', () => {
   })
 
   it('bounds the new effects as specified', () => {
-    const { eq, lofi, flanger, phaser } = FX_SPEC
+    const { eq, lofi, flanger, phaser, envelope } = FX_SPEC
     expect([eq.params.low.min, eq.params.low.max]).toEqual([-12, 12])
     expect([eq.params.midFreq.min, eq.params.midFreq.max]).toEqual([300, 5000])
     expect([lofi.params.bits.min, lofi.params.bits.max]).toEqual([2, 12])
     expect(flanger.params.feedback.max).toBeLessThan(1)
     expect(phaser.params.feedback.max).toBeLessThan(1)
+    expect(envelope.label).toBe('Envelope filter')
+    expect(envelope.params.mode.options.map((o) => o.value)).toEqual(['lowpass', 'bandpass'])
+    expect(envelope.params.direction.options.map((o) => o.value)).toEqual(['up', 'down'])
+    expect(FX_PRESETS.envelope.map((p) => p.name)).toEqual(['Funk bass', 'Quack', 'Subtle', 'Down sweep'])
     expect(FX_SPEC.pingpong.params.division).toBe(FX_SPEC.delay.params.division)
     expect(FX_SPEC.pingpong.params.feedback.max).toBe(0.9)
   })

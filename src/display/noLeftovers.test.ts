@@ -18,6 +18,20 @@ describe('note colors live in the token sheet', () => {
     expect(hits(/color-mix\(/, (path) => /\.tsx?$/.test(path))).toEqual([])
   })
 
+  it('has no color of its own in the sheets: every surface, border and text takes its color from the tokens', () => {
+    const own =
+      /#[0-9a-fA-F]{3,8}\b|\brgba?\(|(?<![\w.-])(?:white|black)(?![\w-])|--mantine-color-(?:gray|dark|white|black)(?:-\d)?\)/
+    const offenders = files
+      .filter(([path]) => /\.css$/.test(path) && !/\/styles\/(?:tones|tools)\.css$/.test(path))
+      .flatMap(([path, text]) =>
+        text
+          .replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '))
+          .split('\n')
+          .flatMap((line, i) => (own.test(line) ? [`${path.replace('/src/', '')}:${i + 1}: ${line.trim()}`] : [])),
+      )
+    expect(offenders).toEqual([])
+  })
+
   it('defines the note hues only in the token sheet', () => {
     const hues = ['#e69f00', '#56b4e9', '#009e73', '#f0e442', '#0072b2', '#cc79a7']
     const elsewhere = files

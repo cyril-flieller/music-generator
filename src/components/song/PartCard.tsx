@@ -1,4 +1,4 @@
-import { Badge, Button, Group, Text, VisuallyHidden } from '@mantine/core'
+import { Button, Group, Text, VisuallyHidden } from '@mantine/core'
 import {
   IconChevronDown,
   IconChevronUp,
@@ -144,10 +144,10 @@ export function PartCard(props: PartCardProps) {
             onCommit={props.onRename}
           />
           {playing && (
-            <Badge color="violet" variant="filled" size="sm" className="part-rep">
+            <span className="part-rep">
               <VisuallyHidden>Repeat </VisuallyHidden>
               {rep}/{part.repeat}
-            </Badge>
+            </span>
           )}
         </div>
 

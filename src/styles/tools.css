@@ -4,12 +4,33 @@
    chip that takes the primary color wears them too. */
 :root {
   --tool-action-base: #2f5bea;
-  --tool-action-bg: color-mix(in srgb, var(--tool-action-base) 14%, #fff);
-  --tool-action-bg-hover: color-mix(in srgb, var(--tool-action-base) 22%, #fff);
-  --tool-action-ink: color-mix(in srgb, var(--tool-action-base) 72%, #000);
+  --tool-action-under: var(--surface);
+  --tool-action-deep: #000000;
+  --tool-action-bg: color-mix(in srgb, var(--tool-action-base) 14%, var(--tool-action-under));
+  --tool-action-bg-hover: color-mix(in srgb, var(--tool-action-base) 22%, var(--tool-action-under));
+  --tool-action-ink: color-mix(in srgb, var(--tool-action-base) 72%, var(--tool-action-deep));
   --tool-action-on-bg: var(--tool-action-base);
   --tool-action-on-bg-hover: color-mix(in srgb, var(--tool-action-base) 86%, #000);
-  --tool-action-on-ink: #fff;
+  --tool-action-on-ink: #ffffff;
+  /* The edge a tool draws where it sits on a selected surface, which is a pale violet: the tile alone is too close to it. */
+  --tool-action-edge: var(--tool-action-ink);
+}
+
+:root[data-mantine-color-scheme='dark'] {
+  --tool-action-base: #3d63e0;
+  --tool-action-deep: #ffffff;
+  --tool-action-bg: color-mix(in srgb, var(--tool-action-base) 24%, var(--tool-action-under));
+  --tool-action-bg-hover: color-mix(in srgb, var(--tool-action-base) 34%, var(--tool-action-under));
+  --tool-action-ink: color-mix(in srgb, var(--tool-action-base) 40%, var(--tool-action-deep));
+}
+
+/* The neutral tools are Mantine's dark color, which is nearly the page in the dark scheme: they take a gray of their own. */
+:root[data-mantine-color-scheme='dark'] {
+  --mantine-color-dark-filled: #75757f;
+  --mantine-color-dark-filled-hover: #868690;
+  --mantine-color-dark-light: color-mix(in srgb, #9a9aa4 20%, var(--surface));
+  --mantine-color-dark-light-hover: color-mix(in srgb, #9a9aa4 30%, var(--surface));
+  --mantine-color-dark-light-color: var(--text-body);
 }
 
 html:root[data-mantine-color-scheme] {
@@ -30,14 +51,20 @@ html:root[data-mantine-color-scheme] {
 
 /* Layout controls: a quiet gray that only darkens on hover. */
 .tool-layout {
-  color: var(--mantine-color-gray-6);
+  color: var(--text-dimmed);
 }
 
 .tool-layout:hover:not(:disabled) {
-  color: var(--mantine-color-gray-9);
-  background: var(--mantine-color-gray-1);
+  color: var(--text-strong);
+  background: var(--surface-sunken);
 }
 
 .tool-layout[data-variant='light'] {
-  color: var(--mantine-color-gray-8);
+  color: var(--text-body);
+}
+
+/* A selected surface (the violet of what is current) holds tools: they keep an inner edge so the tile does not blend into it.
+   Anything that sits on one sets --tool-edge. */
+.tool-action {
+  box-shadow: inset 0 0 0 1px var(--tool-edge, transparent);
 }

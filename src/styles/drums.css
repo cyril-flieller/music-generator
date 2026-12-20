@@ -22,17 +22,17 @@
   height: 24px;
   border: none;
   border-radius: 4px;
-  background: var(--mantine-color-gray-1);
+  background: var(--surface-sunken);
   box-shadow: none;
   transition: background 0.1s ease;
 }
 
 .drum-cell.odd-beat {
-  background: var(--mantine-color-gray-0);
+  background: var(--surface-subtle);
 }
 
 .drum-cell:hover {
-  background: var(--mantine-color-violet-1);
+  background: var(--border);
 }
 
 /* Voice colors and hit shades, shared by the drum grid and the collapsed strip bricks. */
@@ -59,12 +59,12 @@
 }
 
 :is(.drum-cell, .cs-brick).hit-ghost {
-  background: color-mix(in srgb, var(--voice) 12%, white);
+  background: color-mix(in srgb, var(--voice) 12%, var(--surface));
   box-shadow: inset 0 0 0 1.5px var(--voice);
 }
 
 :is(.drum-cell, .cs-brick).hit-normal {
-  background: color-mix(in srgb, var(--voice) 62%, white);
+  background: color-mix(in srgb, var(--voice) 62%, var(--surface));
 }
 
 :is(.drum-cell, .cs-brick).hit-accent {
@@ -72,14 +72,14 @@
 }
 
 .drum-cell.current {
-  background: var(--mantine-color-violet-1);
+  background: var(--state-playing-tint);
 }
 
 .drum-cell.current.hit-ghost,
 .drum-cell.current.hit-normal,
 .drum-cell.current.hit-accent {
   background: var(--voice);
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 70%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--surface) 70%, transparent);
 }
 
 .drum-cell:focus-visible {
@@ -119,6 +119,6 @@
     display: flex;
     align-items: center;
     padding-right: 6px;
-    background: var(--mantine-color-body);
+    background: var(--surface);
   }
 }

@@ -7,7 +7,7 @@ svg.guitar {
 }
 
 .barre {
-  fill: #d9d6cc;
+  fill: var(--guitar-barre);
 }
 
 .nut {
@@ -15,11 +15,11 @@ svg.guitar {
 }
 
 .fret {
-  stroke: #aaa;
+  stroke: var(--guitar-fret);
 }
 
 .string {
-  stroke: #555;
+  stroke: var(--guitar-string);
 }
 
 .fret-number {

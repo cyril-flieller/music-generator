@@ -2,6 +2,7 @@ import {
   IconAdjustmentsHorizontal,
   IconArrowsLeftRight,
   IconArrowsMinimize,
+  IconChartAreaLine,
   IconCircles,
   IconFilter,
   IconFlame,
@@ -31,13 +32,14 @@ export const FX_ICONS: Record<FxType, Icon> = {
   pingpong: IconSwitchHorizontal,
   lofi: IconStairs,
   wah: IconMoodSing,
+  envelope: IconChartAreaLine,
   reverb: IconRipple,
 }
 
 export const FX_GROUPS: readonly { group: string; types: readonly FxType[] }[] = [
   { group: 'Dynamics', types: ['compressor'] },
   { group: 'Drive', types: ['drive', 'lofi'] },
-  { group: 'Modulation', types: ['chorus', 'flanger', 'phaser', 'tremolo', 'autopan', 'wah'] },
+  { group: 'Modulation', types: ['chorus', 'flanger', 'phaser', 'tremolo', 'autopan', 'wah', 'envelope'] },
   { group: 'Time', types: ['delay', 'pingpong'] },
   { group: 'Filter and EQ', types: ['filter', 'eq'] },
   { group: 'Reverb', types: ['reverb'] },

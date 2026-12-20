@@ -23,16 +23,32 @@ import {
 const stored = (storage: FakeStorage) => JSON.parse(storage.data.get(PREFS_KEY)!)
 
 describe('display preferences', () => {
+  it('start on the system theme and keep a chosen one on this device', () => {
+    const storage = new FakeStorage()
+    expect(createPrefsStore(storage).get().theme).toBe('auto')
+    createPrefsStore(storage).set({ theme: 'dark' })
+    expect(createPrefsStore(storage).get()).toEqual({ noteColors: 'chord', theme: 'dark' })
+  })
+
+  it('ignore a theme that is not one of the three', () => {
+    const text = JSON.stringify({ format: PREFS_FORMAT, version: 1, prefs: { noteColors: 'key', theme: 'sepia' } })
+    expect(parsePrefs(text)).toEqual({ noteColors: 'key', theme: 'auto' })
+  })
+
   it('start on By chord', () => {
-    expect(createPrefsStore(new FakeStorage()).get()).toEqual({ noteColors: 'chord' })
+    expect(createPrefsStore(new FakeStorage()).get()).toEqual({ noteColors: 'chord', theme: 'auto' })
     expect(DEFAULT_PREFS.noteColors).toBe('chord')
   })
 
   it('are saved under their own versioned key and come back after a reload', () => {
     const storage = new FakeStorage()
     createPrefsStore(storage).set({ noteColors: 'key' })
-    expect(stored(storage)).toEqual({ format: PREFS_FORMAT, version: PREFS_VERSION, prefs: { noteColors: 'key' } })
-    expect(createPrefsStore(storage).get()).toEqual({ noteColors: 'key' })
+    expect(stored(storage)).toEqual({
+      format: PREFS_FORMAT,
+      version: PREFS_VERSION,
+      prefs: { noteColors: 'key', theme: 'auto' },
+    })
+    expect(createPrefsStore(storage).get()).toEqual({ noteColors: 'key', theme: 'auto' })
   })
 
   it('tell their listeners once per change, and not when nothing changes', () => {

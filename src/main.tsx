@@ -6,6 +6,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import './styles/index.css'
+import { createThemeManager } from './display/theme'
 
 const theme = createTheme({
   primaryColor: 'action',
@@ -28,9 +29,11 @@ const theme = createTheme({
   },
 })
 
+const themeManager = createThemeManager()
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <MantineProvider theme={theme} defaultColorScheme="light">
+    <MantineProvider theme={theme} defaultColorScheme="auto" colorSchemeManager={themeManager}>
       <Notifications position="bottom-center" limit={3} />
       <App />
     </MantineProvider>

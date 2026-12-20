@@ -109,4 +109,18 @@ describe('createFx', () => {
     expect(lines.map((n) => n.delayTime.value)).toEqual([0.5, 0.5])
     expect(created.filter((n) => n.kind === 'panner').map((n) => n.pan.value)).toEqual([-1, 1])
   })
+
+  it('wires the envelope follower into the filter cutoff and flips it for a down sweep', () => {
+    const up = fakeContext()
+    const fx = createFx(up.ctx, slotOf('envelope', { mode: 'bandpass', sensitivity: 0.5, range: 2 }), env)
+    const band = up.created.find((n) => n.kind === 'biquad')
+    const sweep = up.created
+      .filter((n) => n.kind === 'gain')
+      .find((n) => n.connect.mock.calls.some(([t]) => t === band?.detune))
+    expect(band?.type).toBe('bandpass')
+    expect(sweep?.gain.value).toBe(0.5 * 8 * 2 * 1200)
+    expect(up.created.find((n) => n.kind === 'shaper')?.curve).toEqual(new Float32Array([1, 0, 1]))
+    fx.set(slotOf('envelope', { mode: 'bandpass', sensitivity: 0.5, range: 2, direction: 'down' }).params, 1)
+    expect(sweep?.gain.setTargetAtTime).toHaveBeenCalledWith(-(0.5 * 8 * 2 * 1200), 1, expect.any(Number))
+  })
 })

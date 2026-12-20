@@ -6,13 +6,19 @@ export const PREFS_KEY = 'music-generator:prefs'
 export const PREFS_FORMAT = 'music-generator-prefs'
 export const PREFS_VERSION = 1
 
+// The colour scheme, by the names Mantine uses: auto follows the system.
+export const THEMES = ['auto', 'light', 'dark'] as const
+export type Theme = (typeof THEMES)[number]
+
 export interface Prefs {
   noteColors: NoteColors
+  theme: Theme
 }
 
-export const DEFAULT_PREFS: Prefs = { noteColors: 'chord' }
+export const DEFAULT_PREFS: Prefs = { noteColors: 'chord', theme: 'auto' }
 
 const isNoteColors = (v: unknown): v is NoteColors => NOTE_COLORS.some((c) => c === v)
+const isTheme = (v: unknown): v is Theme => THEMES.some((t) => t === v)
 
 // Anything that is not a valid stored envelope of this version gives the defaults, a field at a time.
 export function parsePrefs(text: string | null): Prefs {
@@ -29,7 +35,10 @@ export function parsePrefs(text: string | null): Prefs {
   if (envelope.format !== PREFS_FORMAT || typeof version !== 'number' || version < 1 || version > PREFS_VERSION)
     return DEFAULT_PREFS
   const stored = typeof prefs === 'object' && prefs !== null ? (prefs as Record<string, unknown>) : {}
-  return { noteColors: isNoteColors(stored.noteColors) ? stored.noteColors : DEFAULT_PREFS.noteColors }
+  return {
+    noteColors: isNoteColors(stored.noteColors) ? stored.noteColors : DEFAULT_PREFS.noteColors,
+    theme: isTheme(stored.theme) ? stored.theme : DEFAULT_PREFS.theme,
+  }
 }
 
 export interface PrefsStore {

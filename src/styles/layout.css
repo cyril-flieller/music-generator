@@ -1,12 +1,12 @@
 body {
   min-height: 100vh;
   background:
-    radial-gradient(1200px 500px at 10% -10%, rgb(139 92 246 / 14%), transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, rgb(59 130 246 / 10%), transparent 60%), #f7f7fb;
+    radial-gradient(1200px 500px at 10% -10%, var(--page-glow-a), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, var(--page-glow-b), transparent 60%), var(--page);
 }
 
 .app-title {
-  background: linear-gradient(120deg, var(--mantine-color-violet-7), var(--mantine-color-indigo-5));
+  background: linear-gradient(120deg, var(--title-a), var(--title-b));
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
@@ -17,7 +17,7 @@ body {
   position: sticky;
   top: 8px;
   z-index: 100;
-  background: rgb(255 255 255 / 85%);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
   backdrop-filter: blur(10px);
 }
 

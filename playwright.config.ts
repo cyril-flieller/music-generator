@@ -1,8 +1,9 @@
 import { defineConfig } from '@playwright/test'
 
-const PORT = 4173
+// E2E_PORT moves both previews, for a run next to another checkout that holds the default ports.
+const PORT = Number(process.env.E2E_PORT ?? 4173)
 // GitHub Pages serves the app under the repo name, a second preview reproduces that path.
-const SUBPATH_PORT = 4174
+const SUBPATH_PORT = PORT + 1
 const preview = `npx vite preview --port ${PORT} --strictPort`
 
 export default defineConfig({

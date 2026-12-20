@@ -3,7 +3,7 @@ import { expect, openSettings, test } from './fixtures.ts'
 
 const SCENES = [
   ['La jument de Michao', 'Winter'],
-  ['Promenade', 'Band'],
+  ['Promenade', 'Moog solo'],
   ['In the Hall of the Mountain King', 'Chase'],
 ]
 

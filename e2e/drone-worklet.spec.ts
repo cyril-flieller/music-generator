@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { expect, test } from './fixtures.ts'
 
-test.use({ baseURL: 'http://localhost:4174/music-generator/' })
+test.use({ baseURL: `http://localhost:${Number(process.env.E2E_PORT ?? 4173) + 1}/music-generator/` })
 
 // The default drone patch of the app, as the worklet receives it.
 const PATCH = {

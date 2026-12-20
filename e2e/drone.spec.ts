@@ -393,6 +393,28 @@ test('the collapsed drone shows its routes and the curve of the first modulator'
   await expect(page.getByRole('img', { name: 'Wave 1 curve' })).toBeVisible()
 })
 
+test('the collapsed drone shows its held notes while it plays', async ({ page }) => {
+  await addDrone(page)
+  await page.getByRole('button', { name: 'Collapse Drone' }).click()
+  const strip = page.locator('.cs-drone')
+  await expect(strip).toHaveCount(0)
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(strip).toBeVisible()
+  // One row per voice, and the note each voice holds under the playhead takes the full fill.
+  await expect(strip.locator('.cs-drone-note.on')).toHaveCount(4)
+  const [rest, lit] = await strip.evaluate((el) => {
+    const bg = (n: Element | null) => (n ? getComputedStyle(n).backgroundColor : '')
+    return [
+      bg(el.querySelector('.cs-drone-note:not(.on):not([data-tone="out"])')),
+      bg(el.querySelector('.cs-drone-note.on:not([data-tone="out"])')),
+    ]
+  })
+  if (rest && lit) expect(lit).not.toBe(rest)
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(strip).toHaveCount(0)
+  await expect(page.locator('.drone-held')).toBeVisible()
+})
+
 test('the notes lanes show the chords and the held notes', async ({ page, isMobile }) => {
   await addDrone(page)
   await show(page, isMobile, 'Notes')
@@ -594,4 +616,12 @@ test('in Key mode the colour bands of a held note line up with the chords', asyn
     )
   const starts = chips.map((c) => c[0])
   for (const [left] of edges) expect(Math.min(...starts.map((s) => Math.abs(s - left)))).toBeLessThanOrEqual(2)
+})
+
+test('a part with a drone shows the drone mark on the song page', async ({ page }) => {
+  await addDrone(page)
+  await page.getByRole('button', { name: 'Save as part' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: /^Back to song/ }).click()
+  await expect(page.getByRole('region', { name: 'Song' }).getByRole('img', { name: 'Drone' })).toBeVisible()
 })

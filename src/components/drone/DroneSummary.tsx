@@ -1,9 +1,13 @@
+import { useMemo, useRef, type CSSProperties } from 'react'
 import { toneOfNote } from '../../display/tones'
+import { useLiveHighlight } from '../../hooks/useLiveHighlight'
 import { usePrefs } from '../../hooks/usePrefs'
 import { nameOfNote } from '../../theory/noteNames'
 import { puckAt } from '../../theory/drone/path'
 import type { SceneDrone } from '../../song/types'
+import { chordColumns } from '../compact/columns'
 import { OptionsLine } from '../compact/OptionsLine'
+import { buildLanes } from './lanes'
 import { useScene } from '../sceneContext'
 import { STILL, modAt, routeCount } from './motion'
 import { modSpan } from './canvas'
@@ -46,10 +50,55 @@ interface Props {
   voicings: number[][]
 }
 
-// Stopped or playing, the collapsed module is one line: the preset, the notes held under the current chord, the path.
-export function DroneSummary({ drone, voicings }: Props) {
-  const { chords, scale, active } = useScene()
+// Playing: one thin row per voice that sounds, on the chords' columns. A held note is one block in the soft tint of its
+// tone, and the note under the playhead takes the full fill.
+function DroneStrip({ drone, voicings }: Props) {
+  const { chords, scale, chordLengths, position } = useScene()
   const { noteColors } = usePrefs()
+  const root = useRef<HTMLDivElement>(null)
+  const lanes = useMemo(
+    () =>
+      buildLanes(voicings, chordLengths, (midi, i) => toneOfNote({ midi, chord: chords[i], scale, noteColors }).tone),
+    [voicings, chordLengths, chords, scale, noteColors],
+  )
+  const starts = useMemo(() => {
+    const at = [0]
+    for (const beats of chordLengths) at.push(at.at(-1)! + beats)
+    return at
+  }, [chordLengths])
+  const rows = lanes.flatMap((holds, voice) => (drone.notes.voices[voice] ? [holds] : []))
+  useLiveHighlight(root, position, 'on')
+  return (
+    <div
+      ref={root}
+      className="cs-drone"
+      aria-hidden
+      style={{ gridTemplateColumns: chordColumns(chordLengths, chords.length), '--rows': rows.length } as CSSProperties}
+    >
+      {rows.flatMap((holds, row) =>
+        holds.flatMap((hold) =>
+          hold.spans.map((span) => (
+            <span
+              key={`${row}-${span.from}`}
+              className="cs-drone-note"
+              data-tone={span.tone}
+              data-start={starts[span.from]}
+              data-end={starts[span.to + 1]}
+              style={{ gridRow: row + 1, gridColumn: `${span.from + 1} / ${span.to + 2}` }}
+            />
+          )),
+        ),
+      )}
+    </div>
+  )
+}
+
+// Stopped, the collapsed module is one line: the preset, the notes held under the current chord, the path. Playing, it is
+// the held notes on the chords' columns, like the other modules.
+export function DroneSummary({ drone, voicings }: Props) {
+  const { chords, scale, active, playing } = useScene()
+  const { noteColors } = usePrefs()
+  if (playing !== null) return <DroneStrip drone={drone} voicings={voicings} />
   const at = Math.min(active ?? 0, voicings.length - 1)
   const chord = chords[at]
   const held = (voicings[at] ?? []).flatMap((midi, voice) =>

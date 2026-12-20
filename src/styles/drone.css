@@ -472,6 +472,34 @@
   background: var(--tool-action-on-bg);
 }
 
+/* The collapsed module while it plays: a row per voice on the chords' columns, the same gap as the other strips. A held note
+   rests in its soft tint and takes the full fill of its tone while it sounds. */
+.cs-drone {
+  display: grid;
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  gap: 2px 6px;
+  height: 36px;
+}
+
+.cs-drone-note {
+  min-width: 0;
+  border-radius: 3px;
+  background: var(--tone-surface);
+  transition: background-color 0.15s ease;
+}
+
+.cs-drone-note.on {
+  background: var(--tone-fill);
+}
+
+.cs-drone-note[data-tone='out'] {
+  box-shadow: inset 0 0 0 1px var(--tone-edge);
+}
+
+.cs-drone-note[data-tone='out'].on {
+  box-shadow: inset 0 0 0 2px var(--tone-edge);
+}
+
 /* The collapsed line. */
 .drone-held {
   display: inline-flex;

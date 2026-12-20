@@ -64,7 +64,13 @@ const organ = (notes: typeof VERSE): TrackSpec[] => [
   },
 ]
 
-const intro: SceneSpec = { ...song, chords: '1 3 7 7 1 4 5:maj 1', rhythm: 'arp68', sound: 'pluck' }
+const intro: SceneSpec = {
+  ...song,
+  chords: '1 3 7 7 1 4 5:maj 1',
+  rhythm: 'arp68',
+  sound: 'pluck',
+  bass: ballad.bass,
+}
 const verse: SceneSpec = { ...ballad, chords: verseChords, tracks: voice(VERSE) }
 const refrain: SceneSpec = { ...ballad, chords: refrainChords, tracks: voice(REFRAIN) }
 const fullVerse: SceneSpec = { ...full, chords: verseChords, tracks: organ(VERSE) }

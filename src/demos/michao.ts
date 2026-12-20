@@ -52,12 +52,12 @@ const voice = (notes: ReturnType<typeof line>): TrackSpec => ({
   notes,
   channel: { volume: 0.85, fx: [{ type: 'reverb', space: 'room', level: 0.2 }] },
 })
-const bombarde = (notes: ReturnType<typeof line>): TrackSpec => ({
+const bombarde = (notes: ReturnType<typeof line>, volume = 0.6): TrackSpec => ({
   name: 'Bombarde',
   sound: 'bombarde',
   notes,
   transpose: 12,
-  channel: { volume: 0.6, pan: 0.3, fx: [{ type: 'reverb', space: 'room', level: 0.15 }] },
+  channel: { volume, pan: 0.3, fx: [{ type: 'reverb', space: 'room', level: 0.15 }] },
 })
 
 const scene = (which: Line[], spec: Omit<SceneSpec, 'chords' | 'key' | 'mode'>): SceneSpec => ({
@@ -70,6 +70,7 @@ const intro = scene(['refrain', 'refrain'], {
   rhythm: 'sustain',
   sound: 'accordion',
   drone: 'Bowed metal',
+  bass: band.bass,
   tracks: [bombarde(lines(['refrain', 'refrain'], ['refrain', 'verse']))],
 })
 
@@ -139,7 +140,7 @@ const end: SceneSpec = {
   rhythm: 'singleHit',
   sound: 'pluck',
   bass: { style: 'pedal', rhythm: 'whole', sound: 'picked' },
-  tracks: [bombarde(line('E4:4'))],
+  tracks: [voice(line('E4:16')), bombarde(line('E4:16'), 1)],
 }
 
 export const michao = () =>

@@ -25,6 +25,8 @@ const intro: SceneSpec = {
   ...theme,
   rhythm: 'arpSixteenths',
   sound: 'pluck',
+  bass,
+  drums: { pattern: 'halfTime', kit: 'rock' },
   tracks: [{ name: 'Lead', sound: 'squareLead', notes: THEME, channel: { volume: 0.8, fx: dry } }],
 }
 

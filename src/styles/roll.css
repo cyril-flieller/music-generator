@@ -203,3 +203,49 @@
     font-size: 11px;
   }
 }
+
+/* The articulation of a note is drawn inside it, so its hit area stays the one of the note: a legato note carries a line
+   along its middle and a staccato one a dot. A legato note also reaches the next note of its track with a link over the
+   silence between them, in the ink of its tone. */
+.roll-note[data-articulation] {
+  position: relative;
+}
+
+.roll-note[data-articulation]::after {
+  content: '';
+  position: absolute;
+  background: var(--tone-on);
+  pointer-events: none;
+}
+
+.roll-note[data-articulation='legato']::after {
+  inset: calc(50% - 1px) 3px;
+  border-radius: 1px;
+}
+
+.roll-note[data-articulation='staccato']::after {
+  top: calc(50% - 2px);
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+
+.roll-link {
+  align-self: center;
+  height: 2px;
+  margin-left: 0;
+  background: var(--tone-ink);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.roll-link::after {
+  content: '';
+  float: right;
+  width: 4px;
+  height: 4px;
+  margin-top: -1px;
+  border-radius: 50%;
+  background: var(--tone-ink);
+}

@@ -204,6 +204,8 @@ const SEVENTH_WORDS: Record<string, Seventh> = { dom7: 'dominant', maj7: 'major'
 // "5:maj:7" a dominant seventh on the fifth in a minor key, "b7:maj:maj7" a Bbmaj7.
 // A dynamic marking (ppp pp p mp mf f ff) between chords sets the level of the chords after it, up to the next one,
 // as in a line: "pp 1 5 f 6 4" plays the first two chords pp and the last two f. Without one a chord is at full level.
+// A ~ after a chord ties it into the next one: "1~ 4 5" holds the notes the first two chords share. On the last chord
+// it is ignored.
 export function slotsOf(chords: string): Scene['chords']['slots'] {
   let level = 1
   const slots: Scene['chords']['slots'] = []
@@ -212,7 +214,8 @@ export function slotsOf(chords: string): Scene['chords']['slots'] {
       level = DYNAMICS[token]
       continue
     }
-    const [head, ...parts] = token.split(':')
+    const tied = token.endsWith('~')
+    const [head, ...parts] = (tied ? token.slice(0, -1) : token).split(':')
     const alter: Alter | undefined = head.startsWith('b') ? -1 : head.startsWith('#') ? 1 : undefined
     const slot: Scene['chords']['slots'][number] = {
       degree: Number(alter ? head.slice(1) : head) - 1,
@@ -220,6 +223,7 @@ export function slotsOf(chords: string): Scene['chords']['slots'] {
       locked: false,
       ...(alter ? { alter } : {}),
       ...(level < 1 ? { dynamic: level } : {}),
+      ...(tied ? { tie: true } : {}),
     }
     for (const part of parts) {
       if (part in QUALITY_WORDS) slot.quality = QUALITY_WORDS[part]
@@ -230,6 +234,7 @@ export function slotsOf(chords: string): Scene['chords']['slots'] {
     if (slot.seventh && slot.type === 'triad') slot.type = '7'
     slots.push(settled(slot))
   }
+  delete slots.at(-1)?.tie
   return slots
 }
 

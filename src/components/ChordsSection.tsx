@@ -55,6 +55,7 @@ interface Props {
   rhythmOverrides: (string | null)[]
   onChordRhythm: (i: number, rhythm: string | null) => void
   onChordDynamic: (i: number, level: number | null) => void
+  onChordTie: (i: number, tie: boolean) => void
   guitar: GuitarProps
   piano: PianoProps
   actions: ChordActions
@@ -195,6 +196,8 @@ export function ChordsSection(p: Props) {
             meter={meter}
             onRhythm={(r) => p.onChordRhythm(i, r)}
             onDynamic={(level) => p.onChordDynamic(i, level)}
+            onTie={(tie) => p.onChordTie(i, tie)}
+            last={i === chords.length - 1}
           />
         ))}
       </SimpleGrid>

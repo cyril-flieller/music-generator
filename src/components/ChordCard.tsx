@@ -1,6 +1,6 @@
 import { ActionIcon, Badge, Card, Group, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { IconSettings, IconX, IconChevronLeft, IconChevronRight, IconLock } from '@tabler/icons-react'
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
 import { toneOfDegree } from '../display/tones'
 import type { ReorderDrag } from '../hooks/useReorder'
 import { clsx } from '../util/clsx'
@@ -8,6 +8,7 @@ import type { View } from './sceneContext'
 import { useToneContext } from '../hooks/usePrefs'
 import type { Alter, Chord, ChordType, Quality, Seventh } from '../theory/chords'
 import { CHORD_RHYTHMS } from '../theory/comping'
+import { markingOf } from '../theory/dynamics'
 import { chordMarks } from '../theory/marks'
 import { noteName, type SpelledNote } from '../theory/notes'
 import type { Slot } from '../theory/presets'
@@ -17,6 +18,7 @@ import { Piano } from './Piano'
 import { useOverlay } from '../hooks/useOverlay'
 import type { Meter } from '../theory/time'
 import { ChordOptions } from './ChordOptions'
+import { TieGlyph } from './TieGlyph'
 
 const PIANO_HEIGHT = 76
 const PICK_IGNORED = 'button, input, [role="option"], [role="combobox"], .card-tools'
@@ -53,6 +55,9 @@ interface Props {
   meter?: Meter
   onRhythm: (rhythm: string | null) => void
   onDynamic: (level: number | null) => void
+  onTie: (tie: boolean) => void
+  // The last chord of the scene has no next one to tie into.
+  last?: boolean
   drag: ReorderDrag
 }
 
@@ -68,6 +73,11 @@ function Step({ dir, label, onClick }: { dir: 1 | -1; label: string; onClick: (d
 
 export function ChordCard(props: Props) {
   const { chord, slot, scale, view } = props
+  const marking = slot.dynamic === undefined ? null : markingOf(slot.dynamic)
+  const tied = slot.tie === true && !props.last
+  const name = [chord.symbol, marking && `dynamic ${marking}`, tied && 'tied to the next chord']
+    .filter(Boolean)
+    .join(', ')
   const tones = useToneContext(scale)
   const [open, setOpen] = useState(false)
   const [selectOpen, setSelectOpen] = useState(false)
@@ -106,6 +116,8 @@ export function ChordCard(props: Props) {
         props.lifted && 'lifted',
       )}
       ref={card}
+      role="group"
+      aria-label={name}
       data-reorder-index={props.index}
       draggable
       {...props.drag}
@@ -179,6 +191,8 @@ export function ChordCard(props: Props) {
             onSetDegree={props.onSetDegree}
             onRhythm={props.onRhythm}
             onDynamic={props.onDynamic}
+            onTie={props.onTie}
+            last={props.last}
             onSelectOpen={setSelectOpen}
           />
         ) : (
@@ -210,6 +224,15 @@ export function ChordCard(props: Props) {
           </div>
         )}
       </Stack>
+      {slot.dynamic !== undefined && (
+        <span
+          className="card-level"
+          style={{ '--level': slot.dynamic } as CSSProperties}
+          title={`Dynamic ${marking}`}
+          aria-hidden="true"
+        />
+      )}
+      {tied && <TieGlyph className="card-tie" />}
     </Card>
   )
 }

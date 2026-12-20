@@ -229,14 +229,17 @@ export interface Slot extends PresetChord, Alteration {
   locked: boolean
   // The level of the chord, from above 0 to under 1, as a note velocity: absent plays at full level.
   dynamic?: number
+  // The chord is tied into the next one: the notes they share keep ringing across the change. Absent is not tied.
+  tie?: boolean
 }
 
 // What a slot keeps when it is stored: the keyed id and anything else does not belong to the scene.
-export const plainSlot = ({ degree, type, locked, quality, alter, seventh, dynamic }: Slot): Slot => ({
+export const plainSlot = ({ degree, type, locked, quality, alter, seventh, dynamic, tie }: Slot): Slot => ({
   degree,
   type,
   locked,
   ...(dynamic !== undefined ? { dynamic } : {}),
+  ...(tie ? { tie } : {}),
   ...(quality ? { quality } : {}),
   ...(alter ? { alter } : {}),
   ...(seventh ? { seventh } : {}),

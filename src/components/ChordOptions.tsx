@@ -1,4 +1,4 @@
-import { Button, Text } from '@mantine/core'
+import { Button, Switch, Text } from '@mantine/core'
 import { IconArrowsShuffle, IconLock, IconLockOpen, IconMetronome } from '@tabler/icons-react'
 import type { ReactNode, Ref } from 'react'
 import {
@@ -11,6 +11,7 @@ import {
   type Quality,
   type Seventh,
 } from '../theory/chords'
+import { markingOf } from '../theory/dynamics'
 import { noteName } from '../theory/notes'
 import { CHORD_RHYTHMS } from '../theory/comping'
 import type { SpelledNote } from '../theory/notes'
@@ -67,6 +68,8 @@ interface Props {
   onSetDegree: (degree: number) => void
   onRhythm: (rhythm: string | null) => void
   onDynamic: (level: number | null) => void
+  onTie: (tie: boolean) => void
+  last?: boolean
   onSelectOpen: (open: boolean) => void
 }
 
@@ -225,20 +228,37 @@ export function ChordOptions(props: Props) {
             onDropdownClose={() => props.onSelectOpen(false)}
           />
         </Field>
-        <Field label="Dynamic" wide>
-          <DraftNumberInput
-            w={84}
-            size="xs"
-            aria-label="Chord dynamic"
-            suffix="%"
-            min={1}
-            max={100}
-            step={5}
-            allowDecimal={false}
-            allowNegative={false}
-            value={Math.round((slot.dynamic ?? 1) * 100)}
-            onCommit={(v) => props.onDynamic(v / 100)}
-          />
+        <Field label="Dynamic">
+          <div className="opt-dynamic">
+            <DraftNumberInput
+              w={84}
+              size="xs"
+              aria-label="Chord dynamic"
+              suffix="%"
+              min={1}
+              max={100}
+              step={5}
+              allowDecimal={false}
+              allowNegative={false}
+              value={Math.round((slot.dynamic ?? 1) * 100)}
+              onCommit={(v) => props.onDynamic(v / 100)}
+            />
+            <Text fz="sm" fw={700} fs="italic" c="dimmed" className="opt-marking" aria-hidden="true">
+              {markingOf(slot.dynamic ?? 1)}
+            </Text>
+          </div>
+        </Field>
+        <Field label="Tie">
+          <div className="opt-dynamic">
+            <Switch
+              size="xs"
+              label="To next chord"
+              aria-label="Tie to next chord"
+              disabled={props.last}
+              checked={slot.tie === true && !props.last}
+              onChange={(e) => props.onTie(e.currentTarget.checked)}
+            />
+          </div>
         </Field>
       </div>
     </div>

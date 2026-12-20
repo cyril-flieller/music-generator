@@ -23,6 +23,10 @@ function card({
   onPlay = noop,
   outside = false,
   chord: given,
+  dynamic,
+  tie,
+  last,
+  onTie = noop,
 }: {
   locked?: boolean
   onSetDegree?: (d: number) => void
@@ -37,6 +41,10 @@ function card({
   outside?: boolean
   // Any chord of C major, with the slot it was built from.
   chord?: { degree: number; type: ChordType } & Alteration
+  dynamic?: number
+  tie?: boolean
+  last?: boolean
+  onTie?: (tie: boolean) => void
 } = {}) {
   const onToggleLock = vi.fn()
   const view = renderUi(
@@ -49,13 +57,15 @@ function card({
             ? buildChord(minor, 3, 'triad', { quality: 'major' })
             : buildChord(scale, 4, 'triad')
       }
-      slot={
-        given
+      slot={{
+        ...(given
           ? { ...given, locked }
           : outside
-            ? { degree: 3, type: 'triad', locked, quality: 'major' }
-            : { degree: 4, type: 'triad', locked }
-      }
+            ? { degree: 3, type: 'triad' as const, locked, quality: 'major' as const }
+            : { degree: 4, type: 'triad' as const, locked }),
+        ...(dynamic !== undefined ? { dynamic } : {}),
+        ...(tie ? { tie } : {}),
+      }}
       scale={outside && !given ? minor : scale}
       view="both"
       pianoNotes={[60, 64, 67]}
@@ -81,6 +91,8 @@ function card({
       rhythm={null}
       onRhythm={noop}
       onDynamic={noop}
+      onTie={onTie}
+      last={last}
       drag={{ onDragStart: noop, onDragOver: noop, onDragLeave: noop, onDrop: noop, onDragEnd: noop, onKeyDown: noop }}
     />,
   )
@@ -305,5 +317,61 @@ describe('ChordCard root shift and seventh', () => {
       expect(queryByRole('group', { name: 'Chord seventh' }), JSON.stringify(chord)).toBeNull()
       unmount()
     }
+  })
+})
+
+describe('ChordCard dynamic and tie', () => {
+  it('draws no level bar and no tie on a chord without them, and names the chord alone', () => {
+    const { root } = card()
+    expect(root().querySelector('.card-level')).toBeNull()
+    expect(root().querySelector('.card-tie')).toBeNull()
+    expect(root().getAttribute('aria-label')).toBe('G')
+  })
+
+  it('draws a level bar as long as the dynamic and names its nearest marking', () => {
+    const { root } = card({ dynamic: 0.45 })
+    const bar = root().querySelector<HTMLElement>('.card-level')!
+    expect(bar.style.getPropertyValue('--level')).toBe('0.45')
+    expect(bar.getAttribute('title')).toBe('Dynamic p')
+    expect(root().getAttribute('aria-label')).toBe('G, dynamic p')
+  })
+
+  it('names the nearest marking of a level between two of them', () => {
+    expect(card({ dynamic: 0.64 }).root().getAttribute('aria-label')).toBe('G, dynamic mp')
+    expect(card({ dynamic: 0.05 }).root().getAttribute('aria-label')).toBe('G, dynamic pp')
+  })
+
+  it('draws a tie on the edge of a tied chord and says it in its name', () => {
+    const { root } = card({ tie: true, dynamic: 0.85 })
+    expect(root().querySelector('.card-tie')).not.toBeNull()
+    expect(root().getAttribute('aria-label')).toBe('G, dynamic f, tied to the next chord')
+  })
+
+  it('draws no tie on the last chord, even when it is marked as tied', () => {
+    const { root } = card({ tie: true, last: true })
+    expect(root().querySelector('.card-tie')).toBeNull()
+    expect(root().getAttribute('aria-label')).toBe('G')
+  })
+
+  it('ties from the options with a switch', async () => {
+    const onTie = vi.fn()
+    const { getByRole } = card({ onTie })
+    await userEvent.click(getByRole('button', { name: 'Chord options' }))
+    const tie = getByRole('switch', { name: 'Tie to next chord' }) as HTMLInputElement
+    expect(tie.checked).toBe(false)
+    await userEvent.click(tie)
+    expect(onTie).toHaveBeenLastCalledWith(true)
+  })
+
+  it('disables the tie of the last chord', async () => {
+    const { getByRole } = card({ last: true })
+    await userEvent.click(getByRole('button', { name: 'Chord options' }))
+    expect((getByRole('switch', { name: 'Tie to next chord' }) as HTMLInputElement).disabled).toBe(true)
+  })
+
+  it('shows a tied chord with its switch on', async () => {
+    const { getByRole } = card({ tie: true })
+    await userEvent.click(getByRole('button', { name: 'Chord options' }))
+    expect((getByRole('switch', { name: 'Tie to next chord' }) as HTMLInputElement).checked).toBe(true)
   })
 })

@@ -10,45 +10,50 @@ import { demoSong, line, type FxEntry, type SceneSpec, type TrackSpec } from './
 // other voices. Notes shorter than a 16th are dropped, the trills of the birds and the 32nd runs of the drunkard
 // become held notes and every other note of a run. Each part takes the tempo of its movement, the Largo at 50 for 46.
 // A scene holds 16 chords at most.
+// The edition writes its dynamics as words, read here as Piano p, Pianissimo pp, Forte f and Più piano one marking
+// softer, and marks no hairpin in these bars. Its staccato dots and dashes and its slurs are kept, a slur as legato on
+// every note of it but the last. A passage whose voice carries none of them is left as it was.
+// The chords carry the words of the cello, which is the continuo, at the chord they fall in: from the solo violin and the
+// second violin where the cello is silent (the birds). Summer, the storm and Winter I have none.
 
 const SPRING = {
   lead: line(`
   E5:2 Ab5:2 Ab5:2 Ab5:2 F#5:1 E5:1 B5:6
   B5:1 A5:1 Ab5:2 Ab5:2 Ab5:2 F#5:1 E5:1 B5:6
   B5:1 A5:1 Ab5:2 A5:1 B5:1 A5:2 Ab5:2 F#5:2 Eb5:2 B4:2
-  E5:2 Ab5:2 Ab5:2 Ab5:2 F#5:1 E5:1 B5:6
+  p E5:2 Ab5:2 Ab5:2 Ab5:2 F#5:1 E5:1 B5:6
   B5:1 A5:1 Ab5:2 Ab5:2 Ab5:2 F#5:1 E5:1 B5:6
-  B5:1 A5:1 Ab5:2 A5:1 B5:1 A5:2 Ab5:2 F#5:4 r:2 E5:2
+  B5:1 A5:1 Ab5:2 A5:1 B5:1 A5:2 Ab5:2 F#5:4 r:2 f E5:2
   B5:2 A5:1 Ab5:1 A5:2 B5:2 C#6:2 B5:4
   E5:2 B5:2 A5:1 Ab5:1 A5:2 B5:2 C#6:2 B5:4
 `),
   violinTwo: line(`
   B4:2 E5:2 E5:2 E5:2 E5:2 Ab5:6
   Ab5:1 F#5:1 E5:2 E5:2 E5:2 E5:2 Ab5:6
-  Ab5:1 F#5:1 E5:2 F#5:1 Ab5:1 F#5:2 E5:2 Eb5:4 r:2 B4:2
+  Ab5:1 F#5:1 E5:2 F#5:1 Ab5:1 F#5:2 E5:2 Eb5:4 r:2 p B4:2
   E5:2 E5:2 E5:2 E5:2 Ab5:6
   Ab5:1 F#5:1 E5:2 E5:2 E5:2 E5:2 Ab5:6
-  Ab5:1 F#5:1 E5:2 F#5:1 Ab5:1 F#5:2 E5:2 Eb5:4 r:2 Ab5:2
+  Ab5:1 F#5:1 E5:2 F#5:1 Ab5:1 F#5:2 E5:2 Eb5:4 r:2 f Ab5:2
   Ab5:2 F#5:1 E5:1 F#5:2 Ab5:2 A5:2 Ab5:4
   Ab5:2 Ab5:2 F#5:1 E5:1 F#5:2 Ab5:2 A5:2 Ab5:4
 `),
   viola: line(`
   Ab4:2 B4:2 B4:2 B4:2 B4:2 E4:6
   Ab4:1 A4:1 B4:2 B4:2 B4:2 B4:2 E4:6
-  Ab4:1 A4:1 B4:2 B4:2 C#5:2 C#5:2 F#4:4 r:2 Ab4:2
+  Ab4:1 A4:1 B4:2 B4:2 C#5:2 C#5:2 F#4:4 r:2 p Ab4:2
   B4:2 B4:2 B4:2 B4:2 E4:6
   Ab4:1 A4:1 B4:2 B4:2 B4:2 B4:2 E4:6
-  Ab4:1 A4:1 B4:2 B4:2 C#5:2 C#5:2 F#4:4 r:2 Ab4:2
+  Ab4:1 A4:1 B4:2 B4:2 C#5:2 C#5:2 F#4:4 r:2 f Ab4:2
   E4:4 E4:4 A4:2 E4:4
   E4:2 E4:4 E4:4 A4:2 E4:4
 `),
   cello: line(`
   E3:2 E3:4 E3:4 E3:4 E3:4
   E3:4 E3:4 E3:4 E3:4
-  E3:2 E3:2 A2:2 Bb2:2 B2:4 r:2 E3:2
+  E3:2 E3:2 A2:2 Bb2:2 B2:4 r:2 p E3:2
   E3:4 E3:4 E3:4 E3:4
   E3:4 E3:4 E3:4 E3:4
-  E3:2 E3:2 A2:2 Bb2:2 B2:4 r:2 E3:2
+  E3:2 E3:2 A2:2 Bb2:2 B2:4 r:2 f E3:2
   E3:4 E3:4 E3:4 E3:4
   E3:4 E3:4 E3:4 E3:2
 `),
@@ -133,40 +138,40 @@ const AUTUMN = {
   lead: line(`
   A5:2 A5:2 A5:2 Bb5:2 A5:4 A5:2 Bb5:2
   A5:2 A5:2 A5:2 A5:2 Bb5:4 A5:2 Bb5:2
-  A5:2 G5:1 A5:1 Bb5:2 A5:2 G5:4 r:4 A4:2
+  A5:2 G5:1 A5:1 Bb5:2 A5:2 G5:4 r:4 p A4:2
   A4:2 A4:2 Bb4:2 A4:4 A4:2 Bb4:2
   A4:2 A4:2 A4:2 Bb4:2 A4:4 A4:2 Bb4:2
-  A4:2 G4:1 A4:1 Bb4:2 A4:2 G4:4 r:4 A5:2
+  A4:2 G4:1 A4:1 Bb4:2 A4:2 G4:4 r:4 f A5:2
   A5:2 A5:2 C6:2 D5:4 D5:2 D5:2
   G5:2 G5:2 G5:2 Bb5:2 C5:4 C5:2 F5:2
 `),
   violinTwo: line(`
   F5:2 F5:2 F5:2 G5:2 F5:4 F5:2 G5:2
   F5:2 F5:2 F5:2 F5:2 G5:4 F5:2 G5:2
-  F5:2 E5:1 F5:1 G5:2 F5:2 E5:4 r:4 F4:2
+  F5:2 E5:1 F5:1 G5:2 F5:2 E5:4 r:4 p F4:2
   F4:2 F4:2 G4:2 F4:4 F4:2 G4:2
   F4:2 F4:2 F4:2 G4:2 F4:4 F4:2 G4:2
-  F4:2 E4:1 F4:1 G4:2 F4:2 E4:4 r:4 F5:2
+  F4:2 E4:1 F4:1 G4:2 F4:2 E4:4 r:4 f F5:2
   F5:2 F5:2 A5:2 Bb4:4 Bb4:2 Bb4:2
   E5:2 E5:2 E5:2 G5:2 A4:4 A4:2 C5:2
 `),
   viola: line(`
   A4:2 A4:2 A4:2 E4:2 A4:4 A4:2 E4:2
   A4:2 A4:2 A4:2 E4:2 A4:4 A4:2 E4:2
-  A4:2 A4:2 D4:2 D4:2 E4:4 r:4 A3:2
+  A4:2 A4:2 D4:2 D4:2 E4:4 r:4 p A3:2
   A3:2 A3:2 E3:2 A3:4 A3:2 E3:2
   A3:2 A3:2 A3:2 E3:2 A3:4 A3:2 E3:2
-  A3:2 A3:2 D4:2 D4:2 E4:4 r:4 C5:2
+  A3:2 A3:2 D4:2 D4:2 E4:4 r:4 f C5:2
   C5:2 C5:2 C5:2 Bb4:4 Bb4:2 Bb4:2
   Bb4:2 Bb4:2 Bb4:2 Bb4:2 A4:4 A4:2 A4:2
 `),
   cello: line(`
   F3:2 F3:2 F3:2 C3:2 F3:4 F3:2 C3:2
   F3:2 F3:2 F3:2 C3:2 F3:4 F3:2 C3:2
-  F3:2 F3:2 Bb2:2 B2:2 C3:4 r:4 F3:2
+  F3:2 F3:2 Bb2:2 B2:2 C3:4 r:4 p F3:2
   F3:2 F3:2 C3:2 F3:4 F3:2 C3:2
   F3:2 F3:2 F3:2 C3:2 F3:4 F3:2 C3:2
-  F3:2 F3:2 Bb2:2 B2:2 C3:4 r:4 F3:2
+  F3:2 F3:2 Bb2:2 B2:2 C3:4 r:4 f F3:2
   A3:2 A3:2 F3:2 G3:4 G3:2 G3:2
   G3:2 C4:2 C4:2 C3:2 F3:4 F3:2 F3:2
 `),
@@ -174,107 +179,107 @@ const AUTUMN = {
 
 const WINTER = {
   lead: line(`
-  r:48 Bb5:2
+  r:48 Bb5:2.
   
   
-  Bb5:2 Bb5:2 Bb5:2 Bb5:2 Bb5:2 Bb5:2 Bb5:2
-  Bb5:2 Bb5:2 Bb5:2 Bb5:2 Bb5:2 Bb5:2 Bb5:2 Bb5:2
-  Ab5:2 Ab5:2 Ab5:2 Ab5:2 Ab5:2 Ab5:2 Ab5:2 Ab5:2
-  C#5:2 C#5:2 C#5:2 C#5:2 C#5:2 C#5:2 C#5:2 C#5:2
-  Eb5:2 Eb5:2 Eb5:2 Eb5:2 Eb5:2 Eb5:2 Eb5:2 Eb5:2
-  D5:2 D5:2 D5:2 D5:2 D5:2 D5:2 D5:2 D5:2
-  Eb5:2 Eb5:2 Eb5:2 Eb5:2 Eb5:2 Eb5:2 Eb5:2 Eb5:2
-  D5:2 D5:2 D5:2 D5:2 D5:2 D5:2 D5:2 D5:2
+  Bb5:2. Bb5:2. Bb5:2. Bb5:2. Bb5:2. Bb5:2. Bb5:2.
+  Bb5:2. Bb5:2. Bb5:2. Bb5:2. Bb5:2. Bb5:2. Bb5:2. Bb5:2.
+  Ab5:2. Ab5:2. Ab5:2. Ab5:2. Ab5:2. Ab5:2. Ab5:2. Ab5:2.
+  C#5:2. C#5:2. C#5:2. C#5:2. C#5:2. C#5:2. C#5:2. C#5:2.
+  Eb5:2. Eb5:2. Eb5:2. Eb5:2. Eb5:2. Eb5:2. Eb5:2. Eb5:2.
+  D5:2. D5:2. D5:2. D5:2. D5:2. D5:2. D5:2. D5:2.
+  Eb5:2. Eb5:2. Eb5:2. Eb5:2. Eb5:2. Eb5:2. Eb5:2. Eb5:2.
+  D5:2. D5:2. D5:2. D5:2. D5:2. D5:2. D5:2. D5:2.
 `),
   violinTwo: line(`
-  r:32 C#5:2
+  r:32 C#5:2.
   
-  C#5:2 C#5:2 C#5:2 C#5:2 C#5:2 C#5:2 C#5:2
-  C#5:2 C#5:2 C#5:2 C#5:2 C#5:2 C#5:2 C#5:2 C#5:2
-  C#5:2 C#5:2 C#5:2 C#5:2 C#5:2 C#5:2 C#5:2 C#5:2
-  C5:2 C5:2 C5:2 C5:2 C5:2 C5:2 C5:2 C5:2
-  Bb4:2 Bb4:2 Bb4:2 Bb4:2 Bb4:2 Bb4:2 Bb4:2 Bb4:2
-  C5:2 C5:2 C5:2 C5:2 C5:2 C5:2 C5:2 C5:2
-  B4:2 B4:2 B4:2 B4:2 B4:2 B4:2 B4:2 B4:2
-  C5:2 C5:2 C5:2 C5:2 C5:2 C5:2 C5:2 C5:2
-  C5:2 C5:2 C5:2 C5:2 B4:2 B4:2 B4:2 B4:2
+  C#5:2. C#5:2. C#5:2. C#5:2. C#5:2. C#5:2. C#5:2.
+  C#5:2. C#5:2. C#5:2. C#5:2. C#5:2. C#5:2. C#5:2. C#5:2.
+  C#5:2. C#5:2. C#5:2. C#5:2. C#5:2. C#5:2. C#5:2. C#5:2.
+  C5:2. C5:2. C5:2. C5:2. C5:2. C5:2. C5:2. C5:2.
+  Bb4:2. Bb4:2. Bb4:2. Bb4:2. Bb4:2. Bb4:2. Bb4:2. Bb4:2.
+  C5:2. C5:2. C5:2. C5:2. C5:2. C5:2. C5:2. C5:2.
+  B4:2. B4:2. B4:2. B4:2. B4:2. B4:2. B4:2. B4:2.
+  C5:2. C5:2. C5:2. C5:2. C5:2. C5:2. C5:2. C5:2.
+  C5:2. C5:2. C5:2. C5:2. B4:2. B4:2. B4:2. B4:2.
 `),
   viola: line(`
-  r:16 G4:2
-  G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2
-  G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2
-  G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2
-  G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2
-  Ab4:2 Ab4:2 Ab4:2 Ab4:2 F4:2 F4:2 F4:2 F4:2
-  F4:2 F4:2 F4:2 F4:2 F4:2 F4:2 F4:2 F4:2
-  A4:2 A4:2 A4:2 A4:2 A4:2 A4:2 A4:2 A4:2
-  B4:2 G4:2 G4:2 G4:2 G4:2 G4:2 B4:2 B4:2
-  A4:2 A4:2 A4:2 A4:2 A4:2 A4:2 A4:2 A4:2
-  G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2
+  r:16 G4:2.
+  G4:2. G4:2. G4:2. G4:2. G4:2. G4:2. G4:2.
+  G4:2. G4:2. G4:2. G4:2. G4:2. G4:2. G4:2. G4:2.
+  G4:2. G4:2. G4:2. G4:2. G4:2. G4:2. G4:2. G4:2.
+  G4:2. G4:2. G4:2. G4:2. G4:2. G4:2. G4:2. G4:2.
+  Ab4:2. Ab4:2. Ab4:2. Ab4:2. F4:2. F4:2. F4:2. F4:2.
+  F4:2. F4:2. F4:2. F4:2. F4:2. F4:2. F4:2. F4:2.
+  A4:2. A4:2. A4:2. A4:2. A4:2. A4:2. A4:2. A4:2.
+  B4:2. G4:2. G4:2. G4:2. G4:2. G4:2. B4:2. B4:2.
+  A4:2. A4:2. A4:2. A4:2. A4:2. A4:2. A4:2. A4:2.
+  G4:2. G4:2. G4:2. G4:2. G4:2. G4:2. G4:2. G4:2.
 `),
   cello: line(`
-  F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2
-  F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2
-  F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2
-  F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2
-  E3:2 E3:2 E3:2 E3:2 E3:2 E3:2 E3:2 E3:2
-  F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2
-  F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2
-  F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2
-  F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2 F3:2
-  F#3:2 F#3:2 F#3:2 F#3:2 F#3:2 F#3:2 F#3:2 F#3:2
-  G3:2 G3:2 G3:2 G3:2 G2:2 G2:2 G2:2 G2:2
+  F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2.
+  F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2.
+  F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2.
+  F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2.
+  E3:2. E3:2. E3:2. E3:2. E3:2. E3:2. E3:2. E3:2.
+  F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2.
+  F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2.
+  F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2.
+  F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2. F3:2.
+  F#3:2. F#3:2. F#3:2. F#3:2. F#3:2. F#3:2. F#3:2. F#3:2.
+  G3:2. G3:2. G3:2. G3:2. G2:2. G2:2. G2:2. G2:2.
 `),
 }
 
 const BIRDS = {
   lead: line(`
-  r:2 B5:4 B5:4 B5:4 B5:4
-  B5:2 B5:2 B5:2 B5:2 B5:2 B5:2 B5:2
-  B5:2 B5:2 B5:2 B5:2 B5:2 B5:2 B5:2 B5:2
-  C#6:1 Eb6:1 E6:1 Eb6:1 C#6:1 B5:1 A5:1 Ab5:1 F#5:1 E5:1 r:30 E6:2
+  r:2 p B5:4~ B5:4~ B5:4~ B5:4
+  B5:2. B5:2. B5:2. B5:2. B5:2. B5:2. B5:2.
+  B5:2. B5:2. B5:2. B5:2. B5:2. B5:2. B5:2. B5:2.
+  C#6:1~ Eb6:1 E6:1~ Eb6:1~ C#6:1~ B5:1~ A5:1~ Ab5:1~ F#5:1~ E5:1 r:30 E6:2.
   
-  E6:2 E6:2 E6:2
-  E6:2 E5:6 E6:2 E6:2 E6:2 E6:2
-  E6:2 E5:4 r:4 B5:5 E6:1
-  B5:1 C#6:1 B5:5 E6:1 B5:1 C#6:1 B5:1 E6:1 B5:1 C#6:1 B5:1 E6:1
-  B5:1 C#6:1 B5:1 E6:1 B5:1 C#6:1 B5:1 E6:1 B5:1 C#6:1 B5:2 E5:2 Ab5:4
+  E6:2. E6:2. E6:2.
+  E6:2. E5:6 E6:2. E6:2. E6:2. E6:2.
+  E6:2. E5:4 r:4 B5:5 E6:1
+  B5:1~ C#6:1 B5:5 E6:1 B5:1~ C#6:1 B5:1~ E6:1 B5:1~ C#6:1 B5:1~ E6:1
+  B5:1~ C#6:1 B5:1~ E6:1 B5:1~ C#6:1 B5:1~ E6:1 B5:1~ C#6:1 B5:2 E5:2 Ab5:4
   r:4 Ab5:4 r:4 Ab5:4
-  r:4 Ab5:4 E6:4 E6:4
-  E6:8 E6:4 E6:4
+  r:4 Ab5:4 E6:4. E6:4.
+  E6:8 E6:4. E6:4.
   E6:8
 `),
   violinOne: line(`
-  r:26 B5:4
-  B5:4
-  B5:4 B5:4 B5:4 B5:4
-  B5:2 B5:2 B5:2 B5:2 B5:2 B5:2 B5:2
-  B5:2 B5:2 B5:2 B5:2 B5:2 B5:2 B5:2 B5:2
-  C#6:1 Eb6:1 E6:1 Eb6:1 C#6:1 B5:1 A5:1 Ab5:1 F#5:1 E5:1 r:6 E6:2
-  E6:2 E6:2 E6:2 E6:2 E5:6
-  E6:2 E6:2 E6:2 E6:2 E6:2 E5:4 Ab5:4
+  r:26 p B5:4.
+  B5:4.
+  B5:4. B5:4. B5:4. B5:4.
+  B5:2. B5:2. B5:2. B5:2. B5:2. B5:2. B5:2.
+  B5:2. B5:2. B5:2. B5:2. B5:2. B5:2. B5:2. B5:2.
+  C#6:1 Eb6:1 E6:1 Eb6:1 C#6:1 B5:1 A5:1 Ab5:1 F#5:1 E5:1 r:6 E6:2~
+  E6:2. E6:2. E6:2. E6:2. E5:6
+  E6:2~ E6:2. E6:2. E6:2. E6:2. E5:4 Ab5:4
   r:4 Ab5:4 r:4 Ab5:4
   r:4 Ab5:4 B5:5 E6:1
-  B5:1 C#6:1 B5:5 E6:1 B5:1 C#6:1 B5:1 E6:1 B5:1 C#6:1 B5:1 E6:1
-  B5:1 C#6:1 B5:1 E6:1 B5:1 C#6:1 B5:1 E6:1 B5:1 C#6:1 B5:2 E5:2 r:4 E6:4
-  E6:4 E6:8
-  E6:4 E6:4 E6:4
+  B5:1~ C#6:1 B5:5 E6:1 B5:1~ C#6:1 B5:1~ E6:1 B5:1~ C#6:1 B5:1~ E6:1
+  B5:1~ C#6:1 B5:1~ E6:1 B5:1~ C#6:1 B5:1~ E6:1 B5:1~ C#6:1 B5:2 E5:2 r:4 E6:4.
+  E6:4. E6:8
+  E6:4. E6:4. E6:4
 `),
   violinTwo: line(`
-  r:3 A5:1 Ab5:1 A5:1 Ab5:4 r:1 A5:1 Ab5:1 A5:1 Ab5:4
-  r:2 B5:1 Ab5:1 E5:4 r:2 B5:1 Ab5:1 E5:4
+  r:3 p A5:1 Ab5:1 A5:1 Ab5:4 r:1 A5:1 Ab5:1 A5:1 Ab5:4
+  r:2 B5:1~ Ab5:1 E5:4 r:2 B5:1~ Ab5:1 E5:4
   r:1 A5:1 Ab5:1 A5:1 Ab5:4 r:1 A5:1 Ab5:1 A5:1 Ab5:4
-  r:10 B5:1 Ab5:1 E5:4
-  r:2 B5:1 Ab5:1 E5:4 r:2 B5:1 Ab5:1 E5:4
-  r:8 Ab5:3 A5:1 Ab5:3
-  A5:1 Ab5:3 A5:1 Ab5:3 A5:1 Ab5:1 A5:1 Ab5:1 A5:1 Ab5:1 A5:1
-  Ab5:1 A5:1 Ab5:12 r:4 Ab5:4
+  r:10 B5:1 Ab5:1~ E5:4
+  r:2 B5:1 Ab5:1~ E5:4 r:2 B5:1 Ab5:1~ E5:4
+  r:8 Ab5:3~ A5:1 Ab5:3~
+  A5:1 Ab5:3~ A5:1 Ab5:3~ A5:1 Ab5:1~ A5:1 Ab5:1~ A5:1 Ab5:1~ A5:1
+  Ab5:1~ A5:1 Ab5:12~ r:4 Ab5:4
   r:4 Ab5:4 r:4 Ab5:4
   r:4 Ab5:4 r:4 Ab5:4
   r:4 Ab5:4 r:4 Ab5:4
   r:4 E5:5 B5:1
-  E5:1 F#5:1 E5:5 B5:1 E5:1 F#5:1 E5:1 B5:1 E5:1 F#5:1 E5:1 B5:1
-  E5:1 F#5:1 E5:1 B5:1 E5:1 F#5:1 E5:1 B5:1 E5:1 F#5:1 E5:4
+  E5:1~ F#5:1 E5:5 B5:1 E5:1~ F#5:1 E5:1~ B5:1 E5:1~ F#5:1 E5:1~ B5:1
+  E5:1~ F#5:1 E5:1~ B5:1 E5:1~ F#5:1 E5:1~ B5:1 E5:1~ F#5:1 E5:4
 `),
 }
 
@@ -284,14 +289,14 @@ const STORM = {
   G4:1 D6:1 C6:1 Bb5:1 A5:1 G5:1 F#5:1 E5:1 D5:1 C5:1 Bb4:1 A4:1
   G4:1 G4:1 G4:1 G4:1 G4:1 G4:1 G4:1 G4:1 G4:1 G4:1 G4:1 G4:1
   D5:1 G4:1 G4:1 G4:1 D5:1 G4:1 G4:1 G4:1 D5:1 G4:1 G4:1 G4:1
-  D4:1 A4:1 Bb4:1 C5:1 D5:1 E5:1 F#5:1 G5:1 A5:2 r:3 A4:1
-  Bb4:1 C5:1 D5:1 E5:1 F#5:1 G5:1 A5:2 r:3 Bb4:1
-  C5:1 D5:1 Eb5:1 F#5:1 G5:1 A5:1 Bb5:2 r:3 D5:1
-  E5:1 F#5:1 G5:1 A5:1 Bb5:1 C6:1 D6:2 r:3 D5:1
-  E5:1 F#5:1 G5:1 A5:1 Bb5:1 C6:1 D6:2 r:3 A4:1
-  Bb4:1 C5:1 D5:1 E5:1 F#5:1 G5:1 A5:2 r:3 Bb4:1
-  C5:1 D5:1 Eb5:1 F#5:1 G5:1 A5:1 Bb5:2 r:3 D5:1
-  E5:1 F#5:1 G5:1 A5:1 Bb5:1 C6:1 D6:2 r:2 Bb5:1
+  D4:1~ A4:1~ Bb4:1~ C5:1~ D5:1~ E5:1~ F#5:1~ G5:1 A5:2 r:3 A4:1~
+  Bb4:1~ C5:1~ D5:1~ E5:1~ F#5:1~ G5:1 A5:2 r:3 Bb4:1~
+  C5:1~ D5:1~ Eb5:1~ F#5:1~ G5:1~ A5:1 Bb5:2 r:3 D5:1~
+  E5:1~ F#5:1~ G5:1~ A5:1~ Bb5:1~ C6:1 D6:2 r:3 D5:1~
+  E5:1~ F#5:1~ G5:1~ A5:1~ Bb5:1~ C6:1 D6:2 r:3 A4:1~
+  Bb4:1~ C5:1~ D5:1~ E5:1~ F#5:1~ G5:1 A5:2 r:3 Bb4:1~
+  C5:1~ D5:1~ Eb5:1~ F#5:1~ G5:1~ A5:1 Bb5:2 r:3 D5:1~
+  E5:1~ F#5:1~ G5:1~ A5:1~ Bb5:1~ C6:1 D6:2 r:2 Bb5:1
   G5:1 D5:1 Bb4:1 Bb5:1 G5:1 D5:1 Bb4:1 Bb5:1 G5:1 D5:1 Bb4:1
   D5:1 Bb4:1 G4:1 D4:1 D5:1 Bb4:1 G4:1 D4:1 D5:1 Bb4:1 G4:1 D4:1
   G4:1 D4:1 Bb3:1 G3:1 G4:1 D4:1 Bb3:1 G3:1 G4:1 D4:1 Bb3:1 G3:1
@@ -302,14 +307,14 @@ const STORM = {
   G4:1 G4:1 G4:1 G4:1 G4:1 G4:1 G4:1 G4:1 G4:1 G4:1 G4:1 G4:1
   G4:1 D6:1 C6:1 Bb5:1 A5:1 G5:1 F#5:1 E5:1 D5:1 C5:1 Bb4:1 A4:1
   G4:1 G4:1 G4:1 G4:1 D5:1 G4:1 G4:1 G4:1 D5:1 G4:1 G4:1 G4:1
-  D4:1 F#4:1 G4:1 A4:1 Bb4:1 C5:1 D5:1 E5:1 F#5:2 r:3 F#4:1
-  G4:1 A4:1 Bb4:1 C5:1 D5:1 E5:1 F#5:2 r:3 G4:1
-  A4:1 Bb4:1 C5:1 D5:1 Eb5:1 F#5:1 G5:2 r:3 F#4:1
-  G4:1 A4:1 Bb4:1 C5:1 D5:1 E5:1 F#5:2 r:3 F#4:1
-  G4:1 A4:1 Bb4:1 C5:1 D5:1 E5:1 F#5:2 r:3 F#4:1
-  G4:1 A4:1 Bb4:1 C5:1 D5:1 E5:1 F#5:2 r:3 G4:1
-  A4:1 Bb4:1 C5:1 D5:1 Eb5:1 F#5:1 G5:2 r:3 F#4:1
-  G4:1 A4:1 Bb4:1 C5:1 D5:1 E5:1 F#5:2 r:2 Bb4:1
+  D4:1~ F#4:1~ G4:1~ A4:1~ Bb4:1~ C5:1~ D5:1~ E5:1 F#5:2 r:3 F#4:1~
+  G4:1~ A4:1~ Bb4:1~ C5:1~ D5:1~ E5:1 F#5:2 r:3 G4:1~
+  A4:1~ Bb4:1~ C5:1~ D5:1~ Eb5:1~ F#5:1 G5:2 r:3 F#4:1~
+  G4:1~ A4:1~ Bb4:1~ C5:1~ D5:1~ E5:1 F#5:2 r:3 F#4:1~
+  G4:1~ A4:1~ Bb4:1~ C5:1~ D5:1~ E5:1 F#5:2 r:3 F#4:1~
+  G4:1~ A4:1~ Bb4:1~ C5:1~ D5:1~ E5:1 F#5:2 r:3 G4:1~
+  A4:1~ Bb4:1~ C5:1~ D5:1~ Eb5:1~ F#5:1 G5:2 r:3 F#4:1~
+  G4:1~ A4:1~ Bb4:1~ C5:1~ D5:1~ E5:1 F#5:2 r:2 Bb4:1
   D5:1 G5:1 Bb5:1 Bb4:1 D5:1 G5:1 Bb5:1 Bb4:1 D5:1 G5:1 Bb5:1
   D4:1 G4:1 Bb4:1 D5:1 D4:1 G4:1 Bb4:1 D5:1 D4:1 G4:1 Bb4:1 D5:1
   G3:1 Bb3:1 D4:1 G4:1 G3:1 Bb3:1 D4:1 G4:1 G3:1 Bb3:1 D4:1 G4:1
@@ -355,30 +360,30 @@ const STORM = {
 
 const DRUNKARD = {
   lead: line(`
-  A4:2 A4:2 A4:2 Bb4:2 A4:2 G4:1 A4:1 Bb4:2 G4:2
+  p A4:2 A4:2 A4:2 Bb4:2 A4:2 G4:1 A4:1 Bb4:2 G4:2
   A4:4 r:4 F6:1 C6:1 A5:1 F5:1 F6:1 C6:1 A5:1 F5:1
   F6:1 C6:1 A5:1 F5:1 F6:1 C6:1 A5:1 F5:1 A5:1 F5:1 F5:1 C5:1 C5:1 A4:1 A4:1 F4:1
   F4:1 C4:1 C4:1 A3:1 A3:1 C4:1 C4:1 F4:1 F4:1 A4:1 A4:1 C5:1 C5:1 F5:1 F5:1 A5:1
   A5:1 F5:1 F5:1 C5:1 C5:1 A4:1 A4:1 F4:1 F4:1 C4:1 C4:1 A3:1 C4:2 r:2 F6:1
-  E6:1 C6:1 A5:1 F5:2 F4:2 E6:1 D6:1 Bb5:1 G5:1 E5:2 E4:2
-  D6:1 C6:1 A5:1 F5:1 D5:2 D4:2 C6:1 Bb5:1 G5:1 E5:1 C5:2 C4:2
-  Bb5:1 A5:1 F5:1 D5:1 Bb4:2 Bb3:2 A5:1 G5:1 E5:1 C5:1 A4:2 A3:2
+  E6:1~ C6:1~ A5:1~ F5:2 F4:2 E6:1 D6:1~ Bb5:1~ G5:1~ E5:2 E4:2
+  D6:1 C6:1~ A5:1~ F5:1~ D5:2 D4:2 C6:1 Bb5:1~ G5:1~ E5:1~ C5:2 C4:2
+  Bb5:1 A5:1~ F5:1~ D5:1~ Bb4:2 Bb3:2 A5:1 G5:1~ E5:1~ C5:1~ A4:2 A3:2
 `),
   violinOne: line(`
-  A4:2 A4:2 A4:2 Bb4:2 A4:2 G4:1 A4:1 Bb4:2 G4:2
+  p A4:2 A4:2 A4:2 Bb4:2 A4:2 G4:1 A4:1 Bb4:2 G4:2
   A4:4
 `),
   violinTwo: line(`
-  F4:2 F4:2 F4:2 G4:2 F4:2 E4:1 F4:1 G4:2 E4:2
+  p F4:2 F4:2 F4:2 G4:2 F4:2 E4:1 F4:1 G4:2 E4:2
   F4:4
 `),
   viola: line(`
-  A3:2 A3:2 A3:2 E3:2 A3:2 A3:2 D3:2 C3:2
+  p A3:2 A3:2 A3:2 E3:2 A3:2 A3:2 D3:2 C3:2
   C3:4
 `),
   cello: line(`
-  F3:2 F3:2 F3:2 C3:2 F3:2 F3:2 Bb2:2 C3:2
-  F2:4 r:4 F3:4 r:1 F4:1 C4:1 A3:1
+  p F3:2 F3:2 F3:2 C3:2 F3:2 F3:2 Bb2:2 C3:2
+  F2:4 r:4 f F3:4 r:1 F4:1 C4:1 A3:1
   F3:4 r:1 F4:1 C4:1 A3:1 F3:4 r:1 F3:1 A3:1 C4:1
   F4:4 r:1 F3:1 C3:1 A2:1 F2:4 r:1 F3:1 A3:1 C4:1
   F4:4 r:1 F3:1 A3:1 C4:1 F4:4 r:1 F3:1 C3:1 A2:1
@@ -391,16 +396,16 @@ const DRUNKARD = {
 const LARGO = {
   lead: line(`
   Eb5:2 Bb5:1 Ab5:1 G5:2 F5:1 Eb5:1 F5:2 Bb4:2 r:2 Bb4:2
-  Ab5:1 G5:1 F5:1 Eb5:1 D5:2 Ab5:2 Ab5:2 G5:2 r:2 G5:2
+  Ab5:1 G5:1 F5:1~ Eb5:1 D5:2 Ab5:2 Ab5:2 G5:2 r:2 G5:2
   F5:2 G5:1 Ab5:1 Bb5:2 C6:1 D6:1 Eb5:2 F5:1 G5:1 Ab5:2 Bb5:1 C6:1
   D5:2 Eb5:1 F5:1 G5:2 Ab5:1 Bb5:1 C5:2 D5:1 Eb5:1 F5:2 G5:1 Eb5:1
-  D5:5 Bb4:1 A4:1 Bb4:1 F5:5 Bb4:1 A4:1 Bb4:1
-  G5:5 Bb4:1 A4:1 Bb4:1 A5:5 F5:1 Eb5:1 F5:1
-  Bb5:2 Bb4:2 r:2 Bb5:2 Bb5:1 Ab5:1 G5:1 F5:1 Eb5:1 D5:1 C5:1 Bb4:1
+  D5:5 Bb4:1~ A4:1~ Bb4:1 F5:5 Bb4:1~ A4:1~ Bb4:1
+  G5:5 Bb4:1~ A4:1~ Bb4:1 A5:5 F5:1~ Eb5:1~ F5:1
+  Bb5:2 Bb4:2 r:2 Bb5:2 Bb5:1~ Ab5:1 G5:1~ F5:1 Eb5:1~ D5:1 C5:1~ Bb4:1
   C5:6 Bb4:2 Bb4:4
 `),
   violinOne: line(`
-  Eb5:1 G5:1 Bb5:1 G5:1 Eb5:1 G5:1 Bb5:1 G5:1 D5:1 F5:1 Bb5:1 F5:1 D5:1 F5:1 Bb5:1 F5:1
+  f Eb5:1 G5:1 Bb5:1 G5:1 Eb5:1 G5:1 Bb5:1 G5:1 D5:1 F5:1 Bb5:1 F5:1 D5:1 F5:1 Bb5:1 F5:1
   D5:1 F5:1 Ab5:1 F5:1 D5:1 F5:1 Ab5:1 F5:1 Eb5:1 G5:1 Bb5:1 G5:1 Eb5:1 G5:1 Bb5:1 G5:1
   F5:1 D5:1 Bb5:1 Ab5:1 G5:1 F5:1 Eb5:1 D5:1 G5:1 C5:1 Ab5:1 G5:1 F5:1 Eb5:1 D5:1 C5:1
   F5:1 Bb4:1 G5:1 F5:1 Eb5:1 D5:1 C5:1 Bb4:1 Eb5:1 Ab4:1 F5:1 Eb5:1 D5:1 C5:1 Bb4:1 A4:1
@@ -410,7 +415,7 @@ const LARGO = {
   C5:1 F5:1 A5:1 F5:1 C5:1 F5:1 A5:1 C5:1 Bb4:1 D5:1 F5:1 D5:1 Bb4:1 D5:1 F5:1 D5:1
 `),
   violinTwo: line(`
-  Bb4:1 Eb5:1 G5:1 Eb5:1 Bb4:1 Eb5:1 G5:1 Bb4:1 Bb4:1 D5:1 F5:1 D5:1 Bb4:1 D5:1 F5:1 D5:1
+  f Bb4:1 Eb5:1 G5:1 Eb5:1 Bb4:1 Eb5:1 G5:1 Bb4:1 Bb4:1 D5:1 F5:1 D5:1 Bb4:1 D5:1 F5:1 D5:1
   Bb4:1 D5:1 F5:1 D5:1 Bb4:1 D5:1 F5:1 D5:1 Bb4:1 Eb5:1 G5:1 Eb5:1 Bb4:1 Eb5:1 G5:1 Bb4:1
   D5:1 Ab5:1 G5:1 F5:1 Bb5:1 Ab5:1 G5:1 F5:1 Eb5:1 G5:1 F5:1 Eb5:1 Ab5:1 G5:1 F5:1 Eb5:1
   D5:1 F5:1 Eb5:1 D5:1 G5:1 F5:1 Eb5:1 D5:1 C5:1 Eb5:1 D5:1 C5:1 F5:1 Eb5:1 D5:1 C5:1
@@ -420,7 +425,7 @@ const LARGO = {
   A4:1 C5:1 F5:1 C5:1 A4:1 C5:1 F5:1 A4:1 F4:1 Bb4:1 D5:1 Bb4:1 F4:1 Bb4:1 D5:1 Bb4:1
 `),
   viola: line(`
-  Bb4:44
+  pp Bb4:44
   
   Ab4:8
   G4:8 F4:4
@@ -430,7 +435,7 @@ const LARGO = {
   
 `),
   cello: line(`
-  Eb3:2 Eb3:2 Eb3:2 Eb3:2 Bb2:2 Bb2:2 Bb2:2 Bb2:2
+  p Eb3:2 Eb3:2 Eb3:2 Eb3:2 Bb2:2 Bb2:2 Bb2:2 Bb2:2
   Bb2:2 Bb2:2 Bb2:2 Bb2:2 Eb3:2 Eb3:2 Eb3:2 Eb3:2
   D3:2 D3:2 D3:2 D3:2 C3:2 C3:2 C3:2 C3:2
   Bb2:2 Bb2:2 Bb2:2 Bb2:2 Ab2:2 Ab2:2 A2:2 A2:2
@@ -467,7 +472,7 @@ const driving = { lead: 'detache', second: 'spiccato', viola: 'spiccato', cello:
 const spring: SceneSpec = {
   key: 'E',
   mode: 'major-0',
-  chords: '1 1 1 1 1 5 1 1 1 1 1 5 1 1 1 1',
+  chords: '1 1 1 1 1 5 p 1 1 1 1 1 5 f 1 1 1 1',
   changes: 'half',
   rhythm: 'quarters',
   sound: 'harpsichord',
@@ -488,7 +493,7 @@ const summer: SceneSpec = {
 const autumn: SceneSpec = {
   key: 'F',
   mode: 'major-0',
-  chords: '1 1 1 1 1 5 1 1 1 1 1 5 1 2 5:7 1',
+  chords: '1 1 1 1 1 5 p 1 1 1 1 1 5 f 1 2 5:7 1',
   changes: 'half',
   rhythm: 'quarters',
   sound: 'harpsichord',
@@ -508,7 +513,7 @@ const winter: SceneSpec = {
 const birds: SceneSpec = {
   key: 'E',
   mode: 'major-0',
-  chords: '1 1 1 1 1 6 6 1 6:7 6:7 6:7 6:7 1 1',
+  chords: 'p 1 1 1 1 1 6 6 1 6:7 6:7 6:7 6:7 1 1',
   rhythm: 'sustain',
   sound: 'harpsichord',
   tracks: orchestra(BIRDS, singing),
@@ -527,7 +532,7 @@ const summerStorm: SceneSpec = {
 const drunkard: SceneSpec = {
   key: 'F',
   mode: 'major-0',
-  chords: '1 1 1 1 1 1 1 1 1 1 6:7 5:7 4 3:7 2:7 1',
+  chords: 'p 1 1 1 f 1 1 1 1 1 1 6:7 5:7 4 3:7 2:7 1',
   changes: 'half',
   rhythm: 'quarters',
   sound: 'harpsichord',
@@ -538,7 +543,7 @@ const drunkard: SceneSpec = {
 const largo: SceneSpec = {
   key: 'Eb',
   mode: 'major-0',
-  chords: '1 5 5:7 1 3:7 6:7 5:7 2:7 5 5 1 2:maj:7 5 2 2:maj 5',
+  chords: 'p 1 5 5:7 1 3:7 6:7 5:7 2:7 5 5 1 2:maj:7 5 2 2:maj 5',
   changes: 'half',
   rhythm: 'sustain',
   sound: 'harpsichord',

@@ -23,18 +23,111 @@ import { defaultScene, uuid } from '../song/scene'
 import { newSong } from '../song/song'
 import type { IdFn, Scene, Song } from '../song/types'
 
-// A note is written pitch:steps, a rest r:steps, with 4 steps to the beat: "E5:4 B4:2 C5:2 r:4".
+// The velocity of each dynamic marking of a score, the same one in every demo. ff is full level, the default of a note.
+export const DYNAMICS = { ppp: 0.2, pp: 0.3, p: 0.45, mp: 0.6, mf: 0.72, f: 0.85, ff: 1 } as const
+
+type Dynamic = keyof typeof DYNAMICS
+
+const DYNAMIC_ORDER = Object.keys(DYNAMICS) as Dynamic[]
+
+const isDynamic = (token: string): token is Dynamic => token in DYNAMICS
+
+// An accent lifts the level of its note by this factor, up to full level.
+const ACCENT = 1.25
+
+const TOKEN = /^(.*?)(?:@(\d(?:\.\d+)?))?([~.])?(\^)?$/
+
+const rounded = (velocity: number) => Math.round(velocity * 100) / 100
+
+// A line is a string of tokens read left to right, like a staff.
+//  - A note is pitch:steps, a rest r:steps, with 4 steps to the beat: "E5:4 B4:2 C5:2 r:4".
+//  - A note can end with a velocity and then an articulation: @0.7 is a level from above 0 to 1 (1 is the default), ~ is
+//    legato (held to its full length) and . is staccato (about half the gate). "E5:4@0.6~" is a soft legato note.
+//  - A trailing ^ is an accent, the level of the note times 1.25 at most: "E5:4.^" is a staccato accented note.
+//  - A dynamic marking (ppp pp p mp mf f ff) sets the level of the notes after it, as in a score, up to the next one.
+//  - A hairpin starts with < (crescendo) or > (diminuendo) before its first note and ends at the next dynamic marking,
+//    or at ! when the score gives none, which moves it one marking up or down. The notes before the end are ramped
+//    evenly from the level it started at, the note after it is at the end level: "mp < C4:4 D4:4 f E4:4".
+//  - A slur is ( before its first note and ) after its last: every note of it but the last is legato.
 export function line(text: string, start = 0): MelodyNote[] {
   const notes: MelodyNote[] = []
   let step = start
+  let level: number | null = null
+  let slur: MelodyNote[] | null = null
+  let hairpin: { from: number; dir: 1 | -1; notes: MelodyNote[] } | null = null
+  const explicit = new Set<MelodyNote>()
+  const accented: MelodyNote[] = []
+  const finish = (to: number) => {
+    if (!hairpin) return
+    const { from, notes: ramp } = hairpin
+    ramp.forEach((n, i) => {
+      if (!explicit.has(n)) setVelocity(n, from + ((to - from) * i) / ramp.length)
+    })
+    level = to
+    hairpin = null
+  }
   for (const token of text.trim().split(/\s+/)) {
-    const [pitch, steps] = token.split(':')
+    if (isDynamic(token)) {
+      finish(DYNAMICS[token])
+      level = DYNAMICS[token]
+      continue
+    }
+    if (token === '<' || token === '>') {
+      if (hairpin) throw new Error(`A hairpin is already open: ${token}`)
+      if (level === null) throw new Error(`A hairpin needs a dynamic before it: ${token}`)
+      hairpin = { from: level, dir: token === '<' ? 1 : -1, notes: [] }
+      continue
+    }
+    if (token === '!') {
+      if (!hairpin) throw new Error('No hairpin to end: !')
+      const at = DYNAMIC_ORDER.findIndex((d) => DYNAMICS[d] === hairpin!.from)
+      const next = DYNAMIC_ORDER[Math.min(DYNAMIC_ORDER.length - 1, Math.max(0, at + hairpin.dir))]
+      finish(DYNAMICS[next])
+      continue
+    }
+    if (token === '(') {
+      if (slur) throw new Error('A slur is already open: (')
+      slur = []
+      continue
+    }
+    if (token === ')') {
+      if (!slur) throw new Error('No slur to close: )')
+      for (const n of slur.slice(0, -1)) n.articulation ??= 'legato'
+      slur = null
+      continue
+    }
+    const [, head, velocity, mark, accent] = TOKEN.exec(token) as RegExpExecArray
+    const [pitch, steps] = head.split(':')
     const length = Number(steps)
     if (!Number.isInteger(length) || length < 1) throw new Error(`Bad note length: ${token}`)
-    if (pitch !== 'r') notes.push({ step, length, midi: midiOf(pitch) })
+    if (pitch === 'r') {
+      if (velocity !== undefined || mark || accent) throw new Error(`A rest has no velocity or articulation: ${token}`)
+    } else {
+      const note: MelodyNote = { step, length, midi: midiOf(pitch) }
+      if (velocity !== undefined) {
+        const own = Number(velocity)
+        if (!(own > 0 && own <= 1)) throw new Error(`Bad note velocity: ${token}`)
+        setVelocity(note, own)
+        explicit.add(note)
+      } else if (level !== null) setVelocity(note, level)
+      if (accent) accented.push(note)
+      if (mark) note.articulation = mark === '~' ? 'legato' : 'staccato'
+      notes.push(note)
+      slur?.push(note)
+      hairpin?.notes.push(note)
+    }
     step += length
   }
+  if (slur) throw new Error('A slur is never closed')
+  if (hairpin) throw new Error('A hairpin is never ended')
+  for (const n of accented) setVelocity(n, (n.velocity ?? 1) * ACCENT)
   return notes
+}
+
+function setVelocity(note: MelodyNote, velocity: number) {
+  const value = rounded(velocity)
+  if (value < 1) note.velocity = value
+  else delete note.velocity
 }
 
 function midiOf(pitch: string): number {
@@ -109,8 +202,16 @@ const SEVENTH_WORDS: Record<string, Seventh> = { dom7: 'dominant', maj7: 'major'
 //   a seventh: dom7, maj7 or dim7, which is a 7 chord when no type is named
 // "5:7" is the 7 of the key on the fifth, "4:maj" a major triad on the fourth, "b7:maj" Bb in C, "#4:dim" F#dim in C,
 // "5:maj:7" a dominant seventh on the fifth in a minor key, "b7:maj:maj7" a Bbmaj7.
+// A dynamic marking (ppp pp p mp mf f ff) between chords sets the level of the chords after it, up to the next one,
+// as in a line: "pp 1 5 f 6 4" plays the first two chords pp and the last two f. Without one a chord is at full level.
 export function slotsOf(chords: string): Scene['chords']['slots'] {
-  return chords.split(' ').map((token) => {
+  let level = 1
+  const slots: Scene['chords']['slots'] = []
+  for (const token of chords.trim().split(/\s+/)) {
+    if (isDynamic(token)) {
+      level = DYNAMICS[token]
+      continue
+    }
     const [head, ...parts] = token.split(':')
     const alter: Alter | undefined = head.startsWith('b') ? -1 : head.startsWith('#') ? 1 : undefined
     const slot: Scene['chords']['slots'][number] = {
@@ -118,6 +219,7 @@ export function slotsOf(chords: string): Scene['chords']['slots'] {
       type: 'triad',
       locked: false,
       ...(alter ? { alter } : {}),
+      ...(level < 1 ? { dynamic: level } : {}),
     }
     for (const part of parts) {
       if (part in QUALITY_WORDS) slot.quality = QUALITY_WORDS[part]
@@ -126,8 +228,9 @@ export function slotsOf(chords: string): Scene['chords']['slots'] {
       else throw new Error(`Unknown chord part "${part}" in "${token}"`)
     }
     if (slot.seventh && slot.type === 'triad') slot.type = '7'
-    return settled(slot)
-  })
+    slots.push(settled(slot))
+  }
+  return slots
 }
 
 function slotsOfFx(entries: FxEntry[]): FxSlot[] {

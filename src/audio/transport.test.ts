@@ -59,6 +59,17 @@ describe('scheduleBar chords', () => {
     expect(playChord).toHaveBeenNthCalledWith(2, CMAJ, 1, DELAY + 1, 'keys', 0.85, undefined)
   })
 
+  it('multiplies the level of the chord into the velocity of its hits', () => {
+    scheduleBar(inputs({ chordRhythm: 'halves', chordLevels: [0.5] }), 0, DELAY, 2)
+    expect(playChord).toHaveBeenNthCalledWith(1, CMAJ, 1, DELAY, 'keys', 0.5, undefined)
+    expect(playChord).toHaveBeenNthCalledWith(2, CMAJ, 1, DELAY + 1, 'keys', 0.425, undefined)
+  })
+
+  it('plays a chord without a level exactly as before', () => {
+    scheduleBar(inputs({ chordLevels: [undefined] }), 0, DELAY, BAR)
+    expect(playChord).toHaveBeenCalledWith(CMAJ, 4 * (BAR / 4), DELAY, 'keys', 1, undefined)
+  })
+
   it('passes the chosen chord sound and the voicing of the requested bar', () => {
     const voicingFor = vi.fn((i: number) => ({ midi: i === 1 ? [53, 57, 60] : CMAJ }))
     scheduleBar(inputs({ voicingFor, chordSound: 'pad' }), 1, DELAY, BAR)
@@ -669,6 +680,68 @@ describe('transport', () => {
       transport.play()
       advance(5)
       expect(melody()).toEqual([[round(0.08 + 7 * 0.5), 72, round(1 * 0.5 * 0.95)]])
+    })
+
+    it('plays a note without expression at full level with the usual gate', () => {
+      const { transport } = start({ melodies: [track([{ midi: 72, step: 0, length: 4 }])] })
+      transport.play()
+      advance(2)
+      const [event] = only('melody')
+      expect(event.args[1]).toBeCloseTo(0.5 * 0.95)
+      expect(event.args[4]).toBe(1)
+    })
+
+    it('scales the level of a note by its velocity', () => {
+      const { transport } = start({
+        melodies: [
+          track([
+            { midi: 72, step: 0, length: 4, velocity: 0.4 },
+            { midi: 74, step: 4, length: 4 },
+          ]),
+        ],
+      })
+      transport.play()
+      advance(3)
+      expect(only('melody').map((e) => e.args[4])).toEqual([0.4, 1])
+    })
+
+    it('holds a legato note to its full length and a staccato note to about half', () => {
+      const { transport } = start({
+        melodies: [
+          track([
+            { midi: 72, step: 0, length: 4, articulation: 'legato' },
+            { midi: 74, step: 4, length: 4, articulation: 'staccato' },
+            { midi: 76, step: 8, length: 4 },
+          ]),
+        ],
+      })
+      transport.play()
+      advance(4)
+      const gates = only('melody').map((e) => e.args[1] as number)
+      expect(gates[0]).toBeCloseTo(0.5)
+      expect(gates[1]).toBeCloseTo(0.5 * 0.95 * 0.5)
+      expect(gates[2]).toBeCloseTo(0.5 * 0.95)
+    })
+
+    it('does not let a legato note run into the same pitch struck again', () => {
+      const { transport } = start({
+        melodies: [
+          track([
+            { midi: 72, step: 0, length: 8, articulation: 'legato' },
+            { midi: 72, step: 4, length: 4 },
+          ]),
+        ],
+      })
+      transport.play()
+      advance(3)
+      expect(only('melody').map((e) => round(e.args[1] as number))).toEqual([0.5, round(0.5 * 0.95)])
+    })
+
+    it('caps a legato note at the end of the progression', () => {
+      const { transport } = start({ melodies: [track([{ midi: 72, step: 28, length: 12, articulation: 'legato' }])] })
+      transport.play()
+      advance(5)
+      expect(melody()).toEqual([[round(0.08 + 7 * 0.5), 72, round(1 * 0.5)]])
     })
 
     it('plays a note on the chord boundary from the chord it starts in', () => {

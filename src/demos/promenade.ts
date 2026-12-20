@@ -4,18 +4,20 @@ import { demoSong, line, type SceneSpec } from './build'
 // Mutopia edition: https://www.mutopiaproject.org/ftp/MussorgskyM/pictures-at-an-exhibition/
 // The score alternates 5/4 and 6/4 and there is no such meter here, so its 139 beats run on in 4/4. The theme is the top
 // voice of the piano, the chords are the ones sounding on every second beat, simplified to triads and a few sevenths.
+// The edition marks no dynamic. Its slurs and tenuto dashes on the top voice are kept as legato, a note held to its full
+// length, and the notes without either are left as they are.
 const THEME = line(`
-  G4:4 F4:4 Bb4:4 C5:2 F5:2
-  D5:4 C5:2 F5:2 D5:4 Bb4:4
-  C5:4 G4:4 F4:4 G4:4
-  F4:4 Bb4:4 C5:2 F5:2 D5:4
-  C5:2 F5:2 D5:4 Bb4:4 C5:4
-  G4:4 F4:4 F4:4 G4:4
-  D4:4 F4:2 G4:2 C4:4 G4:2 A4:2
-  F4:4 F5:4 D5:4 C5:2 Bb4:2
-  F4:4 F4:4 G4:4 D4:4
-  F4:2 G4:2 Eb4:4 Bb4:2 C5:2 Ab4:4
-  Ab5:4 F5:4 Eb5:2 C#5:2 Ab4:4
+  G4:4~ F4:4~ Bb4:4~ C5:2~ F5:2~
+  D5:4~ C5:2~ F5:2~ D5:4~ Bb4:4
+  C5:4~ G4:4~ F4:4~ G4:4
+  F4:4 Bb4:4 C5:2~ F5:2~ D5:4
+  C5:2~ F5:2~ D5:4 Bb4:4 C5:4
+  G4:4 F4:4 F4:4~ G4:4~
+  D4:4~ F4:2~ G4:2~ C4:4~ G4:2~ A4:2~
+  F4:4~ F5:4 D5:4 C5:2~ Bb4:2~
+  F4:4 F4:4~ G4:4~ D4:4~
+  F4:2~ G4:2~ Eb4:4~ Bb4:2~ C5:2~ Ab4:4~
+  Ab5:4 F5:4 Eb5:2~ C#5:2~ Ab4:4
   Ab4:4 Bb4:4 Ab4:4 Bb4:2 C5:2
   Eb5:2 Bb4:2 Ab4:4 C#5:2 Eb5:2 F5:2 Ab5:2
   F#5:2 F5:2 Eb5:2 F#5:2 F5:2 C#5:2 Eb5:4

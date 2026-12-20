@@ -211,6 +211,8 @@ export function describeAction(a: Action, s: EditorState): Treatment {
     case 'chords/rhythm':
     case 'chords/rhythmAt':
       return record('Change chord rhythm')
+    case 'chords/dynamicAt':
+      return record('Change chord dynamic', { key: `chord-dynamic:${a.index}` })
     case 'chords/changes':
       return record('Change chord changes')
     case 'chords/phrase':

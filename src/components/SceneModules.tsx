@@ -55,6 +55,7 @@ export function SceneModules({ editor, prog, melody, playback, chordRhythms, lin
         chordRhythms={chordRhythms}
         rhythmOverrides={rhythmOverrides}
         onChordRhythm={(index, rhythm) => dispatch({ type: 'chords/rhythmAt', index, rhythm })}
+        onChordDynamic={(index, dynamic) => dispatch({ type: 'chords/dynamicAt', index, dynamic })}
         guitar={{
           tuning: voicings.tuning,
           shapes: voicings.shapes,

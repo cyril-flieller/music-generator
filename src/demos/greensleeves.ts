@@ -4,6 +4,7 @@ import { demoSong, line, type SceneSpec, type TrackSpec } from './build'
 // https://www.mutopiaproject.org/ftp/Traditional/greensleeves/
 // The score is in E minor, here it is moved up a fourth to A minor in 6/8, two chords a bar. E is the major chord on
 // the fifth, borrowed from outside the natural minor, and the F# in bar 7 is the dorian sixth.
+// The score marks no dynamic and one slur, on the dotted eighth and the sixteenth of the last refrain line, kept here.
 const VERSE_TUNE = `
   C5:4 D5:2 E5:3 F5:1 E5:2    D5:4 B4:2 G4:3 A4:1 B4:2    C5:4 A4:2 A4:3 G#4:1 A4:2    B4:6 E4:4 A4:2
   C5:4 D5:2 E5:3 F5:1 E5:2    D5:4 B4:2 G4:3 A4:1 B4:2    C5:3 B4:1 A4:2 G#4:3 F#4:1 G#4:2    A4:6 A4:4
@@ -12,7 +13,7 @@ const VERSE_TUNE = `
 // The refrain ends on a pickup that brings the verse back in, the last one leaves it out.
 const REFRAIN_TUNE = `
   G5:6 G5:3 F#5:1 E5:2    D5:4 B4:2 G4:3 A4:1 B4:2    C5:4 A4:2 A4:3 G#4:1 A4:2    B4:4 G#4:2 E4:4 r:2
-  G5:6 G5:3 F5:1 E5:2    D5:4 B4:2 G4:3 A4:1 B4:2    C5:3 B4:1 A4:2 G#4:3 F#4:1 G#4:2    A4:6 A4:4
+  G5:6 G5:3 F5:1 E5:2    D5:4 B4:2 ( G4:3 A4:1 ) B4:2    C5:3 B4:1 A4:2 G#4:3 F#4:1 G#4:2    A4:6 A4:4
 `
 
 const VERSE = line(VERSE_TUNE)

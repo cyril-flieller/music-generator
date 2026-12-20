@@ -1,7 +1,7 @@
 import { DRUM_PATTERNS, nextHit, patternRows } from '../theory/drums'
 import { RHYTHMS, defaultStyleRhythm, styleRhythmsFor } from '../theory/bassRhythms'
 import { CHANGE_PATTERNS, CHORD_RHYTHMS } from '../theory/comping'
-import { FEELS, diatonic, feelIn, feelOf, plainSlot, presetByName, settled } from '../theory/presets'
+import { FEELS, diatonic, feelIn, feelOf, plainSlot, presetByName, settled, type Slot } from '../theory/presets'
 import {
   RANDOM,
   anotherPreset,
@@ -271,6 +271,12 @@ function editSlots(s: EditorState, change: (slots: KeyedSlot[], random: boolean)
 const editSlot = (s: EditorState, i: number, change: (slot: KeyedSlot, random: boolean) => KeyedSlot) =>
   editSlots(s, (slots, random) => slots.map((slot, j) => (j === i ? change(slot, random) : slot)))
 
+// A level of 1 is the one of a slot without a dynamic, so it is not stored.
+function withDynamic({ dynamic: _dynamic, ...slot }: Slot, level: number | null): Slot {
+  const dynamic = level === null ? 1 : Math.round(Math.min(1, Math.max(0, level)) * 100) / 100
+  return dynamic < 1 ? { ...slot, dynamic } : slot
+}
+
 function swap(s: EditorState, from: number, to: number): EditorState {
   const { slots, rhythmOverrides, source } = s.editor.draft.chords
   if (from === to || from < 0 || to < 0 || from >= slots.length || to >= slots.length) return s
@@ -425,6 +431,11 @@ export function reducer(s: EditorState, a: Action): EditorState {
         rhythmOverrides[a.index] = a.rhythm
         return { ...c, rhythmOverrides }
       })
+    case 'chords/dynamicAt':
+      return mapSection(s, 'chords', (c) => ({
+        ...c,
+        slots: c.slots.map((slot, j) => (j === a.index ? withDynamic(slot, a.dynamic) : slot)),
+      }))
     case 'chords/changes':
       return mapSection(s, 'chords', (c) => ({ ...c, changes: a.changes }))
     case 'chords/phrase':

@@ -227,13 +227,16 @@ export function randomType(scale: SpelledNote[], degree: number, rng: Rng): Chor
 // An alteration is a chord that is not the one of the key. Absent reads as diatonic.
 export interface Slot extends PresetChord, Alteration {
   locked: boolean
+  // The level of the chord, from above 0 to under 1, as a note velocity: absent plays at full level.
+  dynamic?: number
 }
 
 // What a slot keeps when it is stored: the keyed id and anything else does not belong to the scene.
-export const plainSlot = ({ degree, type, locked, quality, alter, seventh }: Slot): Slot => ({
+export const plainSlot = ({ degree, type, locked, quality, alter, seventh, dynamic }: Slot): Slot => ({
   degree,
   type,
   locked,
+  ...(dynamic !== undefined ? { dynamic } : {}),
   ...(quality ? { quality } : {}),
   ...(alter ? { alter } : {}),
   ...(seventh ? { seventh } : {}),

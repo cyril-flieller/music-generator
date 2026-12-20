@@ -80,6 +80,7 @@ function card({
       onSetDegree={onSetDegree}
       rhythm={null}
       onRhythm={noop}
+      onDynamic={noop}
       drag={{ onDragStart: noop, onDragOver: noop, onDragLeave: noop, onDrop: noop, onDragEnd: noop, onKeyDown: noop }}
     />,
   )

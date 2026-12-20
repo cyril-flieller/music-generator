@@ -1,7 +1,8 @@
 import { demoSong, line, type SceneSpec, type TrackSpec } from './build'
 
 // La jument de Michao, Breton traditional, after a MuseScore flute transcription with chords
-// (https://musescore.com/user/28594606/scores/5379282). Barred in 4/4 with a few lengths evened out so each line
+// (https://musescore.com/user/28594606/scores/5379282). The transcription marks no dynamic, slur or articulation, so the
+// lines carry none. Barred in 4/4 with a few lengths evened out so each line
 // fills two bars, its pickup ending the line before.
 const BODY = {
   verse: 'E4:3 F#4:1 E4:2 D4:2 E4:4 A4:2 G4:1 F#4:1   E4:1 E4:1 E4:1 F#4:1 E4:2 D4:2',

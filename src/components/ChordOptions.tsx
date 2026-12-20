@@ -16,6 +16,7 @@ import { CHORD_RHYTHMS } from '../theory/comping'
 import type { SpelledNote } from '../theory/notes'
 import type { Slot } from '../theory/presets'
 import { forMeter, type Meter } from '../theory/time'
+import { DraftNumberInput } from './DraftInputs'
 import { OptionSelect } from './OptionSelect'
 import { genreOptions } from './selectData'
 import { ToolButton } from './ToolButton'
@@ -65,6 +66,7 @@ interface Props {
   onSetSeventh: (seventh: Seventh) => void
   onSetDegree: (degree: number) => void
   onRhythm: (rhythm: string | null) => void
+  onDynamic: (level: number | null) => void
   onSelectOpen: (open: boolean) => void
 }
 
@@ -221,6 +223,21 @@ export function ChordOptions(props: Props) {
             onChange={(v) => props.onRhythm(v === SAME ? null : v)}
             onDropdownOpen={() => props.onSelectOpen(true)}
             onDropdownClose={() => props.onSelectOpen(false)}
+          />
+        </Field>
+        <Field label="Dynamic" wide>
+          <DraftNumberInput
+            w={84}
+            size="xs"
+            aria-label="Chord dynamic"
+            suffix="%"
+            min={1}
+            max={100}
+            step={5}
+            allowDecimal={false}
+            allowNegative={false}
+            value={Math.round((slot.dynamic ?? 1) * 100)}
+            onCommit={(v) => props.onDynamic(v / 100)}
           />
         </Field>
       </div>

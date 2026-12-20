@@ -17,7 +17,7 @@ describe('compileSong', () => {
       [song.parts[1].id, 3],
     ])
     const scene = song.scenes[song.parts[1].sceneId]
-    expect(segments[1].inputs.chords).toEqual(resolveScene(scene, song).chords)
+    expect(segments[1].inputs.chords).toEqual(resolveScene(scene, song.bpm).chords)
     expect(segments[1].inputs.bpm).toBe(song.bpm)
   })
 
@@ -29,7 +29,7 @@ describe('compileSong', () => {
       chords: {
         ...b.chords,
         tuningId: 'dropD',
-        shapeChoices: { 0: { key: `dropD:${resolveScene(b, song).chords[0].symbol}`, index: 1 } },
+        shapeChoices: { 0: { key: `dropD:${resolveScene(b, song.bpm).chords[0].symbol}`, index: 1 } },
       },
     }
     const [first, second] = compileSong(song).map((s) => s.inputs)
@@ -100,6 +100,50 @@ describe('compileSong', () => {
       const first = compile(song)
       const faster = compile({ ...song, bpm: song.bpm + 10 })
       expect(faster.map((s) => s.inputs.bpm)).toEqual([song.bpm + 10, song.bpm + 10])
+      expect(faster[0].inputs).not.toBe(first[0].inputs)
+    })
+
+    it('resolves a part at its own tempo and leaves the others at the song tempo', () => {
+      const song = songWith([[], []], counter())
+      const parts = song.parts.map((p, i) => (i === 1 ? { ...p, bpm: 140 } : p))
+      const segments = createSongCompiler()({ ...song, parts })
+      expect(segments.map((s) => s.inputs.bpm)).toEqual([song.bpm, 140])
+    })
+
+    it('keeps the inputs of a scene shared by parts at two tempos, call after call', () => {
+      const song = songWith([[]], counter())
+      const shared = song.parts[0]
+      const parts = [shared, { ...shared, id: 'fast', bpm: song.bpm + 40 }, { ...shared, id: 'again' }]
+      const compile = createSongCompiler()
+      const first = compile({ ...song, parts })
+      expect(first.map((s) => s.inputs.bpm)).toEqual([song.bpm, song.bpm + 40, song.bpm])
+      expect(first[0].inputs).toBe(first[2].inputs)
+      expect(first[0].inputs).not.toBe(first[1].inputs)
+      const again = compile({ ...song, parts: [...parts] })
+      expect(sameSegments(first, again)).toBe(true)
+      expect(again[1].inputs).toBe(first[1].inputs)
+    })
+
+    it('resolves again only the part whose tempo changed', () => {
+      const song = songWith([[], []], counter())
+      const compile = createSongCompiler()
+      const first = compile(song)
+      const parts = song.parts.map((p, i) => (i === 1 ? { ...p, bpm: 100 } : p))
+      const next = compile({ ...song, parts })
+      expect(next[0].inputs).toBe(first[0].inputs)
+      expect(next[1].inputs).not.toBe(first[1].inputs)
+      expect(sameSegments(first, next)).toBe(false)
+      const back = compile(song)
+      expect(back[1].inputs).toBe(first[1].inputs)
+    })
+
+    it('does not resolve a part with its own tempo again when the song tempo changes', () => {
+      const song = songWith([[], []], counter())
+      const parts = song.parts.map((p, i) => (i === 1 ? { ...p, bpm: 100 } : p))
+      const compile = createSongCompiler()
+      const first = compile({ ...song, parts })
+      const faster = compile({ ...song, parts, bpm: song.bpm + 10 })
+      expect(faster[1].inputs).toBe(first[1].inputs)
       expect(faster[0].inputs).not.toBe(first[0].inputs)
     })
 

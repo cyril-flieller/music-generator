@@ -496,6 +496,7 @@ function build(raw: unknown): Song {
       name: cleanName(text(part.name, `${at}.name`), `Part ${i + 1}`),
       sceneId,
       repeat: clampRepeat(num(part.repeat, `${at}.repeat`)),
+      ...(part.bpm === undefined ? {} : { bpm: clampBpm(num(part.bpm, `${at}.bpm`)) }),
     }
   })
 

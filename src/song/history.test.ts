@@ -196,6 +196,32 @@ describe('coalescing', () => {
   })
 })
 
+describe('part tempo history', () => {
+  const withPart = () =>
+    step(fresh(), act({ type: 'part/saveAsPart', name: 'Verse', ids: { scene: 's1', part: 'p1' } }))
+
+  it('merges typing, labels the step and undoes it', () => {
+    const h0 = withPart()
+    const h = step(
+      h0,
+      act({ type: 'part/bpm', partId: 'p1', bpm: 1 }, 1000),
+      act({ type: 'part/bpm', partId: 'p1', bpm: 12 }, 1100),
+      act({ type: 'part/bpm', partId: 'p1', bpm: 120 }, 1200),
+    )
+    expect(h.past).toHaveLength(h0.past.length + 1)
+    expect(undoLabel(h)).toBe('Change part tempo')
+    expect(step(h, undo).present.song.parts[0].bpm).toBeUndefined()
+  })
+
+  it('records the reset as a step of its own', () => {
+    const set = step(withPart(), act({ type: 'part/bpm', partId: 'p1', bpm: 120 }, 1000))
+    const h = step(set, act({ type: 'part/bpm', partId: 'p1', bpm: null }, 1100))
+    expect(h.past).toHaveLength(set.past.length + 1)
+    expect(undoLabel(h)).toBe('Use song tempo')
+    expect(step(h, undo).present.song.parts[0].bpm).toBe(120)
+  })
+})
+
 describe('undo through the reducer', () => {
   it('restores a removed module with its settings and seeds', () => {
     const before = withBass()

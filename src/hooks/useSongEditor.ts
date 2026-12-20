@@ -7,6 +7,7 @@ import { partInfos } from '../song/partInfo'
 import { reconcileBuses, type TrackAudio } from '../song/reconcile'
 import { initEditor } from '../song/reducer'
 import { isDirty } from '../song/scene'
+import { partBpm } from '../song/song'
 import { MODULES, type ModuleId, type PartId } from '../song/types'
 
 const trackAudio: TrackAudio = {
@@ -36,6 +37,10 @@ export function useSongEditor() {
   const { parts: songParts, scenes } = song
   const parts = useMemo(() => partInfos({ parts: songParts, scenes }), [songParts, scenes])
   const dirty = useMemo(() => isDirty(editor, song), [editor, song])
+  // The scene page plays at the tempo of the part it holds, and a scene that is not a part yet at the one of the song.
+  const linked = song.parts.find((p) => p.id === editor.partId)
+  const tempo = linked ? partBpm(linked, song) : song.bpm
+  const ownTempo = linked?.bpm ?? null
 
   // The commands that create a part return its id.
   const commands = useMemo(
@@ -68,6 +73,7 @@ export function useSongEditor() {
       renamePart: (partId: PartId, name: string) => dispatch({ type: 'part/rename', partId, name }),
       renameSong: (name: string) => dispatch({ type: 'song/name', name }),
       setRepeat: (partId: PartId, repeat: number) => dispatch({ type: 'part/repeat', partId, repeat }),
+      setPartBpm: (partId: PartId, bpm: number | null) => dispatch({ type: 'part/bpm', partId, bpm }),
     }),
     [dispatch],
   )
@@ -81,6 +87,8 @@ export function useSongEditor() {
     modules,
     parts,
     partId: editor.partId,
+    tempo,
+    ownTempo,
     dirty,
     undo,
     redo,
@@ -92,6 +100,11 @@ export function useSongEditor() {
     // Changes whenever the top of the undo stack does.
     undoStep: history.past.at(-1) ?? null,
     ...commands,
+    setTempo: (bpm: number) =>
+      dispatch(editor.partId ? { type: 'part/bpm', partId: editor.partId, bpm } : { type: 'song/bpm', bpm }),
+    resetTempo: () => {
+      if (editor.partId) dispatch({ type: 'part/bpm', partId: editor.partId, bpm: null })
+    },
     addModule: (module: ModuleId) => dispatch({ type: 'module/add', module }),
     removeModule: (module: ModuleId) => dispatch({ type: 'module/remove', module }),
   }

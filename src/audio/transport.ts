@@ -258,6 +258,8 @@ export interface TransportOptions {
   onPlaying: (index: number | null) => void
   onBarStart: (time: number) => void
   onSegment?: (partId: string | null, rep: number) => void
+  // The tempo of a song segment, called when that segment becomes audible.
+  onTempo?: (bpm: number) => void
 }
 
 export interface Transport {
@@ -369,6 +371,7 @@ export function createTransport({
   onPlaying,
   onBarStart,
   onSegment,
+  onTempo,
 }: TransportOptions): Transport {
   const player = upcoming(sink)
   let scheduler: number | null = null
@@ -500,6 +503,8 @@ export function createTransport({
     const { partId } = seg.active
     segmentShown = true
     later(time - now, () => onSegment?.(partId, nextRep))
+    const { bpm } = r.current
+    later(time - now + sink.latency, () => onTempo?.(bpm))
     return true
   }
 

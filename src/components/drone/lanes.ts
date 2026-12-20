@@ -50,3 +50,27 @@ export function buildLanes(
     return holds
   })
 }
+
+// A hold as one row of chords shows it: the part of the hold, and of its color spans, that falls in chords from..to
+// (both included). `cont` is set when the hold began on an earlier row.
+export interface RowHold {
+  hold: LaneHold
+  from: number
+  to: number
+  cont: boolean
+  spans: ColorSpan[]
+}
+
+export function holdsIn(holds: LaneHold[], from: number, to: number): RowHold[] {
+  return holds
+    .filter((h) => h.to >= from && h.from <= to)
+    .map((hold) => ({
+      hold,
+      from: Math.max(hold.from, from),
+      to: Math.min(hold.to, to),
+      cont: hold.from < from,
+      spans: hold.spans
+        .filter((s) => s.to >= from && s.from <= to)
+        .map((s) => ({ ...s, from: Math.max(s.from, from), to: Math.min(s.to, to) })),
+    }))
+}

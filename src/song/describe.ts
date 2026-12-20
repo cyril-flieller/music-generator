@@ -303,5 +303,9 @@ export function describeAction(a: Action, s: EditorState): Treatment {
       return record('Rename part', { key: `rename:${a.partId}` })
     case 'part/repeat':
       return record('Change repeats', { key: `repeat:${a.partId}` })
+    case 'part/bpm':
+      return a.bpm === null
+        ? record('Use song tempo', { key: `part-bpm-reset:${a.partId}` })
+        : record('Change part tempo', { key: `part-bpm:${a.partId}` })
   }
 }

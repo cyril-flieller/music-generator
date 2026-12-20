@@ -1,4 +1,14 @@
-import { TRACK_CHANNEL, trackBus, type Channel } from '../audio/fx'
+import {
+  MAX_FX,
+  TRACK_CHANNEL,
+  sanitizeParams,
+  trackBus,
+  type Channel,
+  type FixedBus,
+  type FxParams,
+  type FxSlot,
+  type FxType,
+} from '../audio/fx'
 import type { MelodyTrack } from '../audio/transport'
 import { defaultStyleRhythm } from '../theory/bassRhythms'
 import type { BassStyle } from '../theory/bassTypes'
@@ -48,12 +58,23 @@ export const doubleTime = (notes: MelodyNote[]): MelodyNote[] =>
     return { ...n, step: n.step / 2, length: n.length / 2 }
   })
 
+// An effect and the params it changes from their defaults: { type: 'reverb', space: 'hall', level: 0.3 }.
+export type FxEntry = { [T in FxType]: { type: T } & Partial<FxParams[T]> }[FxType]
+
+// A channel as the demos write it. The effects replace the ones of the channel, none at all is an empty list.
+export type ChannelSpec = Partial<Omit<Channel, 'fx'>> & { fx?: FxEntry[] }
+
+export interface MixSpec {
+  master?: number
+  channels?: Partial<Record<FixedBus, ChannelSpec>>
+}
+
 export interface TrackSpec {
   name: string
   sound: string
   notes: MelodyNote[]
   transpose?: number
-  channel?: Partial<Omit<Channel, 'fx'>>
+  channel?: ChannelSpec
 }
 
 export interface SceneSpec {
@@ -74,6 +95,8 @@ export interface SceneSpec {
 export interface PartSpec {
   name: string
   repeat?: number
+  // The tempo of the part, when it differs from the one of the song.
+  bpm?: number
   scene: SceneSpec
 }
 
@@ -107,17 +130,38 @@ export function slotsOf(chords: string): Scene['chords']['slots'] {
   })
 }
 
+function slotsOfFx(entries: FxEntry[]): FxSlot[] {
+  if (entries.length > MAX_FX) throw new Error(`More than ${MAX_FX} effects on a channel`)
+  if (entries.filter((e) => e.type === 'reverb').length > 1) throw new Error('Two reverbs on a channel')
+  return entries.map(
+    ({ type, ...params }, i) => ({ id: i + 1, on: true, type, params: sanitizeParams(type, params) }) as FxSlot,
+  )
+}
+
+function channelOf(base: Channel, { fx, ...rest }: ChannelSpec): Channel {
+  const channel = { ...structuredClone(base), ...rest }
+  return fx ? { ...channel, fx: slotsOfFx(fx) } : channel
+}
+
+export interface DemoOptions {
+  mix?: MixSpec
+  newId?: IdFn
+}
+
 // Builds a whole song out of its parts. Each part gets a scene of its own, its tracks numbered in order.
-export function demoSong(name: string, bpm: number, parts: PartSpec[], newId: IdFn = uuid): Song {
+export function demoSong(name: string, bpm: number, parts: PartSpec[], { mix, newId = uuid }: DemoOptions = {}): Song {
   const song = newSong(newId, name)
   const channels = { ...song.mix.channels }
+  for (const bus of Object.keys(mix?.channels ?? {}) as FixedBus[]) {
+    channels[bus] = channelOf(channels[bus], mix?.channels?.[bus] ?? {})
+  }
   const scenes: Scene[] = []
   let nextTrackId = 1
   for (const { scene: spec } of parts) {
     const base = defaultScene(newId)
     const tracks = (spec.tracks ?? []).map((t): MelodyTrack => {
       const id = nextTrackId++
-      channels[trackBus(id)] = { ...structuredClone(TRACK_CHANNEL), ...t.channel }
+      channels[trackBus(id)] = channelOf(TRACK_CHANNEL, t.channel ?? {})
       return {
         kind: 'pianoRoll',
         id,
@@ -163,8 +207,14 @@ export function demoSong(name: string, bpm: number, parts: PartSpec[], newId: Id
     ...song,
     bpm,
     nextTrackId,
-    mix: { ...song.mix, channels },
+    mix: { ...song.mix, master: mix?.master ?? song.mix.master, channels },
     scenes: Object.fromEntries(scenes.map((s) => [s.id, s])),
-    parts: parts.map((p, i) => ({ id: newId(), name: p.name, sceneId: scenes[i].id, repeat: p.repeat ?? 1 })),
+    parts: parts.map((p, i) => ({
+      id: newId(),
+      name: p.name,
+      sceneId: scenes[i].id,
+      repeat: p.repeat ?? 1,
+      ...(p.bpm === undefined ? {} : { bpm: p.bpm }),
+    })),
   }
 }

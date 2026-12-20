@@ -46,7 +46,8 @@ interface NumberProps extends Omit<
   NumberInputProps,
   'value' | 'defaultValue' | 'onChange' | 'onBlur' | 'onKeyDown' | 'min' | 'max'
 > {
-  value: number
+  // An empty string shows an empty field, for a value that is not set.
+  value: number | ''
   min: number
   max: number
   onCommit: (value: number) => void

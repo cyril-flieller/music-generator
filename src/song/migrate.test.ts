@@ -4,12 +4,21 @@ import { migrate, migrations, type Migration } from './migrate'
 import { parseSong, serializeSong } from './serialization'
 
 describe('migrate', () => {
-  it('migrates versions 1 to 3 to 4 without touching the data', () => {
-    expect(Object.keys(migrations)).toEqual(['1', '2', '3'])
+  it('migrates versions 1 to 4 to 5 without touching the data', () => {
+    expect(Object.keys(migrations)).toEqual(['1', '2', '3', '4'])
     const raw = { version: 1, name: 'x' }
-    expect(migrate(raw)).toEqual({ ok: true, data: { ...raw, version: 4 } })
-    expect(migrate({ ...raw, version: 2 })).toEqual({ ok: true, data: { ...raw, version: 4 } })
-    expect(migrate({ ...raw, version: 3 })).toEqual({ ok: true, data: { ...raw, version: 4 } })
+    for (const version of [1, 2, 3, 4]) {
+      expect(migrate({ ...raw, version })).toEqual({ ok: true, data: { ...raw, version: 5 } })
+    }
+  })
+
+  it('reads a version 4 song with every part at the song tempo', () => {
+    const song = songWith([[], []], counter('s'))
+    const raw = JSON.parse(serializeSong(song))
+    raw.version = 4
+    const result = parseSong(JSON.stringify(raw))
+    expect(result.ok && result.song.version).toBe(5)
+    expect(result.ok && result.song.parts.map((p) => 'bpm' in p)).toEqual([false, false])
   })
 
   it('reads a version 3 scene without a meter as 4/4', () => {
@@ -19,7 +28,7 @@ describe('migrate', () => {
     for (const scene of Object.values<Record<string, unknown>>(raw.scenes)) delete scene.meter
     const result = parseSong(JSON.stringify(raw))
     expect(result.ok && Object.values(result.song.scenes).map((s) => s.meter)).toEqual(['4/4'])
-    expect(result.ok && result.song.version).toBe(4)
+    expect(result.ok && result.song.version).toBe(5)
   })
 
   it('runs every step in order and stamps the version', () => {

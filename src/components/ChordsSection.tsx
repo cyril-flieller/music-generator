@@ -96,6 +96,7 @@ export function ChordsSection(p: Props) {
         <ChordsSummary
           chords={chords}
           lengths={chordLengths}
+          bar={bar}
           locked={progression.slots.map((s) => s.locked)}
           playing={playing}
           options={p.options}

@@ -82,6 +82,7 @@ export function anotherPreset(
 ): Progression {
   const { suggested, other } = pickerPresets(length, mode, categoryOf(scale))
   const pool = suggested.length > 0 ? suggested : other
+  if (pool.length === 0) return randomProgression(previous.slots, length, scale, rng)
   const fresh = pool.filter((p) => p.name !== previous.source)
   return applyPreset(pick(fresh.length > 0 ? fresh : pool, rng), previous.slots)
 }

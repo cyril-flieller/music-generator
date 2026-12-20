@@ -7,20 +7,65 @@
   list-style: none;
 }
 
+/* A progression of many chords is one strip per row, each on its own columns. */
+.cs-rows {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
 /* A chord chip of the playing strip is a cell of the grid. */
 .cs-chord {
   --chip-h: 36px;
+  container-type: inline-size;
   min-width: 0;
+  padding: 0;
   overflow: hidden;
 }
 
-/* The chosen options of a stopped module: one slim line of label and value chips. */
+/* Every collapsed module is two lines of 36px, whatever the chords and playing or not. Stopped: the options, then one line of
+   what the module has. Playing: the strip over both lines. */
+.cs-frame {
+  display: grid;
+  grid-template-rows: 36px 36px;
+  gap: 6px;
+  min-width: 0;
+  height: 78px;
+  overflow: hidden;
+}
+
+.cs-frame-line {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.cs-frame-line > * {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.cs-frame-live {
+  display: grid;
+  grid-row: 1 / span 2;
+  align-content: center;
+  min-width: 0;
+}
+
+/* The chosen options of a module: one slim line of label and value chips. It never wraps, so the module keeps its height: the
+   values give way with an ellipsis, and the title of a chip has them in full. */
 .cs-options {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 4px 6px;
-  min-height: 24px;
+  height: 24px;
+  overflow: hidden;
+}
+
+.cs-options > :not(.cs-opt) {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .cs-opt {
@@ -54,43 +99,79 @@
   font-weight: 600;
 }
 
-.cs-mini-chords {
-  flex: 0 1 auto;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0 0 0 6px;
-  padding: 0;
-  list-style: none;
-}
-
-.cs-mini-chord {
-  font-size: 12px;
-}
-
-/* A chord of the collapsed strip is a button that locks it. It carries the padding, so the whole chip is the target. */
+/* A chord of the collapsed strip is a button that locks it. It carries the padding, so the whole chip is the target. The degree
+   is always shown: under the symbol when the cell is narrow, beside it when the cell has room for both and a padlock. The
+   cell is the container, so the same rule holds at any width and any number of chords. */
 .cs-chord-btn {
   all: unset;
   box-sizing: border-box;
-  display: inline-flex;
-  align-items: baseline;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 5px;
   width: 100%;
   height: 100%;
   min-width: 0;
-  padding: 0 9px;
+  padding: 0 1px;
   overflow: hidden;
   cursor: pointer;
-  line-height: inherit;
+  line-height: 1.15;
   white-space: nowrap;
 }
 
-.cs-chord-btn .cs-lock {
-  align-self: center;
+.cs-chord .chord-chip-symbol,
+.cs-chord .chord-chip-degree {
   flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cs-chord .chord-chip-symbol {
+  flex: 0 1 auto;
+  font-size: 13px;
+}
+
+.cs-chord .chord-chip-degree {
+  font-size: 10px;
+}
+
+.cs-chord-btn .cs-lock {
+  position: absolute;
+  top: 2px;
+  right: 2px;
   color: var(--state-lock);
+}
+
+@container (max-width: 30px) {
+  .cs-rows .cs-chord .chord-chip-symbol {
+    font-size: 11px;
+  }
+
+  .cs-rows .chord-chip-degree {
+    font-size: 9px;
+  }
+}
+
+@container (min-width: 76px) {
+  .cs-rows .cs-chord-btn {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: safe center;
+    gap: 5px;
+    padding: 0 9px;
+    line-height: inherit;
+  }
+
+  .cs-rows .chord-chip-degree {
+    font-size: 0.78em;
+  }
+
+  .cs-rows .cs-lock {
+    position: static;
+    align-self: center;
+  }
 }
 
 .cs-chord-btn:focus-visible {
@@ -99,15 +180,7 @@
   border-radius: 6px;
 }
 
-/* Drum bricks: one per instrument, coloured and shaded like the drum grid. */
-.cs-bricks {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  flex: none;
-  margin-left: 4px;
-}
-
+/* Drum bricks: coloured and shaded like the drum grid. */
 .cs-brick {
   flex: none;
   width: 12px;
@@ -256,6 +329,147 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cs-roll-note {
+    transition: none;
+  }
+}
+
+/* One line of items in the room it has, shrunk to fit and stacked past that. Each item is as wide as the row says. The one
+   under the pointer or the focus comes to the front, and the later ones cover the earlier ones. */
+.cs-stack {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-stack-item {
+  position: relative;
+  flex: none;
+  width: var(--item-w);
+  min-width: 0;
+  margin-right: var(--item-gap);
+}
+
+/* On the stopped line every chip has one height, whatever it holds, and sits in the middle of the line. A chord has its symbol
+   and its degree side by side, closer together when the row is tight. */
+.cs-stack {
+  --line-chip-h: 28px;
+}
+
+.cs-stack .cs-chord,
+.cs-stack .cs-tag {
+  --chip-h: var(--line-chip-h);
+  height: var(--line-chip-h);
+}
+
+.cs-stack .cs-chord-btn {
+  flex-direction: row;
+  align-items: center;
+  justify-content: safe center;
+  gap: 3px;
+  padding: 0 2px;
+  line-height: 1;
+}
+
+.cs-stack .chord-chip-degree {
+  font-size: 10px;
+}
+
+.cs-stack[data-roomy] .cs-chord-btn,
+.cs-stack[data-measure] .cs-chord-btn {
+  gap: 5px;
+  padding: 0 9px;
+}
+
+.cs-stack[data-roomy] .cs-lock,
+.cs-stack[data-measure] .cs-lock {
+  position: static;
+  align-self: center;
+}
+
+/* Measuring: every item at the width of its content, as it would be with room to spare. */
+.cs-stack[data-measure] .cs-stack-item {
+  width: max-content;
+  margin-right: 0;
+}
+
+.cs-stack[data-measure] .cs-chord {
+  container-type: normal;
+}
+
+.cs-stack[data-measure] .cs-tag {
+  width: max-content;
+}
+
+.cs-stack-item:last-child {
+  margin-right: 0;
+}
+
+.cs-stack-item > .cs-chord {
+  display: flex;
+  width: 100%;
+}
+
+.cs-stack[data-overlap] .chord-chip,
+.cs-stack[data-overlap] .cs-tag {
+  --box-lift: -1.5px 0 0 0 var(--surface);
+}
+
+.cs-stack[data-overlap] .cs-stack-item:hover,
+.cs-stack[data-overlap] .cs-stack-item:focus-within {
+  z-index: 3;
+}
+
+.cs-stack[data-overlap] .cs-stack-item:hover .chord-chip,
+.cs-stack[data-overlap] .cs-stack-item:hover .cs-tag,
+.cs-stack[data-overlap] .cs-stack-item:focus-within .chord-chip,
+.cs-stack[data-overlap] .cs-stack-item:focus-within .cs-tag {
+  --box-lift: -1.5px 0 0 0 var(--surface), inset 0 0 0 1.5px var(--tone-edge, var(--border-strong));
+}
+
+.cs-stack-item:focus-visible {
+  outline: 2px solid var(--state-focus);
+  outline-offset: -2px;
+}
+
+/* A note or a drum voice as a tag, in the color the app gives it: the tone of the note, or the color of the voice. */
+.cs-tag {
+  --edge: 0 0 0 0 transparent;
+  --box-lift: 0 0 0 0 transparent;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--line-chip-h, 28px);
+  padding: 0 6px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--tone-fill, var(--surface-sunken));
+  box-shadow: var(--edge), var(--box-lift);
+  color: var(--tone-on, var(--text-strong));
+  font-size: 12px;
+  font-weight: 700;
+  line-height: var(--line-chip-h, 28px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: box-shadow 0.15s ease;
+}
+
+.cs-tag[data-tone='out'] {
+  --edge: inset 0 0 0 1.5px var(--tone-edge);
+  color: var(--tone-ink);
+}
+
+.cs-tag[data-voice] {
+  background: color-mix(in srgb, var(--voice) 62%, var(--surface));
+  color: var(--text-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-tag,
+  .cs-stack .chord-chip {
     transition: none;
   }
 }

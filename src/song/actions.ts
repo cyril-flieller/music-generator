@@ -112,6 +112,8 @@ export type PartAction =
   | { type: 'part/move'; partId: PartId; toIndex: number }
   | { type: 'part/rename'; partId: PartId; name: string }
   | { type: 'part/repeat'; partId: PartId; repeat: number }
+  // A null bpm gives the part back the tempo of the song.
+  | { type: 'part/bpm'; partId: PartId; bpm: number | null }
 
 export type Action =
   | ProgressionAction

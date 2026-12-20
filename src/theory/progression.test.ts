@@ -146,6 +146,12 @@ describe('anotherPreset', () => {
     expect(result.slots).toHaveLength(4)
   })
 
+  it('falls back to a random progression when no preset has that length', () => {
+    const result = anotherPreset('major-0', 16, scale, previous, seededRng(3))
+    expect(result.source).toBe(RANDOM)
+    expect(result.slots).toHaveLength(16)
+  })
+
   it('picks a different preset than the previous one', () => {
     for (let i = 0; i < 20; i++) {
       expect(anotherPreset('major-0', 4, scale, previous).source).not.toBe('Pop axis')

@@ -132,6 +132,26 @@ describe('drone events', () => {
       expect(ofType('release').map((e) => e.at)).toEqual([T0 + 4 * BAR, T0 + 8 * BAR])
     })
 
+    it('keeps the bars played when the tempo changes, and clocks the new part at its own tempo', () => {
+      const d = drone()
+      const slow = { ...seg('b', d), inputs: inputs({ bpm: 60, drone: d, chords }) }
+      const { transport } = start()
+      transport.play({ segments: () => [seg('a', d), slow, seg('c', d)] })
+      advance(15)
+      expect(ofType('patch')).toHaveLength(1)
+      expect(ofType('clock').map((e) => [e.at, e.bars, e.bpm])).toEqual([
+        [T0, 0, 120],
+        [T0 + BAR, 1, 120],
+        [T0 + 2 * BAR, 2, 60],
+        [T0 + 4 * BAR, 3, 60],
+        [T0 + 6 * BAR, 4, 120],
+        [T0 + 7 * BAR, 5, 120],
+      ])
+      expect(ofType('notes').map((e) => e.glide)).toEqual(
+        [1, 1, 2, 2, 1, 1].map((bar) => defaultDrone().notes.glide * bar * BAR),
+      )
+    })
+
     it('does not restart a part that repeats', () => {
       const d = drone()
       const { transport } = start()

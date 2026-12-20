@@ -38,6 +38,7 @@ export default function App() {
   const editor = useSongEditor()
   const { song, draft, derived, dispatch } = editor
   const { bpm } = song
+  const { tempo } = editor
   const [linkGroove, setLinkGroove] = useState(true)
   const prog = useProgression(editor, linkGroove)
   const { root, mode, scale, chords, progression } = prog
@@ -71,9 +72,9 @@ export default function App() {
   useHistoryShortcuts(editor.undo, editor.redo)
   useUndoNotice(editor)
 
-  const resolved = useMemo(() => resolveScene(draft, song, derived), [draft, song, derived])
+  const resolved = useMemo(() => resolveScene(draft, tempo, derived), [draft, tempo, derived])
   const startAt = selected === null ? 0 : (derived.timeline.starts[selected] ?? 0)
-  const playback = useScenePlayback({ resolved, song, page, startAt })
+  const playback = useScenePlayback({ resolved, song, tempo, page, startAt })
   const { audio, transport, loop, mainOn, songOn } = playback
   const { playing, segment, position } = transport
   const playingPart = songOn ? (segment?.partId ?? null) : null
@@ -204,8 +205,10 @@ export default function App() {
             onStop: playback.stop,
             loop,
             onToggleLoop: playback.toggleLoop,
-            bpm,
-            onBpm: (next) => dispatch({ type: 'song/bpm', bpm: next }),
+            bpm: page === 'song' ? bpm : tempo,
+            onBpm: page === 'song' ? (next) => dispatch({ type: 'song/bpm', bpm: next }) : editor.setTempo,
+            bpmLabel: page === 'song' ? 'Default tempo in BPM' : editor.partId ? 'Part tempo in BPM' : 'Tempo in BPM',
+            onResetBpm: page === 'scene' && editor.ownTempo !== null ? editor.resetTempo : undefined,
           }}
           history={{
             canUndo: editor.canUndo,
@@ -291,6 +294,7 @@ export default function App() {
             onNew={pages.newPart}
             onRename={editor.renamePart}
             onRepeat={editor.setRepeat}
+            onBpm={editor.setPartBpm}
             onMove={editor.movePart}
           />
         ) : (

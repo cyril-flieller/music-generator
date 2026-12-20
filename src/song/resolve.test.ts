@@ -36,16 +36,16 @@ const withChords = (patch: Partial<SceneChords>): Scene => {
   return { ...scene, chords: { ...scene.chords, ...patch } }
 }
 
-const symbols = (scene: Scene) => resolveScene(scene, song).chords.map((c) => c.symbol)
+const symbols = (scene: Scene) => resolveScene(scene, song.bpm).chords.map((c) => c.symbol)
 const voiced = (scene: Scene) => {
-  const out = resolveScene(scene, song)
+  const out = resolveScene(scene, song.bpm)
   return out.chords.map((_, i) => out.voicingFor(i))
 }
 const midiOf = (scene: Scene) => voiced(scene).map((v) => v.midi)
-const bassMidi = (scene: Scene) => resolveScene(scene, song).bass.map((bar) => bar.map((n) => n.midi))
+const bassMidi = (scene: Scene) => resolveScene(scene, song.bpm).bass.map((bar) => bar.map((n) => n.midi))
 const rows = (scene: Scene) =>
   Object.fromEntries(
-    Object.entries(resolveScene(scene, song).drumRows)
+    Object.entries(resolveScene(scene, song.bpm).drumRows)
       .map(([voice, hits]) => [voice, hits.join('')])
       .filter(([, hits]) => /[^.]/.test(hits)),
   )
@@ -98,8 +98,8 @@ describe('resolveScene chords', () => {
   })
 
   it('takes the chord rhythm from the scene and its phrase', () => {
-    expect(resolveScene(baseScene(), song).chordRhythms).toEqual(['quarters', 'quarters', 'quarters', 'quarters'])
-    const phrased = resolveScene(withChords({ phrase: 'buildUp', rhythm: 'eighths', changes: 'push' }), song)
+    expect(resolveScene(baseScene(), song.bpm).chordRhythms).toEqual(['quarters', 'quarters', 'quarters', 'quarters'])
+    const phrased = resolveScene(withChords({ phrase: 'buildUp', rhythm: 'eighths', changes: 'push' }), song.bpm)
     expect(phrased.chordRhythms).toEqual(['sustain', 'halves', 'quarters', 'eighths'])
     expect(phrased.changes).toBe('push')
     expect(phrased.chordRhythm).toBe('eighths')
@@ -108,20 +108,20 @@ describe('resolveScene chords', () => {
   it('keeps a phrase to the rhythms that fit the meter', () => {
     const waltz = { ...baseScene(), meter: '3/4' as const }
     waltz.chords = { ...waltz.chords, phrase: 'buildUp', rhythm: 'waltz34' }
-    expect(resolveScene(waltz, song).chordRhythms).toEqual(['sustain', 'waltz34', 'waltz34', 'waltz34'])
+    expect(resolveScene(waltz, song.bpm).chordRhythms).toEqual(['sustain', 'waltz34', 'waltz34', 'waltz34'])
     waltz.chords = { ...waltz.chords, phrase: 'breakLast' }
-    expect(resolveScene(waltz, song).chordRhythms).toEqual(['waltz34', 'waltz34', 'waltz34', 'singleHit'])
+    expect(resolveScene(waltz, song.bpm).chordRhythms).toEqual(['waltz34', 'waltz34', 'waltz34', 'singleHit'])
     waltz.chords = { ...waltz.chords, phrase: 'callResponse' }
-    expect(resolveScene(waltz, song).chordRhythms).toEqual(['waltz34', 'waltz34', 'waltz34', 'waltz34'])
+    expect(resolveScene(waltz, song.bpm).chordRhythms).toEqual(['waltz34', 'waltz34', 'waltz34', 'waltz34'])
   })
 
   it('lets a rhythm override win over the phrase', () => {
-    const out = resolveScene(withChords({ rhythmOverrides: [null, 'halves', null, 'sustain'] }), song)
+    const out = resolveScene(withChords({ rhythmOverrides: [null, 'halves', null, 'sustain'] }), song.bpm)
     expect(out.chordRhythms).toEqual(['quarters', 'halves', 'quarters', 'sustain'])
   })
 
   it('passes the chord sound and the change pattern through', () => {
-    const out = resolveScene(withChords({ sound: 'pad', changes: 'tresillo' }), song)
+    const out = resolveScene(withChords({ sound: 'pad', changes: 'tresillo' }), song.bpm)
     expect(out.chordSound).toBe('pad')
     expect(out.changes).toBe('tresillo')
   })
@@ -175,7 +175,7 @@ describe('resolveScene bass', () => {
       }
     }
     for (const count of [4, 5]) {
-      const out = resolveScene(withPhrase(count), song)
+      const out = resolveScene(withPhrase(count), song.bpm)
       expect(out.bass.map((bar) => bar.map((n) => [n.beat, n.beats]))).toEqual(
         Array.from({ length: count }, (_, i) => phrase.steps![i % 2].onsets),
       )
@@ -184,7 +184,7 @@ describe('resolveScene bass', () => {
 
   it('writes a root and fifth line, one bar per chord', () => {
     expect(bassMidi(baseScene())).toEqual(ROOT_FIFTH)
-    const out = resolveScene(baseScene(), song)
+    const out = resolveScene(baseScene(), song.bpm)
     expect(out.bass[0].map((n) => [n.beat, n.beats, n.role])).toEqual([
       [0, 1, 'R'],
       [1, 1, 'R'],
@@ -198,11 +198,11 @@ describe('resolveScene bass', () => {
   it('plays the bass of any scene that has one: there is no scene mute', () => {
     const scene = baseScene()
     expect(scene.bass).not.toHaveProperty('muted')
-    expect(resolveScene(scene, song).withBass).toBe(true)
+    expect(resolveScene(scene, song.bpm).withBass).toBe(true)
   })
 
   it('has no line and no bass when the scene has no bass module', () => {
-    const out = resolveScene({ ...baseScene(), bass: null }, song)
+    const out = resolveScene({ ...baseScene(), bass: null }, song.bpm)
     expect(out.withBass).toBe(false)
     expect(out.bass).toEqual([])
   })
@@ -221,8 +221,8 @@ describe('resolveScene bass', () => {
       },
     }
     const unseeded = { ...scene, bass: { ...scene.bass!, style: 'funk' as const } }
-    const seededOut = resolveScene(seeded, song).bass
-    const unseededOut = resolveScene(unseeded, song).bass
+    const seededOut = resolveScene(seeded, song.bpm).bass
+    const unseededOut = resolveScene(unseeded, song.bpm).bass
     expect(seededOut[0].map((n) => [n.midi, n.beat, n.beats, n.role])).toEqual([
       [36, 0, 0.75, 'R'],
       [36, 0.75, 0.25, 'R'],
@@ -248,7 +248,7 @@ describe('resolveScene bass', () => {
 
 describe('resolveScene drums', () => {
   const edited = (voice: DrumVoice, hits: string) => {
-    const base = resolveScene(baseScene(), song).drumRows
+    const base = resolveScene(baseScene(), song.bpm).drumRows
     return { ...base, [voice]: [...hits] as Hit[] }
   }
 
@@ -258,7 +258,7 @@ describe('resolveScene drums', () => {
       snare: '....X.......X...',
       kick: 'X.......X.X.....',
     })
-    const out = resolveScene(baseScene(), song)
+    const out = resolveScene(baseScene(), song.bpm)
     expect(out.drumKit).toBe('acoustic')
     expect(out.withDrums).toBe(true)
   })
@@ -286,34 +286,36 @@ describe('resolveScene drums', () => {
 
   it('passes the kit through', () => {
     const scene = baseScene()
-    expect(resolveScene({ ...scene, drums: { ...scene.drums!, kit: 'electronic' } }, song).drumKit).toBe('electronic')
+    expect(resolveScene({ ...scene, drums: { ...scene.drums!, kit: 'electronic' } }, song.bpm).drumKit).toBe(
+      'electronic',
+    )
   })
 
   it('plays the drums of any scene that has them: there is no scene mute', () => {
     const scene = baseScene()
     expect(scene.drums).not.toHaveProperty('muted')
-    expect(resolveScene(scene, song).withDrums).toBe(true)
-    expect(resolveScene({ ...scene, drums: null }, song).withDrums).toBe(false)
+    expect(resolveScene(scene, song.bpm).withDrums).toBe(true)
+    expect(resolveScene({ ...scene, drums: null }, song.bpm).withDrums).toBe(false)
   })
 })
 
 describe('resolveScene melody tracks and song', () => {
   it('hands the melody tracks of the scene to the transport untouched', () => {
     const tracks = [pianoRoll(1), { ...pianoRoll(2), on: false, transpose: 12 }]
-    expect(resolveScene({ ...baseScene(), tracks }, song).melodies).toEqual(tracks)
-    expect(resolveScene(baseScene(), song).melodies).toEqual([])
+    expect(resolveScene({ ...baseScene(), tracks }, song.bpm).melodies).toEqual(tracks)
+    expect(resolveScene(baseScene(), song.bpm).melodies).toEqual([])
   })
 
   it('schedules the chords only for a scene without modules', () => {
-    const out = resolveScene({ ...baseScene(), bass: null, drums: null, melody: null }, song)
+    const out = resolveScene({ ...baseScene(), bass: null, drums: null, melody: null }, song.bpm)
     expect(out.chords).toHaveLength(4)
     expect(out.bass).toEqual([])
     expect(out.withBass).toBe(false)
     expect(out.withDrums).toBe(false)
   })
 
-  it('takes the tempo from the song and never loops', () => {
-    const out = resolveScene(baseScene(), { ...song, bpm: 133 })
+  it('takes the tempo it is given and never loops', () => {
+    const out = resolveScene(baseScene(), 133)
     expect(out.bpm).toBe(133)
     expect(out.loop).toBe(false)
   })

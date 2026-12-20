@@ -45,8 +45,11 @@ export function note(
     const f = ctx.createBiquadFilter()
     f.type = 'lowpass'
     if (inst.resonance !== undefined) f.Q.value = inst.resonance
-    f.frequency.setValueAtTime(inst.filter + (inst.filterEnv ?? 0), start)
-    if (inst.filterEnv) f.frequency.setTargetAtTime(inst.filter, start, Math.max(inst.decay / 3, 0.005))
+    const track = inst.keyTrack ? (freq(midi) / freq(60)) ** inst.keyTrack : 1
+    const cutoff = (hz: number) => Math.min(hz * track, 18000)
+    f.frequency.setValueAtTime(cutoff(inst.filter + (inst.filterEnv ?? 0)), start)
+    if (inst.filterEnv)
+      f.frequency.setTargetAtTime(cutoff(inst.filter), start, Math.max((inst.filterDecay ?? inst.decay) / 3, 0.005))
     return f
   })
   for (let k = 1; k < stages.length; k++) stages[k - 1].connect(stages[k])

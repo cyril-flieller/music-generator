@@ -383,7 +383,10 @@ test('every route is in a table on a wide screen', async ({ page, isMobile }) =>
   await expect(slider(page, 'Drift 3 to Resonance')).toHaveCount(0)
 })
 
-test('the collapsed drone shows its preset, how its notes follow and the held notes', async ({ page, isMobile }) => {
+test('the collapsed drone shows its preset and how its notes follow, then the held notes on the second line', async ({
+  page,
+  isMobile,
+}) => {
   await addDrone(page)
   await show(page, isMobile, 'Notes')
   await page.getByRole('radiogroup', { name: 'Follow' }).getByText('Key', { exact: true }).click()
@@ -391,7 +394,11 @@ test('the collapsed drone shows its preset, how its notes follow and the held no
   const value = (label: string) => page.locator('.cs-opt', { hasText: label }).locator('.cs-opt-value')
   await expect(value('Preset')).toHaveText('Slow tide')
   await expect(value('Notes')).toHaveText('Key')
-  await expect(page.locator('.drone-held-note')).toHaveCount(4)
+  const lines = page
+    .locator('.module-compact', { has: page.getByRole('heading', { name: 'Drone', level: 3, exact: true }) })
+    .locator('.cs-frame-line')
+  await expect(lines.first().locator('.cs-tag')).toHaveCount(0)
+  await expect(lines.nth(1).locator('.cs-tag').first()).toBeVisible()
   await expect(page.locator('.cs-opt', { hasText: 'Routes' })).toHaveCount(0)
 })
 
@@ -402,19 +409,17 @@ test('the collapsed drone shows its held notes while it plays', async ({ page })
   await expect(strip).toHaveCount(0)
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(strip).toBeVisible()
-  // One row per voice, and the note each voice holds under the playhead takes the full fill.
-  await expect(strip.locator('.cs-drone-note.on')).toHaveCount(4)
-  const [rest, lit] = await strip.evaluate((el) => {
-    const bg = (n: Element | null) => (n ? getComputedStyle(n).backgroundColor : '')
-    return [
-      bg(el.querySelector('.cs-drone-note:not(.on):not([data-tone="out"])')),
-      bg(el.querySelector('.cs-drone-note.on:not([data-tone="out"])')),
-    ]
-  })
-  if (rest && lit) expect(lit).not.toBe(rest)
+  // One row per voice. A note appears when the playhead reaches it and stays, the ones to come are not drawn yet.
+  await expect(strip.locator('.cs-drone-note.on')).not.toHaveCount(0)
+  const opacities = await strip.evaluate((el) => ({
+    lit: [...el.querySelectorAll('.cs-drone-note.on')].map((n) => getComputedStyle(n).opacity),
+    coming: [...el.querySelectorAll('.cs-drone-note:not(.on)')].map((n) => getComputedStyle(n).opacity),
+  }))
+  expect(opacities.lit.every((o) => Number(o) > 0)).toBe(true)
+  expect(opacities.coming.every((o) => Number(o) < 1)).toBe(true)
   await page.getByRole('button', { name: 'Stop' }).click()
   await expect(strip).toHaveCount(0)
-  await expect(page.locator('.drone-held')).toBeVisible()
+  await expect(page.locator('.module-summary .cs-frame-line .cs-tag').first()).toBeVisible()
 })
 
 test('the notes lanes show the chords and the held notes', async ({ page, isMobile }) => {

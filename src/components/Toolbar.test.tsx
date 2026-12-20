@@ -12,7 +12,16 @@ const setup = (name = 'Untitled song') => {
     <Toolbar
       page="song"
       song={{ name, onRename }}
-      playback={{ playing: null, onPlay: noop, onStop: noop, loop: false, onToggleLoop: noop, bpm: 90, onBpm: noop }}
+      playback={{
+        playing: null,
+        onPlay: noop,
+        onStop: noop,
+        loop: false,
+        onToggleLoop: noop,
+        bpm: 90,
+        onBpm: noop,
+        bpmLabel: 'Default tempo in BPM',
+      }}
       history={{ canUndo: false, canRedo: false, undoLabel: null, redoLabel: null, onUndo: noop, onRedo: noop }}
       onRegenerate={noop}
       overview={{ name: 'C', tonality: 'major', notes: [] }}
@@ -50,5 +59,53 @@ describe('the song name in the top bar', () => {
     await userEvent.keyboard('Demo')
     await userEvent.tab()
     expect(onRename).toHaveBeenCalledExactlyOnceWith('Demo')
+  })
+})
+
+describe('the tempo in the top bar', () => {
+  const tempo = (onResetBpm?: () => void) =>
+    renderUi(
+      <Toolbar
+        page="scene"
+        song={{ name: 'S', onRename: () => {} }}
+        playback={{
+          playing: null,
+          onPlay: () => {},
+          onStop: () => {},
+          loop: false,
+          onToggleLoop: () => {},
+          bpm: 115,
+          onBpm: () => {},
+          bpmLabel: 'Part tempo in BPM',
+          onResetBpm,
+        }}
+        history={{
+          canUndo: false,
+          canRedo: false,
+          undoLabel: null,
+          redoLabel: null,
+          onUndo: () => {},
+          onRedo: () => {},
+        }}
+        onRegenerate={() => {}}
+        overview={{ name: 'C', tonality: 'major', notes: [] }}
+        now={null}
+        panel={null}
+        onPanel={() => {}}
+      />,
+    )
+
+  it('shows the given tempo under the given label, without a reset when the tempo is not the own one of a part', () => {
+    tempo()
+    expect(screen.getByLabelText<HTMLInputElement>('Part tempo in BPM').value).toBe('115')
+    expect(screen.queryByRole('button', { name: 'Use song tempo' })).toBeNull()
+  })
+
+  it('resets to the song tempo and keeps the focus in the field', async () => {
+    const onReset = vi.fn()
+    tempo(onReset)
+    await userEvent.click(screen.getByRole('button', { name: 'Use song tempo' }))
+    expect(onReset).toHaveBeenCalledOnce()
+    expect(document.activeElement).toBe(screen.getByLabelText('Part tempo in BPM'))
   })
 })

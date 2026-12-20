@@ -7,6 +7,7 @@ import {
   playDrum,
   playMelody,
   sendDrone,
+  setTempo,
   stopAll,
   stopDrone,
   trackBus,
@@ -59,6 +60,7 @@ export function usePlayback(inputs: PlaybackInputs) {
       sink,
       onPlaying: setPlaying,
       onBarStart: setBarStart,
+      onTempo: setTempo,
       onSegment: (partId, rep) => setSegment(partId === null ? null : { partId, rep }),
     }),
   )

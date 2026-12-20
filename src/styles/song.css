@@ -227,19 +227,30 @@
   text-transform: uppercase;
 }
 
+/* Chips sit at their size when they fit and share the width when they do not. A long progression wraps in rows of whole
+   bars, each chip placed by its row and column. */
 .part-roman {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(var(--per-row), minmax(0, max-content));
   gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
-.part-roman:focus-visible {
-  outline: 2px solid var(--state-focus);
-  outline-offset: 2px;
+@media (max-width: 48em) {
+  .part-roman[data-dense] .chord-chip {
+    padding: 0 3px;
+  }
+
+  .part-roman[data-dense] .chord-chip-degree {
+    display: none;
+  }
+}
+
+.part-roman .chord-chip {
+  overflow: hidden;
+  justify-content: safe center;
 }
 
 .part-meta {

@@ -689,6 +689,7 @@ describe('transport', () => {
     const song = (list: () => Segment[], loop = false, extra: Partial<PlaybackInputs> = {}) => {
       const t = start({ loop, ...extra })
       const segments: [string | null, number][] = []
+      const tempos: [number, number][] = []
       const transport = createTransport({
         live: t.live,
         now: () => clock.ms / 1000,
@@ -697,9 +698,10 @@ describe('transport', () => {
         onPlaying: (i) => t.playing.push(i),
         onBarStart: () => {},
         onSegment: (partId, rep) => segments.push([partId, rep]),
+        onTempo: (bpm) => tempos.push([clock.ms / 1000, bpm]),
       })
       transport.play({ segments: list, loop })
-      return { ...t, transport, segments }
+      return { ...t, transport, segments, tempos }
     }
     const chordAts = () => only('chord').map((e) => e.at)
     const kicks = () => played.filter((e) => e.name === 'drum' && e.args[0] === 'kick').map((e) => e.at)
@@ -872,6 +874,98 @@ describe('transport', () => {
       expect(transport.songPosition()).toBeNull()
       expect(transport.pendingTimers()).toBe(0)
       expect(segments.at(-1)).toEqual([null, 0])
+    })
+
+    describe('with a tempo of its own per part', () => {
+      const slow = (partId: string, overrides: Partial<PlaybackInputs> = {}, repeat = 1) =>
+        seg(partId, { bpm: 60, ...overrides }, repeat)
+      const bars = (bpm: number, count: number, first: number) =>
+        Array.from({ length: count }, (_, k) => first + (k * 240) / bpm)
+      const kickOffsets = [0, 1, 1.25]
+      const kicksOf = (bpm: number, count: number, first: number) =>
+        bars(bpm, count, first).flatMap((t) => kickOffsets.map((o) => round(t + (o * 120) / bpm)))
+
+      it('slows down at the boundary with no gap or doubled chord', () => {
+        song(() => [seg('a'), slow('b')])
+        advance(13)
+        expect(chordAts()).toEqual([0.08, 2.08, 4.08, 8.08])
+        expect(only('chord').map((e) => round(e.args[1] as number))).toEqual([2, 2, 4, 4])
+      })
+
+      it('speeds up at the boundary with no gap or doubled chord', () => {
+        song(() => [slow('a'), seg('b')])
+        advance(13)
+        expect(chordAts()).toEqual([0.08, 4.08, 8.08, 10.08])
+      })
+
+      it('restarts the drum bars at the new tempo and cuts none short or twice', () => {
+        song(() => [seg('a', { withDrums: true }), slow('b', { withDrums: true })])
+        advance(13)
+        expect(kicks()).toEqual([...kicksOf(120, 2, 0.08), ...kicksOf(60, 2, 4.08)])
+        expect(Math.max(...only('drum').map((e) => e.at))).toBeLessThan(12.08)
+
+        resetPlayback()
+        song(() => [slow('a', { withDrums: true }), seg('b', { withDrums: true })])
+        advance(13)
+        expect(kicks()).toEqual([...kicksOf(60, 2, 0.08), ...kicksOf(120, 2, 8.08)])
+      })
+
+      it('scales a melody note to the tempo of its own part', () => {
+        const track: MelodyTrack = {
+          kind: 'pianoRoll',
+          id: 3,
+          name: 'Roll',
+          notes: [{ midi: 72, step: 0, length: 4 }],
+          sound: 'lead',
+          on: true,
+          transpose: 0,
+        }
+        song(() => [seg('a'), slow('b', { melodies: [track] })])
+        advance(10)
+        expect(only('melody').map((e) => [e.at, round(e.args[1] as number)])).toEqual([[4.08, round(1 * 1 * 0.95)]])
+      })
+
+      it('keeps the tempo of a scene shared by two parts, across repeats and the loop wrap', () => {
+        const fast = seg('a', {}, 2).inputs
+        const low = slow('b').inputs
+        const { tempos, segments } = song(
+          () => [
+            { partId: 'a', inputs: fast, repeat: 2 },
+            { partId: 'b', inputs: low, repeat: 1 },
+          ],
+          true,
+        )
+        advance(21)
+        expect(segments.map(([id, rep]) => `${id}${rep}`)).toEqual(['a0', 'a1', 'b0', 'a0', 'a1'])
+        expect(chordAts()).toEqual([0.08, 2.08, 4.08, 6.08, 8.08, 12.08, 16.08, 18.08, 20.08])
+        expect(tempos.map(([, bpm]) => bpm)).toEqual([120, 120, 60, 120, 120])
+      })
+
+      it('sets the tempo when the part becomes audible, not when it is scheduled', () => {
+        const { tempos } = song(() => [seg('a'), slow('b')])
+        advance(13)
+        const starts = [0.08, 4.08]
+        expect(tempos).toHaveLength(2)
+        tempos.forEach(([at], i) => {
+          expect(at).toBeGreaterThanOrEqual(starts[i] + sink.latency)
+          expect(at).toBeLessThan(starts[i] + sink.latency + 0.05)
+        })
+      })
+
+      it('does not set a tempo after a stop', () => {
+        const { transport, tempos } = song(() => [seg('a'), slow('b')])
+        advance(2)
+        transport.stop()
+        advance(5)
+        expect(tempos.map(([, bpm]) => bpm)).toEqual([120])
+      })
+
+      it('reports the song position in beats of the sounding part', () => {
+        const { transport } = song(() => [seg('a'), slow('b')])
+        advance(6)
+        expect(transport.songPosition()).toMatchObject({ partId: 'b', chordIndex: 0 })
+        expect(transport.position()).toBeCloseTo((6 - 0.01 - 4.08) / 1, 6)
+      })
     })
 
     it('ends straight away on an empty song', () => {

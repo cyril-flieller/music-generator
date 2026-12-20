@@ -27,10 +27,9 @@ import {
 import { STYLE_GROUPS, STYLE_HINTS, STYLE_LABELS } from '../theory/bassTypes'
 import { type Chord } from '../theory/chords'
 import { type SpelledNote } from '../theory/notes'
-import { nameOfNote } from '../theory/noteNames'
 import { toneOfDegree } from '../display/tones'
 import { clsx } from '../util/clsx'
-import { useToneContext } from '../hooks/usePrefs'
+import { usePrefs, useToneContext } from '../hooks/usePrefs'
 import { markOf } from '../theory/marks'
 import { stringNames } from '../voicing/guitar'
 import { keyboardRange } from '../voicing/piano'
@@ -43,6 +42,8 @@ import { MoreMenu } from './MoreMenu'
 import { Piano, type KeyMark } from './Piano'
 import { ModuleShell } from './ModuleShell'
 import { HeardStrip } from './compact/HeardStrip'
+import { chordNoteTags } from './compact/noteTags'
+import { nameOfNote } from '../theory/noteNames'
 import { GRID_COLS, GRID_GAP } from './tabLayout'
 import { OptionSelect } from './OptionSelect'
 
@@ -144,6 +145,7 @@ function BassCard({ chord, scale, notes, strings, view, active, selected, onSele
 
 export function BassSection(props: Props) {
   const { line } = props
+  const { noteColors } = usePrefs()
   const {
     chords,
     scale,
@@ -187,6 +189,12 @@ export function BassSection(props: Props) {
           bar={bar}
           audible={chordSpans}
           active={playing !== null}
+          notes={chordNoteTags(
+            line.map((notes) => notes.filter((n) => n.role !== 'ghost').map((n) => n.midi)),
+            chords,
+            scale,
+            noteColors,
+          )}
           options={[
             { label: 'Sound', value: BASS_SOUNDS[props.sound]?.name ?? props.sound },
             { label: 'Rhythm', value: rhythmName },

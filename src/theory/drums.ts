@@ -15,6 +15,19 @@ export const VOICE_LABELS: Record<DrumVoice, string> = {
   kick: 'Kick',
 }
 
+// The usual short names of a drum machine's voices.
+export const VOICE_ABBREVIATIONS: Record<DrumVoice, string> = {
+  crash: 'CR',
+  ride: 'RD',
+  openHat: 'OH',
+  closedHat: 'CH',
+  tom: 'TM',
+  clap: 'CP',
+  rim: 'RS',
+  snare: 'SD',
+  kick: 'BD',
+}
+
 export type Hit = '.' | 'g' | 'x' | 'X'
 
 export interface DrumPattern extends MeterTagged {

@@ -69,10 +69,14 @@ describe('TrackSummary', () => {
     expect(shown()).toEqual([])
   })
 
-  it('draws no notes while stopped, and no playing ring on any note', () => {
+  it('names the notes while stopped, draws none of them, and has no playing ring on any note', () => {
     const { view } = mount(1, false)
     frame()
     expect(view.container.querySelector('.cs-roll-note')).toBeNull()
+    expect([...view.container.querySelectorAll('.cs-tag')].map((t) => t.getAttribute('data-tone'))).toEqual([
+      's1',
+      's1',
+    ])
     const playing = mount(2.5)
     frame()
     expect(playing.view.container.querySelector('.cs-roll-note.playing')).toBeNull()

@@ -5,7 +5,7 @@ import type { SongPosition } from '../../audio/transport'
 import { useReorder } from '../../hooks/useReorder'
 import type { PartInfo } from '../../song/partInfo'
 import { MAX_PARTS, type PartId } from '../../song/types'
-import { barsLabel, formatDuration } from './format'
+import { barsLabel, formatSeconds } from './format'
 import { PartCard } from './PartCard'
 
 interface Props {
@@ -29,6 +29,7 @@ interface Props {
   onNew: () => void
   onRename: (id: PartId, name: string) => void
   onRepeat: (id: PartId, repeat: number) => void
+  onBpm: (id: PartId, bpm: number | null) => void
   onMove: (id: PartId, to: number) => void
 }
 
@@ -39,7 +40,7 @@ export function SongView(props: Props) {
   const { parts, bpm, songOn } = props
   const list = useRef<HTMLOListElement>(null)
   const [moved, setMoved] = useState('')
-  const total = parts.reduce((sum, p) => sum + p.totalBeats, 0)
+  const total = parts.reduce((sum, p) => sum + (p.totalBeats * 60) / (p.bpm ?? bpm), 0)
   const move = (id: PartId, to: number, focus?: 'up' | 'down') => {
     const part = parts.find((p) => p.id === id)
     props.onMove(id, to)
@@ -69,7 +70,7 @@ export function SongView(props: Props) {
           </Text>
           {parts.length > 0 && (
             <Text fz="xs" c="dimmed">
-              {parts.length} {parts.length === 1 ? 'part' : 'parts'} · {formatDuration(total, bpm)}
+              {parts.length} {parts.length === 1 ? 'part' : 'parts'} · {formatSeconds(total)}
               {props.loop ? ' · loops' : ''}
             </Text>
           )}
@@ -132,6 +133,7 @@ export function SongView(props: Props) {
               onMove={(to) => move(part.id, to, to < i ? 'up' : 'down')}
               onRename={(name) => props.onRename(part.id, name)}
               onRepeat={(n) => props.onRepeat(part.id, n)}
+              onBpm={(next) => props.onBpm(part.id, next)}
             />
           ))}
         </ol>

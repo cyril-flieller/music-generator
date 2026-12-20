@@ -260,7 +260,7 @@ describe('the demo grammar for chords outside the key', () => {
           scene: { key: 'C', mode: 'major-0', chords: '1 b7 b6:maj:maj7 5:maj:7', rhythm: 'sustain', sound: 'keys' },
         },
       ],
-      counter(),
+      { newId: counter() },
     )
     const scene = song.scenes[song.parts[0].sceneId]
     expect(sceneChords(scene.chords).map((c) => c.symbol)).toEqual(['C', 'B♭', 'A♭maj7', 'G7'])

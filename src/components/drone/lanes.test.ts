@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Tone } from '../../display/tones'
-import { buildLanes } from './lanes'
+import { buildLanes, holdsIn } from './lanes'
 
 // Four chords of one bar each, then of unequal length.
 const EVEN = [4, 4, 4, 4]
@@ -62,5 +62,33 @@ describe('buildLanes', () => {
 
   it('is empty without chords', () => {
     expect(buildLanes([], [], () => 's1')).toEqual([])
+  })
+})
+
+describe('holdsIn', () => {
+  const tone = (n: number): Tone => (n < 2 ? 's1' : 's3')
+  const voicings = [[60], [60], [60], [62], [62], [64]]
+  const [holds] = buildLanes(voicings, [4, 4, 4, 4, 4, 4], (_, i) => tone(i))
+
+  it('keeps the holds that touch the chords, cut to them', () => {
+    const row = holdsIn(holds, 2, 4)
+    expect(row.map((h) => [h.hold.midi, h.from, h.to, h.cont])).toEqual([
+      [60, 2, 2, true],
+      [62, 3, 4, false],
+    ])
+  })
+
+  it('cuts the color spans with the hold', () => {
+    const [first] = holdsIn(holds, 1, 4)
+    expect(first.spans.map((s) => [s.tone, s.from, s.to])).toEqual([
+      ['s1', 1, 1],
+      ['s3', 2, 2],
+    ])
+  })
+
+  it('keeps a hold whole when the row holds all of it', () => {
+    const [only] = holdsIn(holds, 0, 5)
+    expect(only).toMatchObject({ from: 0, to: 2, cont: false })
+    expect(only.hold).toBe(holds[0])
   })
 })

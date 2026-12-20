@@ -12,6 +12,7 @@ import {
 import { CHORD_SOUNDS } from '../audio'
 import { CHANGE_PATTERNS, CHORD_RHYTHMS, RHYTHM_PHRASES } from '../theory/comping'
 import { FEELS, feelOf, type Preset } from '../theory/presets'
+import { MAX_SLOTS } from '../song/types'
 import { forMeter } from '../theory/time'
 import { ProgressionPicker, type PickerGroup } from './ProgressionPicker'
 import { MoreMenu } from './MoreMenu'
@@ -87,12 +88,12 @@ export function ChordControls({ length, onLength, progression, comping, tuning }
         }
         leftSectionWidth={46}
         min={2}
-        max={8}
+        max={MAX_SLOTS}
         clampBehavior="strict"
         allowDecimal={false}
         value={length}
         onChange={(v) => {
-          const n = Math.min(8, Math.max(2, Number(v) || 2))
+          const n = Math.min(MAX_SLOTS, Math.max(2, Number(v) || 2))
           if (n === length) return
           onLength(n)
         }}

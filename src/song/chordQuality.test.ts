@@ -144,7 +144,7 @@ describe('a demo with a chord outside the mode', () => {
       'Test',
       90,
       [{ name: 'A', scene: { ...A_MINOR, chords: '1 4:maj 2:min 5:7', rhythm: 'sustain', sound: 'keys' } }],
-      counter(),
+      { newId: counter() },
     )
     const scene = song.scenes[song.parts[0].sceneId]
     expect(scene.chords.slots).toEqual([

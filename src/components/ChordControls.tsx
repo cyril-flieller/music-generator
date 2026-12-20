@@ -12,6 +12,7 @@ import {
 import { CHORD_SOUNDS } from '../audio'
 import { CHANGE_PATTERNS, CHORD_RHYTHMS, RHYTHM_PHRASES } from '../theory/comping'
 import { FEELS, feelOf, type Preset } from '../theory/presets'
+import { sourceLabel } from '../theory/progression'
 import { MAX_SLOTS } from '../song/types'
 import { forMeter } from '../theory/time'
 import { ProgressionPicker, type PickerGroup } from './ProgressionPicker'
@@ -25,9 +26,9 @@ import { useScene } from './sceneContext'
 
 interface ProgressionProps {
   source: string
-  isRandom: boolean
   currentPreset: Preset | undefined
   pickerGroups: PickerGroup[]
+  pickerHint?: string
   onChoose: (source: string) => void
   linkGroove: boolean
   onToggleLinkGroove: () => void
@@ -61,8 +62,9 @@ export function ChordControls({ length, onLength, progression, comping, tuning }
       <div className="chord-picker">
         <ProgressionPicker
           value={progression.source}
-          label={progression.isRandom ? 'Random' : progression.source}
+          label={sourceLabel(progression.source)}
           groups={progression.pickerGroups}
+          hint={progression.pickerHint}
           onChoose={progression.onChoose}
         />
       </div>

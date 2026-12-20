@@ -87,7 +87,7 @@ describe('a triad outside the mode in a scene', () => {
     const s = act(
       state(),
       { type: 'progression/toggleLock', index: 1 },
-      { type: 'progression/choose', source: 'Pop axis add9', seed: 1, groove: false },
+      { type: 'progression/choose', source: 'Pop axis', seed: 1, groove: false },
     )
     expect(s.editor.draft.chords.modified).toBe(true)
   })

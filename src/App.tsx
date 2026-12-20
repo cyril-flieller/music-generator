@@ -27,6 +27,7 @@ import { useSongPages, type Page } from './hooks/useSongPages'
 import { useUndoNotice } from './hooks/useUndoNotice'
 import type { MelodyNote } from './theory/melody'
 import { displayKey, noteName } from './theory/notes'
+import { sourceLabel } from './theory/progression'
 import { getMode } from './theory/scales'
 import type { Action } from './song/actions'
 import { resolveScene } from './song/resolve'
@@ -220,7 +221,7 @@ export default function App() {
           }}
           onRegenerate={prog.regenerate}
           overview={{
-            name: prog.isRandom ? 'Random progression' : progression.source,
+            name: prog.isRandom ? `${sourceLabel(progression.source)} progression` : progression.source,
             tonality: `${displayKey(root)} ${getMode(mode).name}`,
             notes: scale.map(noteName),
           }}

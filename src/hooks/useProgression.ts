@@ -32,7 +32,7 @@ export function useProgression({ state, draft, derived, dispatch }: SongEditor, 
     return [
       {
         items: [
-          { value: RANDOM, label: 'Random', detail: 'Any chords from the scale' },
+          { value: RANDOM, label: 'Randomize chords', detail: 'New chords from the scale', action: true },
           ...(orphan ? [item(orphan)] : []),
         ],
       },
@@ -40,6 +40,9 @@ export function useProgression({ state, draft, derived, dispatch }: SongEditor, 
       { label: 'Other presets', items: presets.other.map(item) },
     ]
   }, [currentPreset, presets, scale, mode])
+
+  const pickerHint =
+    presets.suggested.length + presets.other.length === 0 ? `No presets for ${length} chords` : undefined
 
   const seeded = () => ({ seed: randomSeed(), groove })
 
@@ -53,6 +56,7 @@ export function useProgression({ state, draft, derived, dispatch }: SongEditor, 
     isRandom,
     currentPreset,
     pickerGroups,
+    pickerHint,
     setRoot: (root: string) => dispatch({ type: 'progression/key', key: root }),
     setMode: (next: string) => dispatch({ type: 'progression/mode', mode: next }),
     regenerate: () => dispatch({ type: 'progression/regenerate', ...seeded() }),

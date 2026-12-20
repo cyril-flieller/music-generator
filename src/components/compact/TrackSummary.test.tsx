@@ -34,26 +34,47 @@ describe('TrackSummary', () => {
     const view = renderUi(
       <TrackSummary track={track} heard={heard} lengths={[4, 4]} position={position} live={live} options={[]} />,
     )
-    const lit = () =>
-      [...view.container.querySelectorAll('.cs-roll-note.playing')].map((n) => n.getAttribute('data-start'))
-    return { view, lit }
+    const shown = () =>
+      [...view.container.querySelectorAll('.cs-roll-note.on')].map((n) => n.getAttribute('data-start'))
+    return { view, position, shown }
   }
 
-  it('lights the notes under the playhead with the playing class', () => {
-    const { lit } = mount(2.5)
+  it('shows the notes the playhead has reached, one after the other, and keeps them', () => {
+    const { shown, position } = mount(0.5)
     frame()
-    expect(lit()).toEqual(['2'])
+    expect(shown()).toEqual(['0'])
+    position.mockReturnValue(2.5)
+    frame()
+    expect(shown()).toEqual(['0', '2'])
+    position.mockReturnValue(3.9)
+    frame()
+    expect(shown()).toEqual(['0', '2'])
   })
 
-  it('lights nothing before the first note has started', () => {
-    const { lit } = mount(null)
+  it('clears when the playhead wraps to the start of the loop or of the part', () => {
+    const { shown, position } = mount(3)
     frame()
-    expect(lit()).toEqual([])
+    expect(shown()).toEqual(['0', '2'])
+    position.mockReturnValue(0.25)
+    frame()
+    expect(shown()).toEqual(['0'])
+    position.mockReturnValue(null)
+    frame()
+    expect(shown()).toEqual([])
   })
 
-  it('draws no notes while stopped', () => {
+  it('shows nothing before the first note has started', () => {
+    const { shown } = mount(null)
+    frame()
+    expect(shown()).toEqual([])
+  })
+
+  it('draws no notes while stopped, and no playing ring on any note', () => {
     const { view } = mount(1, false)
     frame()
     expect(view.container.querySelector('.cs-roll-note')).toBeNull()
+    const playing = mount(2.5)
+    frame()
+    expect(playing.view.container.querySelector('.cs-roll-note.playing')).toBeNull()
   })
 })

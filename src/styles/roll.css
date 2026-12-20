@@ -52,8 +52,6 @@
 }
 
 .roll-cell {
-  border-bottom: 1px solid var(--mantine-color-gray-1);
-  border-left: 1px solid var(--mantine-color-gray-0);
   cursor: pointer;
   scroll-margin-left: 52px;
 }
@@ -65,37 +63,55 @@
   z-index: 3;
 }
 
-/* Rows tell the scale apart neutrally: a tint for its notes, a stronger one for the tonic. */
+/* Rows tell the scale apart neutrally: a light gray for its notes, a stronger one for the tonic, never the hue of a tone. */
 .roll-cell.in-scale {
-  background: var(--scale-tint);
+  background: var(--roll-bg-scale);
 }
 
 .roll-cell.tonic {
-  background: var(--scale-fill);
+  background: var(--roll-bg-tonic);
 }
 
-.roll-cell.beat {
-  border-left-color: var(--mantine-color-gray-3);
+/* The lines of the grid are one layer over the cells and under the notes, on the same tracks as the cells. The z-index lifts
+   it over the cells, which come after it in the markup. */
+.roll-lines {
+  --line-row: var(--mantine-color-gray-1);
+  --line-step: var(--mantine-color-gray-0);
+  --line-beat: var(--mantine-color-gray-3);
+  --line-bar: var(--mantine-color-gray-5);
+  z-index: 0;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--line-bar) 1px, transparent 1px),
+    linear-gradient(to right, var(--line-beat) 1px, transparent 1px),
+    linear-gradient(to right, var(--line-step) 1px, transparent 1px),
+    linear-gradient(to bottom, transparent calc(var(--roll-row) - 1px), var(--line-row) 0);
+  background-size:
+    calc(100% * var(--roll-bar) / var(--roll-steps)) 100%,
+    calc(100% * var(--roll-beat) / var(--roll-steps)) 100%,
+    calc(100% / var(--roll-steps)) 100%,
+    100% var(--roll-row);
 }
 
-.roll-cell.bar {
-  border-left-color: var(--mantine-color-gray-5);
-}
-
-.roll-cell.chord-start {
+.roll-chord-line {
+  grid-row: 1 / -1;
   border-left: 2px solid var(--scale-edge);
 }
 
 .roll-cell:hover {
-  background: var(--scale-fill);
+  background: var(--roll-bg-tonic);
 }
 
-/* A note is its tone: the fill, an edge of the same hue, and the ring of the playing note outside it. A note out of the
-   scale is hollow with a dashed edge. Hovering it thickens the edge. */
+/* A note is its tone: the full fill, the same 1px edge of its ink inside every note, and the ring of the playing note outside it. A note out of the scale is hollow
+   with a dashed edge. Hovering it darkens the fill. It starts 2px inside its column, past a chord line, so its left edge is
+   never on a line. */
 .roll-note {
-  --edge: inset 0 0 0 1px var(--tone-edge);
+  --edge: inset 0 0 0 1px var(--tone-note-edge);
   --ring: 0 0 0 0 transparent;
-  margin: 1px 0;
+  margin: 1px 0 1px 2px;
   border: 0;
   border-radius: 3px;
   background: var(--tone-fill);
@@ -113,7 +129,7 @@
 }
 
 .roll-note:hover {
-  --edge: inset 0 0 0 2px var(--tone-edge);
+  filter: brightness(0.9);
 }
 
 .roll-note.playing {

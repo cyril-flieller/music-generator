@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react'
 import { useOverlayState } from '../hooks/useOverlay'
 import { ToolButton } from './ToolButton'
 import { MODULE_NAMES } from '../song/names'
+import { ModuleGlyph } from './moduleIcons'
+import { kindOfModule } from './moduleKinds'
 import type { BaseModuleKey, ModuleKey } from './moduleLayout'
 
 const ADDABLE = ['bass', 'drums', 'melody'] as const satisfies BaseModuleKey[]
@@ -21,17 +23,19 @@ export function AddModule({ present, onAdd, onAddTrack }: AddProps) {
   return (
     <Menu position="bottom-start" shadow="md" opened={open} onChange={setOpen}>
       <Menu.Target>
-        <Button size="xs" variant="light" color="violet" leftSection={<IconPlus size={14} />} className="module-add">
+        <Button size="xs" variant="light" leftSection={<IconPlus size={14} />} className="module-add">
           Module
         </Button>
       </Menu.Target>
       <Menu.Dropdown>
         {absent.map((m) => (
-          <Menu.Item key={m} onClick={() => onAdd(m)}>
+          <Menu.Item key={m} leftSection={<ModuleGlyph kind={m} size={14} />} onClick={() => onAdd(m)}>
             Add {MODULE_NAMES[m]}
           </Menu.Item>
         ))}
-        <Menu.Item onClick={onAddTrack}>Add Track</Menu.Item>
+        <Menu.Item leftSection={<ModuleGlyph kind="track" size={14} />} onClick={onAddTrack}>
+          Add Track
+        </Menu.Item>
       </Menu.Dropdown>
     </Menu>
   )
@@ -73,8 +77,8 @@ export function ModuleSwitcher({ keys, titles, focus, onFocus }: SwitcherProps) 
           <Button
             key={k}
             size="xs"
+            leftSection={<ModuleGlyph kind={kindOfModule(k)} size={14} />}
             variant={k === focus ? 'filled' : 'default'}
-            color="violet"
             aria-current={k === focus ? 'true' : undefined}
             onClick={() => onFocus(k)}
           >

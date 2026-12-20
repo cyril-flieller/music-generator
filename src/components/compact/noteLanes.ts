@@ -1,6 +1,7 @@
 // How many rows of labels fit in the strip.
 export const LANE_COUNT = 3
-// A note at least this wide (px) gets a full height chip with a big name.
+// A note with at least this much room (px) gets a full height chip with a big name. With less, down to the width of a lone
+// letter, it is still full height, with a smaller name. Only below that does it become a label on one of the rows.
 export const WIDE_MIN = 24
 
 // From a roomy label down to a lone letter.
@@ -18,7 +19,7 @@ export const SEAM = 1
 export interface LaneNote {
   // Onset, in px from the left of the strip.
   x: number
-  // The real duration, in px.
+  // The room the note has, in px: from its onset to the next note, or to the end of its bar when none follows.
   dur: number
   label: string
   // Right edge, in px, of the bar box the note starts in. The chip never goes past it.
@@ -26,11 +27,11 @@ export interface LaneNote {
 }
 
 export interface Placed {
-  kind: 'wide' | 'lane'
+  kind: 'wide' | 'tall' | 'lane'
   lane: number
   // Index in LEVELS, or LEVELS.length when the label had to be dropped.
   level: number
-  // Width of the chip: the duration, or the label when it is longer, never more than the room left in the bar.
+  // Width of the chip: the room it has, or the label when it is longer, never more than the room left in the bar.
   width: number
 }
 
@@ -85,10 +86,14 @@ export function stepper(measure: Measure) {
     const ends = [...state.ends]
     const room = Math.max(1, note.limit - note.x)
     const done = (placed: Placed, previous: number) => ({ placed, state: { ends, previous } })
-    if (note.dur >= WIDE_MIN && note.x >= Math.max(...ends)) {
+    if (note.x >= Math.max(...ends)) {
       const width = Math.min(note.dur, room)
-      ends.fill(note.x + width)
-      return done({ kind: 'wide', lane: 0, level: 0, width }, state.previous)
+      const level = slot.findIndex((w) => w <= width + 0.01)
+      if (width >= WIDE_MIN || level !== -1) {
+        ends.fill(note.x + width)
+        const kind = width >= WIDE_MIN ? 'wide' : 'tall'
+        return done({ kind, lane: 0, level: kind === 'wide' ? 0 : level, width }, state.previous)
+      }
     }
     const order = Array.from({ length: LANE_COUNT }, (_, k) => (state.previous + 1 + k) % LANE_COUNT)
     for (let level = startLevel(note.dur, slot); level <= LEVELS.length; level++) {

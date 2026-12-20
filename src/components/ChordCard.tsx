@@ -92,7 +92,7 @@ export function ChordCard(props: Props) {
       radius="lg"
       data-tone={toneOfDegree(chord.degree)}
       className={clsx(
-        'chord-card tone-box accent pick',
+        'chord-card tone-box pick',
         props.active && 'active',
         slot.locked && 'locked',
         open && 'options',
@@ -115,7 +115,7 @@ export function ChordCard(props: Props) {
             className="chord-name"
           >
             <Group gap="xs" align="baseline" wrap="nowrap">
-              <Text fw={700} lh={1.1} className="box-title">
+              <Text lh={1.1} className="box-title">
                 {chord.symbol}
               </Text>
               <Text c="dimmed" className="roman" fz="sm">
@@ -126,7 +126,7 @@ export function ChordCard(props: Props) {
           <Group gap={2} wrap="nowrap" className="card-tools">
             {slot.locked && (
               <Tooltip label="Unlock" openDelay={300}>
-                <ActionIcon variant="light" color="violet" aria-label="Unlock" onClick={props.onToggleLock}>
+                <ActionIcon variant="light" aria-label="Unlock" onClick={props.onToggleLock}>
                   <IconLock size={16} />
                 </ActionIcon>
               </Tooltip>
@@ -134,7 +134,7 @@ export function ChordCard(props: Props) {
             <Tooltip label={open ? 'Close options' : 'Chord options'} openDelay={300}>
               <ActionIcon
                 variant={open ? 'filled' : 'subtle'}
-                color={open ? 'violet' : 'gray'}
+                color={open ? 'action' : 'gray'}
                 aria-label={open ? 'Close options' : 'Chord options'}
                 aria-expanded={open}
                 ref={trigger}
@@ -150,7 +150,7 @@ export function ChordCard(props: Props) {
             {chord.tones.map(noteName).join(' · ')}
           </Text>
           {props.rhythm && (
-            <Badge size="sm" variant="light" color="violet" className="rhythm-badge" title="Rhythm for this chord">
+            <Badge size="sm" variant="light" color="gray" className="rhythm-badge" title="Rhythm for this chord">
               {CHORD_RHYTHMS[props.rhythm]?.name}
             </Badge>
           )}

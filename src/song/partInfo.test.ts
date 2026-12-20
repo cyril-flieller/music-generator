@@ -21,18 +21,27 @@ describe('partInfos', () => {
     expect(partInfos(song)[0].modules).toEqual(['bass'])
   })
 
+  it('lists the tracks of the scene with their names', () => {
+    const song = songWith([[3, 5], []], counter('s'))
+    const [first, second] = partInfos(song)
+    expect(first.tracks.map((t) => t.id)).toEqual([3, 5])
+    expect(first.tracks.every((t) => t.name.length > 0)).toBe(true)
+    expect(second.tracks).toEqual([])
+  })
+
   it('gives one roman numeral per chord', () => {
     const song = songWith([[]], counter('s'))
     const scene = song.scenes[song.parts[0].sceneId]
-    const { roman } = partInfos(song)[0]
-    expect(roman).toHaveLength(scene.chords.slots.length)
-    expect(roman.every((r) => r.length > 0)).toBe(true)
+    const { chords } = partInfos(song)[0]
+    expect(chords).toHaveLength(scene.chords.slots.length)
+    expect(chords.every((c) => c.symbol.length > 0 && c.roman.length > 0)).toBe(true)
+    expect(chords.map((c) => c.degree)).toEqual(scene.chords.slots.map((s) => s.degree))
   })
 
   it('survives a part whose scene is missing', () => {
     const song = songWith([[]], counter('s'))
     song.scenes = {}
-    expect(partInfos(song)[0]).toMatchObject({ bars: 0, beats: 0, modules: [], roman: [] })
+    expect(partInfos(song)[0]).toMatchObject({ bars: 0, beats: 0, modules: [], chords: [] })
   })
 
   it('is empty for a song without parts', () => {

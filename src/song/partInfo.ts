@@ -12,7 +12,8 @@ export interface PartInfo {
   beats: number
   totalBeats: number
   modules: ModuleId[]
-  roman: string[]
+  tracks: { id: number; name: string }[]
+  chords: { symbol: string; roman: string; degree: number }[]
 }
 
 // Chords are always on. beats is one pass of the scene, totalBeats counts the repeats.
@@ -29,7 +30,10 @@ export function partInfos(song: Pick<Song, 'parts' | 'scenes'>): PartInfo[] {
       beats,
       totalBeats: beats * part.repeat,
       modules: scene ? MODULES.filter((m) => scene[m] !== null) : [],
-      roman: scene ? sceneChords(scene.chords).map((c) => c.roman) : [],
+      tracks: scene ? scene.tracks.map((t) => ({ id: t.id, name: t.name })) : [],
+      chords: scene
+        ? sceneChords(scene.chords).map((c) => ({ symbol: c.symbol, roman: c.roman, degree: c.degree }))
+        : [],
     }
   })
 }

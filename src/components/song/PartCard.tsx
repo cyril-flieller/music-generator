@@ -10,12 +10,18 @@ import {
   IconPlayerStopFilled,
   IconTrash,
 } from '@tabler/icons-react'
+import { useRef } from 'react'
+import type { SongPosition } from '../../audio/transport'
+import { useFrame } from '../../hooks/useFrame'
 import type { ReorderDrag } from '../../hooks/useReorder'
 import type { PartInfo } from '../../song/partInfo'
 import { clsx } from '../../util/clsx'
-import { MODULE_NAMES } from '../../song/names'
+import { MODULE_NAMES, trackLabel } from '../../song/names'
+import { ChordChip } from '../ChordChip'
+import { ModuleMark } from '../moduleIcons'
 import { MAX_NAME, MAX_REPEAT, MIN_REPEAT } from '../../song/types'
-import { DraftNumberInput, DraftTextInput } from '../DraftInputs'
+import { DraftNumberInput } from '../DraftInputs'
+import { InlineName } from '../InlineName'
 import { ToolButton } from '../ToolButton'
 import { barsLabel, formatDuration } from './format'
 
@@ -26,6 +32,7 @@ interface PartCardProps {
   bpm: number
   // Set while this part is the one playing: the repetition shown to the user, from 1.
   rep: number | null
+  songPosition: () => SongPosition | null
   dragOver: boolean
   lifted: boolean
   drag: ReorderDrag
@@ -38,20 +45,6 @@ interface PartCardProps {
   onMove: (to: number) => void
   onRename: (name: string) => void
   onRepeat: (repeat: number) => void
-}
-
-function NameInput({ name, onRename }: { name: string; onRename: (name: string) => void }) {
-  return (
-    <DraftTextInput
-      size="xs"
-      variant="filled"
-      aria-label="Part name"
-      maxLength={MAX_NAME}
-      className="part-name"
-      value={name}
-      onCommit={onRename}
-    />
-  )
 }
 
 function RepeatInput({ repeat, onRepeat }: { repeat: number; onRepeat: (repeat: number) => void }) {
@@ -76,6 +69,23 @@ function DeletePart({ name, onDelete }: { name: string; onDelete: () => void }) 
   return <ToolButton label={`Delete ${name}`} icon={IconTrash} tone="danger" onClick={onDelete} />
 }
 
+// How far the part is through all its repeats, as a flat bar along the bottom edge. It follows the playhead straight in the
+// DOM, once per frame, without React renders.
+function PartProgress({ part, songPosition }: { part: PartInfo; songPosition: () => SongPosition | null }) {
+  const fill = useRef<HTMLSpanElement>(null)
+  useFrame(() => {
+    const at = songPosition()
+    if (!at || at.partId !== part.id || !fill.current || part.totalBeats <= 0) return
+    const ratio = (at.rep * part.beats + at.localBeat) / part.totalBeats
+    fill.current.style.transform = `scaleX(${Math.min(1, Math.max(0, ratio))})`
+  })
+  return (
+    <span className="part-progress" aria-hidden>
+      <span ref={fill} className="part-progress-fill" />
+    </span>
+  )
+}
+
 export function PartCard(props: PartCardProps) {
   const { part, index, count, rep } = props
   const playing = rep !== null
@@ -92,6 +102,7 @@ export function PartCard(props: PartCardProps) {
       onDragLeave={props.drag.onDragLeave}
       onDrop={props.drag.onDrop}
     >
+      {playing && <PartProgress part={part} songPosition={props.songPosition} />}
       <div className="part-order card-tools">
         <ToolButton
           label={`Move ${part.name} up`}
@@ -125,7 +136,13 @@ export function PartCard(props: PartCardProps) {
           <span className="part-index" aria-hidden>
             {index + 1}
           </span>
-          <NameInput name={part.name} onRename={props.onRename} />
+          <InlineName
+            label="Part name"
+            maxLength={MAX_NAME}
+            className="part-name"
+            value={part.name}
+            onCommit={props.onRename}
+          />
           {playing && (
             <Badge color="violet" variant="filled" size="sm" className="part-rep">
               <VisuallyHidden>Repeat </VisuallyHidden>
@@ -135,22 +152,19 @@ export function PartCard(props: PartCardProps) {
         </div>
 
         <ol className="part-roman" aria-label="Chords">
-          {part.roman.map((r, i) => (
-            <li key={i} className="roman">
-              {r}
-            </li>
+          {part.chords.map((c, i) => (
+            <ChordChip key={i} as="li" chord={c} degree />
           ))}
         </ol>
 
         <div className="part-meta">
           <span className="part-badges">
-            <Badge size="xs" variant="light" color="violet">
-              Chords
-            </Badge>
+            <ModuleMark kind="chords" name={MODULE_NAMES.chords} />
             {part.modules.map((m) => (
-              <Badge key={m} size="xs" variant="light" color="gray">
-                {MODULE_NAMES[m]}
-              </Badge>
+              <ModuleMark key={m} kind={m} name={MODULE_NAMES[m]} />
+            ))}
+            {part.tracks.map((t) => (
+              <ModuleMark key={t.id} kind="track" name={trackLabel(t.name)} />
             ))}
           </span>
           <Text fz="xs" c="dimmed" className="part-length">
@@ -177,13 +191,7 @@ export function PartCard(props: PartCardProps) {
             tone="transport"
             onClick={props.onPlayFrom}
           />
-          <Button
-            size="xs"
-            variant="light"
-            color="violet"
-            leftSection={<IconPencil size={14} />}
-            onClick={props.onEdit}
-          >
+          <Button size="xs" variant="light" leftSection={<IconPencil size={14} />} onClick={props.onEdit}>
             Edit
           </Button>
           <ToolButton label={`Duplicate ${part.name}`} icon={IconCopy} onClick={props.onDuplicate} />

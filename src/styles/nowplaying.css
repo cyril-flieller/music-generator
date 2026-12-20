@@ -11,31 +11,15 @@
 
 .np-chip {
   pointer-events: none;
-  display: inline-flex;
-  gap: 5px;
-  position: relative;
   overflow: hidden;
-  height: var(--np-h);
-  --accent-w: 4px;
-  padding: 0 10px 0 calc(var(--accent-w) + 10px);
-  align-items: center;
-  border-radius: 8px;
-  font-weight: 700;
-  white-space: nowrap;
 }
 
 .np-current {
-  flex: none;
-  padding-bottom: 3px;
-  color: var(--mantine-color-dark-9);
+  --chip-h: var(--np-h);
+  padding: 0 10px 3px;
+  align-items: center;
   font-size: 15px;
   animation: np-pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-}
-
-.np-roman {
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--mantine-color-gray-7);
 }
 
 .np-track {
@@ -75,12 +59,9 @@
 }
 
 .np-upcoming {
-  flex: none;
-  height: calc(var(--np-h) - 6px);
-  padding: 0 8px 0 calc(var(--accent-w) + 8px);
+  --chip-h: calc(var(--np-h) - 6px);
+  padding: 0 8px;
   font-size: 13px;
-  color: var(--mantine-color-dark-7);
-  --box-edge: transparent;
   animation: np-slide 0.32s ease-out backwards;
   animation-delay: calc(var(--k) * 40ms);
 }
@@ -130,12 +111,12 @@
 
   .np-current {
     font-size: 13px;
-    padding: 0 7px 2px calc(var(--accent-w) + 7px);
+    padding: 0 7px 2px;
   }
 
   .np-upcoming {
-    height: 18px;
-    padding: 0 6px 0 calc(var(--accent-w) + 6px);
+    --chip-h: 18px;
+    padding: 0 6px;
     font-size: 12px;
   }
 

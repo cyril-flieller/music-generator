@@ -20,7 +20,8 @@
 }
 
 .chord-name:hover p:first-child {
-  color: var(--mantine-color-violet-7);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .legend {
@@ -53,7 +54,6 @@
   font-weight: 700;
   color: var(--tone-on);
   background: var(--tone-fill);
-  box-shadow: inset 0 0 0 1.5px var(--tone-edge);
 }
 
 /* The picker is a shared button: bring it down to the same xs scale as the other header controls. */
@@ -226,7 +226,7 @@
 }
 
 .modified-mark:focus-visible {
-  outline: 2px solid var(--mantine-color-violet-6);
+  outline: 2px solid var(--state-focus);
   outline-offset: 2px;
   border-radius: 3px;
 }

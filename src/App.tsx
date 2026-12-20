@@ -258,6 +258,7 @@ export default function App() {
             loop={loop}
             playingId={playingPart}
             playingRep={segment?.rep ?? 0}
+            songPosition={transport.songPosition}
             scratch={editor.partId === null}
             onOpenScene={() => pages.go('scene')}
             onStop={playback.stop}

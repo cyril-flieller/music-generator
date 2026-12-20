@@ -1,10 +1,10 @@
 import { useMemo, useRef } from 'react'
 import { HIT_LOOK } from '../../display/hits'
-import { useLiveHighlight } from '../../hooks/useLiveHighlight'
+import { since, useLiveHighlight } from '../../hooks/useLiveHighlight'
 import type { Position } from '../../types'
 import { DRUM_VOICES, VOICE_LABELS, type DrumVoice, type Hit } from '../../theory/drums'
 import { clsx } from '../../util/clsx'
-import { BEATS_PER_BAR, EPS } from '../../theory/time'
+import { BEATS_PER_BAR } from '../../theory/time'
 import { chordColumns } from './columns'
 import { OptionsLine, type SummaryItem } from './OptionsLine'
 
@@ -24,7 +24,6 @@ interface Props {
 const LEVEL: Record<Hit, number> = { '.': 0, g: 1, x: 2, X: 3 }
 
 // The columns the playhead has reached stay lit until the progression wraps.
-const since = (position: number, start: number) => start <= position + EPS
 
 function Brick({ voice, hit }: { voice: DrumVoice; hit: Hit }) {
   const { name, className } = HIT_LOOK[hit]

@@ -4,6 +4,8 @@ import { useContext, useState, type ReactNode } from 'react'
 import type { Bus } from '../audio'
 import { ChannelMute } from './ChannelMute'
 import { MODULE_NAMES } from '../song/names'
+import { ModuleGlyph } from './moduleIcons'
+import { kindOfModule } from './moduleKinds'
 import { ModuleLayoutContext, RemoveContext, type BaseModuleKey, type ModuleKey } from './moduleLayout'
 import { SectionSlot } from './sectionSlot'
 import { ToolButton } from './ToolButton'
@@ -63,6 +65,7 @@ function Lead({ id, title, channel, open, full, meta, afterMute }: LeadProps) {
         active={full}
         onClick={() => setFocus(full ? null : id)}
       />
+      <ModuleGlyph kind={kindOfModule(id)} size={18} className="module-glyph" />
       <Title order={3}>{title}</Title>
       {channel && <ChannelMute bus={channel.bus} label={channel.label} />}
       {afterMute}

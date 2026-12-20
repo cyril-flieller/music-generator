@@ -92,7 +92,7 @@ function BassCard({ chord, scale, notes, strings, view, active, selected, onSele
       radius="lg"
       padding="md"
       data-tone={toneOfDegree(chord.degree)}
-      className={clsx('bass-card tone-box accent pick', active && 'active')}
+      className={clsx('bass-card tone-box pick', active && 'active')}
       onClick={onSelect}
     >
       <Stack gap="xs">
@@ -227,7 +227,6 @@ export function BassSection(props: Props) {
             />
             <Switch
               size="sm"
-              color="violet"
               label="Jazz approach notes"
               disabled={!jazzRelevant}
               checked={props.options.jazz}
@@ -235,7 +234,6 @@ export function BassSection(props: Props) {
             />
             <Switch
               size="sm"
-              color="violet"
               label="Ending fill"
               checked={props.options.fill}
               onChange={(e) => props.onOptions({ ...props.options, fill: e.currentTarget.checked })}

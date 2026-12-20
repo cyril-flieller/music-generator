@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { toneLook } from '../components/toolTones'
 import { buildChord, CHORD_TYPES } from '../theory/chords'
 import { scaleOf } from '../test/helpers'
-import { contrast, deltaE2000, distance, over, toLab, VISIONS, type Rgb } from '../test/color'
+import { contrast, deltaE2000, distance, over, simulate, toLab, VISIONS, type Rgb } from '../test/color'
 import {
   SURFACES,
   TONES,
@@ -14,6 +15,8 @@ import {
   tonesCss,
   type ToneName,
 } from '../test/tokens'
+import songCss from '../styles/song.css?raw'
+import toolsCss from '../styles/tools.css?raw'
 import { SLOTS, toneOfRole } from './tones'
 
 const OKABE_ITO = ['#d55e00', '#e69f00', '#56b4e9', '#009e73', '#f0e442', '#0072b2', '#cc79a7']
@@ -43,6 +46,10 @@ const surfaces = Object.entries(SURFACES)
 // What a playing chord container is painted with: its fill over the chord surface, by the share the sheet sets.
 const WASH_SHARE = Number(tonesCss.match(/--tone-wash:\s*color-mix\(in srgb,\s*var\(--tone-fill\)\s*(\d+)%/)![1]) / 100
 const washOf = (fill: Rgb): Rgb => over(fill, WASH_SHARE, SURFACES.chord)
+// What a chord container is painted with at rest: its tint, eased toward white by the share the sheet sets.
+const SURFACE_SHARE =
+  Number(tonesCss.match(/--tone-surface:\s*color-mix\(in srgb,\s*var\(--tone-tint\)\s*(\d+)%/)![1]) / 100
+const surfaceOf = (tone: ToneName): Rgb => over(solid(tone).tint, SURFACE_SHARE, SURFACES.white)
 // How far a playing container sits from an idle one, in CIEDE2000, under every simulated color vision.
 const MIN_PLAYING_DISTANCE = 8
 
@@ -119,30 +126,43 @@ describe('contrast', () => {
     })
   })
 
-  it('draws the accent of a chord container, 3:1 and wide enough, in every slot, over its surface and its wash', () => {
-    const width = Number(block(tonesCss, '.tone-box').match(/--accent-w:\s*(\d+)px/)![1])
-    expect(width).toBeGreaterThanOrEqual(4)
+  it('shares one surface between the chord chip and the chord card: the tint at rest, the wash when active, no accent', () => {
+    expect(block(tonesCss, '.tone-box,\n.chord-chip')).toMatch(/--box-bg:\s*var\(--tone-surface\)/)
+    expect(block(tonesCss, '.tone-box.active,\n.chord-chip.active')).toMatch(/--box-bg:\s*var\(--tone-surface-active\)/)
+    expect(tonesCss).toMatch(/--tone-surface:\s*color-mix\(in srgb,\s*var\(--tone-tint\)/)
+    expect(tonesCss).toMatch(/--tone-surface-active:\s*var\(--tone-wash\)/)
+    expect(tonesCss).not.toMatch(/--accent-w|\.accent\b|\.flush\b/)
+  })
+
+  it('draws the lock ring of a chord container, 3:1, in every slot, over its tint and its wash', () => {
+    expect(block(tonesCss, '.tone-box.locked,\n.chord-chip.locked')).toMatch(
+      /--box-lock:\s*inset[^;]*var\(--tone-edge\)/,
+    )
     for (const tone of SLOTS) {
       const { edge, fill } = solid(tone)
-      const wash = washOf(fill)
-      expect(contrast(edge, SURFACES.chord), `${tone} on the chord surface`).toBeGreaterThanOrEqual(3)
-      expect(contrast(edge, wash), `${tone} on its wash`).toBeGreaterThanOrEqual(3)
-      expect(contrast(edge, SURFACES.white), `${tone} on white`).toBeGreaterThanOrEqual(3)
+      expect(contrast(edge, surfaceOf(tone)), `${tone} on its tint`).toBeGreaterThanOrEqual(3)
+      expect(contrast(edge, washOf(fill)), `${tone} on its wash`).toBeGreaterThanOrEqual(3)
     }
   })
 
-  it('keeps the text of a chord, dark, at 4.5:1 on its surface and on its wash', () => {
+  it('keeps the text of a chord, dark, at 4.5:1 on its tint and on its wash', () => {
     const text = rgbOf('#14121c')
-    expect(contrast(text, SURFACES.chord)).toBeGreaterThanOrEqual(4.5)
-    for (const tone of SLOTS) expect(contrast(text, washOf(solid(tone).fill)), tone).toBeGreaterThanOrEqual(4.5)
+    for (const tone of SLOTS) {
+      const { fill } = solid(tone)
+      expect(contrast(text, surfaceOf(tone)), `${tone} tint`).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(text, washOf(fill)), `${tone} wash`).toBeGreaterThanOrEqual(4.5)
+    }
   })
 
-  it('keeps the dimmed text of a chord container at 4.5:1: Mantine gray 7 on the surface, gray 8 on every wash', () => {
+  it('keeps the dimmed text of a chord container at 4.5:1: Mantine gray 7 on every tint, gray 8 on every wash', () => {
     const gray7 = rgbOf('#495057')
     const gray8 = rgbOf('#343a40')
-    expect(block(tonesCss, '.tone-box')).toMatch(/--box-dim:\s*var\(--mantine-color-gray-7\)/)
-    expect(block(tonesCss, '.tone-box.active')).toMatch(/--box-dim:\s*var\(--mantine-color-gray-8\)/)
-    expect(contrast(gray7, SURFACES.chord)).toBeGreaterThanOrEqual(4.5)
+    expect(block(tonesCss, '.tone-box,\n.chord-chip')).toMatch(/--box-dim:\s*var\(--mantine-color-gray-7\)/)
+    expect(block(tonesCss, '.tone-box.active,\n.chord-chip.active')).toMatch(
+      /--box-dim:\s*var\(--mantine-color-gray-8\)/,
+    )
+    expect(contrast(gray7, SURFACES.white)).toBeGreaterThanOrEqual(4.5)
+    for (const tone of SLOTS) expect(contrast(gray7, surfaceOf(tone)), `${tone} tint`).toBeGreaterThanOrEqual(4.5)
     for (const tone of SLOTS) expect(contrast(gray8, washOf(solid(tone).fill)), tone).toBeGreaterThanOrEqual(4.5)
   })
 
@@ -260,17 +280,154 @@ describe('a playing chord against an idle one', () => {
   it(`is at least ${MIN_PLAYING_DISTANCE} apart in CIEDE2000 in every slot, in color and under protan, deutan and tritan vision`, () => {
     for (const tone of SLOTS)
       for (const vision of VISIONS.filter((v) => v !== 'grey'))
-        expect(distance(washOf(solid(tone).fill), SURFACES.chord, vision), `${tone} ${vision}`).toBeGreaterThanOrEqual(
+        expect(distance(washOf(solid(tone).fill), surfaceOf(tone), vision), `${tone} ${vision}`).toBeGreaterThanOrEqual(
           MIN_PLAYING_DISTANCE,
         )
   })
 
-  it('does not rest on the wash: a full ring of the slot ink, 3:1 on the surface, and a heavier title', () => {
-    const playing = block(tonesCss, '.tone-box.active')
-    expect(playing).toMatch(/--box-ring:\s*var\(--ring\)/)
+  it('does not rest on the wash alone: the title and the symbol are heavier', () => {
     expect(block(tonesCss, '.tone-box.active .box-title')).toMatch(/font-weight:\s*800/)
-    expect(tonesCss).toMatch(/--ring:[^;]*var\(--tone-edge\)/)
-    for (const tone of SLOTS) expect(contrast(solid(tone).edge, SURFACES.chord), tone).toBeGreaterThanOrEqual(3)
+    expect(block(appCss, '.chord-chip.active')).toMatch(/font-weight:\s*800/)
+  })
+})
+
+describe('a playing part card against an idle one', () => {
+  const idle = over(rgbOf('#ffffff'), 0.8, SURFACES.page)
+  const wash = over(
+    hexToken('--state-playing'),
+    Number(tonesCss.match(/--state-playing-wash:\s*color-mix\(in srgb,\s*var\(--state-playing\)\s*(\d+)%/)![1]) / 100,
+    SURFACES.white,
+  )
+
+  it(`is at least ${MIN_PLAYING_DISTANCE} apart in CIEDE2000, in color and under protan, deutan and tritan vision`, () => {
+    for (const vision of VISIONS.filter((v) => v !== 'grey'))
+      expect(distance(wash, idle, vision), vision).toBeGreaterThanOrEqual(MIN_PLAYING_DISTANCE)
+  })
+
+  it('has no outline or ring: a flat wash and a bar in the playing hue, 3:1 on it', () => {
+    const rule = block(songCss, '.part-card.playing')
+    expect(rule).toMatch(/background:\s*var\(--state-playing-wash\)/)
+    expect(rule).not.toMatch(/outline|box-shadow/)
+    expect(block(songCss, '.part-progress-fill')).toMatch(/background:\s*var\(--state-playing\)/)
+    expect(contrast(hexToken('--state-playing'), wash)).toBeGreaterThanOrEqual(3)
+  })
+
+  it('keeps its text at 4.5:1: dark for the names, Mantine gray 7 for the dimmed text', () => {
+    expect(contrast(rgbOf('#14121c'), wash)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(rgbOf('#495057'), wash)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('the action buttons', () => {
+  const white = SURFACES.white
+  const tool = (name: string) => toolsCss.match(new RegExp(`${name}:\\s*([^;]+);`))![1].trim()
+  const share = (name: string) =>
+    Number(tool(name).match(/color-mix\(in srgb,\s*var\(--tool-action-base\)\s*(\d+)%/)![1]) / 100
+  const base = rgbOf(tool('--tool-action-base'))
+  const black: Rgb = [0, 0, 0]
+  const idle = over(base, share('--tool-action-bg'), white)
+  const idleHover = over(base, share('--tool-action-bg-hover'), white)
+  const ink = over(base, share('--tool-action-ink'), black)
+  const on = base
+  const onHover = over(base, share('--tool-action-on-bg-hover'), black)
+  const playingWash = over(
+    hexToken('--state-playing'),
+    Number(tonesCss.match(/--state-playing-wash:\s*color-mix\(in srgb,\s*var\(--state-playing\)\s*(\d+)%/)![1]) / 100,
+    white,
+  )
+  // Every surface a chord chip or card of the two blue slots wears, at rest, active and as a bare tint.
+  const blueChips = (['s2', 's5'] as const).flatMap((tone) => [
+    surfaceOf(tone),
+    washOf(solid(tone).fill),
+    solid(tone).tint,
+  ])
+  const visions = VISIONS.filter((v) => v !== 'grey')
+
+  it('are very light blue at rest and a stronger blue when on, apart from layout and neutral controls', () => {
+    expect(toneLook('action', false)).toEqual({ variant: 'light', color: 'action' })
+    expect(toneLook('action', true)).toEqual({ variant: 'filled', color: 'action' })
+    expect(toneLook('layout', false).variant).toBe('subtle')
+    expect(toneLook('neutral', false).color).toBe('dark')
+    expect(toneLook('action', false)).not.toEqual(toneLook('neutral', false))
+    const [, a, b] = toLab(idle)
+    expect(Math.hypot(a, b), 'chroma at rest').toBeGreaterThanOrEqual(8)
+    expect(distance(idle, idleHover, 'normal')).toBeGreaterThanOrEqual(3)
+    expect(distance(idle, on, 'normal')).toBeGreaterThanOrEqual(30)
+  })
+
+  it('read at 4.5:1: the blue ink on the light tile, hovered or not, and white ink on the stronger blue', () => {
+    expect(contrast(ink, idle)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(ink, idleHover)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(rgbOf(tool('--tool-action-on-ink')), on)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(rgbOf(tool('--tool-action-on-ink')), onHover)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(on, white), 'the focus ring of a filled tool on the page').toBeGreaterThanOrEqual(3)
+  })
+
+  it('stay apart from the playing violet and from the sky blue and blue chips', () => {
+    const surfaces = [
+      ['the playing wash', playingWash],
+      ...blueChips.map((c, i) => [`chip surface ${i}`, c] as const),
+    ] as const
+    for (const [name, surface] of surfaces) {
+      expect(distance(idle, surface, 'normal'), name).toBeGreaterThanOrEqual(7)
+      // A pastel blue cannot stay far from a pastel sky blue under protan, deutan or tritan vision: the floor only keeps it
+      // from vanishing into one, and the shape (an icon tile, never a chip with a name) does the rest.
+      for (const vision of visions)
+        expect(distance(idle, surface, vision), `${name} ${vision}`).toBeGreaterThanOrEqual(1.5)
+    }
+    expect(distance(on, playingWash, 'normal')).toBeGreaterThanOrEqual(MIN_PLAYING_DISTANCE)
+    for (const vision of visions)
+      expect(distance(on, playingWash, vision), `on ${vision}`).toBeGreaterThanOrEqual(MIN_PLAYING_DISTANCE)
+  })
+})
+
+describe('the notes of the piano roll', () => {
+  // The steps behind a note: the white of a row out of the scale, the row of the scale, the tonic row (which a hovered row
+  // takes too). The collapsed strip draws on the white of its module, with no box.
+  const steps: [string, Rgb][] = [
+    ['row out of the scale', SURFACES.white],
+    ['row of the scale', rgbOf(token('--roll-bg-scale'))],
+    ['tonic row', rgbOf(token('--roll-bg-tonic'))],
+  ]
+  const tones = [...SLOTS, 'scale'] as const
+  const worst = (a: Rgb, b: Rgb) => Math.min(...VISIONS.map((v) => contrast(simulate(a, v), simulate(b, v))))
+
+  it('sits on neutral gray steps with no hue of a tone', () => {
+    for (const [name, rgb] of steps) {
+      const [, a, b] = toLab(rgb)
+      expect(Math.hypot(a, b), name).toBeLessThanOrEqual(2)
+    }
+    const rows = [
+      block(appCss, '.roll-cell.in-scale'),
+      block(appCss, '.roll-cell.tonic'),
+      block(appCss, '.roll-cell:hover'),
+    ]
+    for (const rule of rows) expect(rule).toMatch(/background:\s*var\(--roll-bg-/)
+  })
+
+  it('gives every note the same edge, the ink of its tone, which none of the tones stops from being there', () => {
+    expect(tonesCss).toMatch(/:root,\n\[data-tone\] \{\n\s*--tone-note-edge:\s*var\(--tone-ink\);/)
+    for (const tone of tones) expect(block(tonesCss, `[data-tone='${tone}']`), tone).not.toMatch(/--tone-note-edge/)
+  })
+
+  it.each([...tones, 'out'] as const)(
+    'keeps the edge of the note of %s at 3:1 against every step, in every vision',
+    (tone) => {
+      const { ink, edge } = solid(tone)
+      const line = tone === 'out' ? edge : ink
+      for (const [name, step] of steps) expect(worst(line, step), `${tone} on the ${name}`).toBeGreaterThanOrEqual(3)
+    },
+  )
+
+  it('draws the edge inside every note of the roll, solid bars in the same ink in the collapsed strip, and keeps the playing note apart with its ring', () => {
+    expect(block(appCss, '.roll-note')).toMatch(/--edge:\s*inset 0 0 0 1px var\(--tone-note-edge\)/)
+    expect(block(appCss, '.cs-roll-note')).toMatch(/background:\s*var\(--tone-note-edge\)/)
+    expect(block(appCss, '.cs-roll-note')).not.toMatch(/#fff|white|outline|box-shadow|border:/)
+    expect(appCss).not.toMatch(/\.cs-roll-note\[data-tone/)
+    expect(block(appCss, '.roll-note.playing')).toMatch(/--ring:\s*var\(--ring-playing-out\)/)
+    expect(block(appCss, '.cs-roll-box')).not.toMatch(/background|border|box-shadow|overflow/)
+    expect(appCss).not.toMatch(/\.cs-roll-box::/)
+    for (const [name, step] of steps) expect(worst(hexToken('--state-playing'), step), name).toBeGreaterThanOrEqual(3)
   })
 })
 

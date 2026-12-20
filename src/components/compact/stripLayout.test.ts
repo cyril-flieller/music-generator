@@ -67,6 +67,12 @@ describe('laneNotes', () => {
     expect(laneNotes(notes, spans, columns, ['C', 'C', 'C']).map((n) => n.dur)).toEqual([149, 149, 99])
   })
 
+  it('gives a note the room up to the next one, not its own length, and cuts it at its bar', () => {
+    const short: HeardNote = { midi: 60, loop: 0, beat: 1, beats: 0.25, room: 2 }
+    expect(laneNotes([short], spans, columns, ['C'])[0].dur).toBe(199)
+    expect(laneNotes([{ ...short, beat: 3.5, room: 2 }], spans, columns, ['C'])[0].dur).toBe(49)
+  })
+
   it('returns nothing before the columns are measured', () => {
     expect(laneNotes(pass('eighths', 1, 1), spans, [], ['C'])).toEqual([])
   })

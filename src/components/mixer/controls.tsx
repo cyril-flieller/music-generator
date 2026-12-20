@@ -5,6 +5,8 @@ import { useOverlayState } from '../../hooks/useOverlay'
 import { MAX_FX, type Bus } from '../../audio'
 import { MuteButton } from '../ChannelMute'
 import { ConfirmModal } from '../ConfirmModal'
+import { ModuleGlyph } from '../moduleIcons'
+import { kindOfBus } from '../moduleKinds'
 import { ToolButton, type ToolSize } from '../ToolButton'
 import { mixer, useMix, useSolo, writer } from '../useMixer'
 import { Fader, TrackSlider } from './TrackSlider'
@@ -19,10 +21,11 @@ interface FaderProps {
 }
 
 // The name of a channel, with a dot while its part plays.
-export function ChannelName({ label, playing }: { label: string; playing: boolean }) {
+export function ChannelName({ bus, label, playing }: { bus: Bus; label: string; playing: boolean }) {
   return (
     <div className="mx-name" title={label}>
       {playing && <span className="mx-now-dot" title="Now playing" />}
+      <ModuleGlyph kind={kindOfBus(bus)} size={14} className="mx-name-icon" />
       <span>{label}</span>
     </div>
   )

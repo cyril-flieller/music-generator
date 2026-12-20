@@ -93,12 +93,7 @@ function Settings({
               onChange={tonality.onMode}
             />
             <Tooltip label="Pick a random key. Nothing else changes" openDelay={300}>
-              <Button
-                variant="light"
-                color="violet"
-                leftSection={<IconArrowsShuffle size={18} />}
-                onClick={tonality.onNewKey}
-              >
+              <Button variant="light" leftSection={<IconArrowsShuffle size={18} />} onClick={tonality.onNewKey}>
                 New key
               </Button>
             </Tooltip>
@@ -115,13 +110,11 @@ function Settings({
               ]}
             />
             <Switch
-              color="violet"
               label="Tabs"
               checked={display.showTabs}
               onChange={(e) => display.onShowTabs(e.currentTarget.checked)}
             />
             <Switch
-              color="violet"
               label="Rhythm"
               disabled={!display.showTabs}
               checked={display.showRhythm}

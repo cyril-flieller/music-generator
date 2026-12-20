@@ -56,6 +56,8 @@
 
   --state-playing: #5f3dc4;
   --state-playing-tint: #efebfc;
+  /* The wash of a part card that plays, far enough from an idle card to tell apart in every vision. */
+  --state-playing-wash: color-mix(in srgb, var(--state-playing) 22%, #fff);
   --state-lock: #4a4858;
   --state-target: #3b3a4a;
   --state-focus: #101828;
@@ -64,10 +66,10 @@
   --tone-tint: var(--state-playing-tint);
   /* The base of a chord container, a little darker than white (Mantine gray 1). */
   --surface-chord: #f1f3f5;
-  /* The ring of the playing note, with a white line beside it so it reads on any fill: inside a chip, inside a thin
-     chip, and outside a bar. */
-  --ring-playing: inset 0 0 0 2px var(--state-playing), inset 0 0 0 3px #fff;
-  --ring-playing-thin: inset 0 0 0 1.5px var(--state-playing), inset 0 0 0 2.5px #fff;
+  /* The steps behind the notes of a piano roll, neutral grays with no hue of a tone: the rows out of the scale are white. */
+  --roll-bg-scale: #f8f9fa;
+  --roll-bg-tonic: #f1f3f5;
+  /* The ring of the playing note of the piano roll, with a white line beside it so it reads on any fill. */
   --ring-playing-out: 0 0 0 1px #fff, 0 0 0 2.5px var(--state-playing);
 
   --meter-low: var(--mantine-color-teal-5);
@@ -80,9 +82,20 @@
 /* The wash of a container that is playing: its fill over the chord surface, so a whole card can wear it. */
 :root,
 [data-tone] {
-  --tone-wash: color-mix(in srgb, var(--tone-fill) 40%, var(--surface-chord));
+  --tone-wash: color-mix(in srgb, var(--tone-fill) 42%, var(--surface-chord));
+  /* The surface of a chord at rest: its tint, eased toward white so the active wash stays far enough from it, even for the
+     yellow under tritan vision. */
+  --tone-surface: color-mix(in srgb, var(--tone-tint) 50%, #fff);
+  --tone-surface-active: var(--tone-wash);
   /* The fill of a marked piano key at rest: its hue, clearly there, below the full fill of a sounding key. */
   --tone-key-idle: color-mix(in srgb, var(--tone-fill) 40%, #fff);
+}
+
+/* --tone-note-edge: every note of a piano roll wears the same 1px edge, drawn inside its box, in the ink of its tone: the fill alone
+   is under 3:1 on a row of the roll for most tones in some vision, and one edge for all keeps every note the same size. */
+:root,
+[data-tone] {
+  --tone-note-edge: var(--tone-ink);
 }
 
 [data-tone='s1'] {
@@ -147,61 +160,40 @@
   --tone-tint: var(--out-tint);
   --tone-on: var(--out-on);
   --tone-edge: var(--out-edge);
+  --tone-note-edge: var(--out-edge);
 }
 
-/* The states of a container that wears a tone (chord card, chord of a strip, now-playing chip), all derived from its own
-   --tone-* hue and composed once here. The container has no border: its edge, its accent and its ring are box-shadows
-   drawn from the same box edge, so they share one radius and cannot leave a gap between them. From the top: the accent
-   (a bar of the hue's ink along the left edge, --accent-w wide, set by .accent), the ring, the edge, the lift.
-   Hover, locked and drag-over take the hue for the edge. Active, which a chord that plays and the chord selected while nothing plays both wear, adds the wash of the hue, a full
-   ring of its ink and a heavier title, so it does not rest on hue alone.
-   A card paints its ring and lift outside its box. A .flush container sits in a row that clips, so everything it paints
-   is inside its box: the edge and the ring are inset and there is no lift. Focus is an outline in --state-focus drawn by
-   the control inside, clear of the ring. */
-.tone-box {
-  --box-bg: var(--surface-chord);
+/* One surface for everything that shows a chord, the chip and the card alike: the soft tint of the chord's hue at rest and
+   its wash when it is active, which a chord that plays and the chord selected while nothing plays both are. No accent, no
+   edge, no ring: the wash and a heavier title say it. A locked chord is the one that draws an inset ring of its ink,
+   with its padlock. Everything is inside the box, so a strip that clips never cuts one. A card adds a lift, which rises on
+   hover and holds while it is dragged. Focus is an outline in --state-focus drawn by the control inside. */
+.tone-box,
+.chord-chip {
+  --box-bg: var(--tone-surface);
   --box-dim: var(--mantine-color-gray-7);
   --mantine-color-dimmed: var(--box-dim);
-  --box-edge: var(--mantine-color-gray-5);
-  --accent-w: 5px;
-  --box-accent: inset 0 0 0 0 transparent;
-  --box-ring: 0 0 0 0 transparent;
-  --lift-rest: var(--mantine-shadow-xs);
-  --lift-hover: var(--mantine-shadow-md);
-  --lift-held: var(--mantine-shadow-lg);
-  --box-lift: var(--lift-rest);
-  --ring-w: 3px;
-  --ring: var(--ring-inset,) 0 0 var(--ring-w) var(--tone-edge);
-  border: 0;
+  --box-lock: inset 0 0 0 0 transparent;
+  --box-lift: 0 0 0 0 transparent;
   background-color: var(--box-bg);
-  box-shadow:
-    var(--box-accent),
-    var(--box-ring),
-    var(--edge-inset,) 0 0 0 1px var(--box-edge),
-    var(--box-lift);
+  box-shadow: var(--box-lock), var(--box-lift);
   transition:
     background-color 0.15s ease,
     box-shadow 0.15s ease,
     transform 0.15s ease;
 }
 
-.tone-box.flush {
-  --edge-inset: inset;
-  --ring-inset: inset;
-  --ring-w: 2px;
-  --lift-rest: 0 0 0 0 transparent;
-  --lift-hover: 0 0 0 0 transparent;
-  --lift-held: 0 0 0 0 transparent;
+.tone-box {
+  --lift-rest: var(--mantine-shadow-xs);
+  --lift-hover: var(--mantine-shadow-md);
+  --lift-held: var(--mantine-shadow-lg);
+  --box-lift: var(--lift-rest);
+  border: 0;
 }
 
-.tone-box.accent {
-  --box-accent: inset var(--accent-w) 0 0 0 var(--tone-edge);
-}
-
-.tone-box:hover,
 .tone-box.locked,
-.tone-box.drag-over {
-  --box-edge: var(--tone-edge);
+.chord-chip.locked {
+  --box-lock: inset 0 0 0 1.5px var(--tone-edge);
 }
 
 .tone-box:hover {
@@ -213,12 +205,10 @@
   outline-offset: 3px;
 }
 
-.tone-box.active {
+.tone-box.active,
+.chord-chip.active {
   --box-dim: var(--mantine-color-gray-8);
-  --box-edge: var(--tone-edge);
-  --box-bg: var(--tone-wash);
-  --box-ring: var(--ring);
-  --box-lift: var(--lift-hover);
+  --box-bg: var(--tone-surface-active);
 }
 
 /* Anything that picks a chord when clicked: a chord card, a bass card, a bar of a tab, the Inspect chord control. Only the
@@ -228,8 +218,13 @@
   --mantine-cursor-type: pointer;
 }
 
+/* The options of a chord card are a form, so they sit on white. */
 .tone-box.options {
   --box-bg: var(--mantine-color-white);
+}
+
+.tone-box .box-title {
+  font-weight: 700;
 }
 
 .tone-box.active .box-title {
@@ -237,7 +232,5 @@
 }
 
 .tone-box.lifted {
-  --box-edge: var(--tone-edge);
-  --box-ring: var(--ring);
   --box-lift: var(--lift-held);
 }

@@ -192,6 +192,229 @@ function tremolo(ctx: AudioContext): Built<'tremolo'> {
   }
 }
 
+function eq(ctx: AudioContext): Built<'eq'> {
+  const low = ctx.createBiquadFilter()
+  low.type = 'lowshelf'
+  low.frequency.value = 120
+  const mid = ctx.createBiquadFilter()
+  mid.type = 'peaking'
+  mid.Q.value = 1
+  const high = ctx.createBiquadFilter()
+  high.type = 'highshelf'
+  high.frequency.value = 6000
+  low.connect(mid).connect(high)
+  return {
+    in: low,
+    out: high,
+    nodes: [low, mid, high],
+    apply: (p, t, tc) => {
+      setParam(low.gain, p.low, t, tc)
+      setParam(mid.gain, p.mid, t, tc)
+      setParam(mid.frequency, p.midFreq, t, tc)
+      setParam(high.gain, p.high, t, tc)
+    },
+  }
+}
+
+function autopan(ctx: AudioContext): Built<'autopan'> {
+  const panner = ctx.createStereoPanner()
+  const osc = lfo(ctx)
+  const depth = ctx.createGain()
+  osc.connect(depth).connect(panner.pan)
+  return {
+    in: panner,
+    out: panner,
+    nodes: [panner, depth],
+    lfos: [osc],
+    apply: (p, t, tc) => {
+      setParam(osc.frequency, p.rate, t, tc)
+      setParam(depth.gain, p.depth, t, tc)
+    },
+  }
+}
+
+const PHASER_STAGES = [300, 600, 1200, 2400]
+
+function phaser(ctx: AudioContext): Built<'phaser'> {
+  const input = ctx.createGain()
+  const out = ctx.createGain()
+  const wet = ctx.createGain()
+  const feedback = ctx.createGain()
+  // A cycle needs a DelayNode to stay audible.
+  const loop = ctx.createDelay(0.01)
+  const osc = lfo(ctx)
+  const depth = ctx.createGain()
+  const stages = PHASER_STAGES.map((frequency) => {
+    const stage = ctx.createBiquadFilter()
+    stage.type = 'allpass'
+    stage.frequency.value = frequency
+    stage.Q.value = 0.7
+    depth.connect(stage.detune)
+    return stage
+  })
+  osc.connect(depth)
+  input.connect(out)
+  input.connect(stages[0])
+  for (let i = 1; i < stages.length; i++) stages[i - 1].connect(stages[i])
+  const last = stages[stages.length - 1]
+  last.connect(wet).connect(out)
+  last.connect(feedback).connect(loop).connect(stages[0])
+  return {
+    in: input,
+    out,
+    nodes: [input, out, wet, feedback, loop, depth, ...stages],
+    lfos: [osc],
+    apply: (p, t, tc) => {
+      setParam(osc.frequency, p.rate, t, tc)
+      setParam(depth.gain, p.depth * 1800, t, tc)
+      setParam(feedback.gain, p.feedback, t, tc)
+      setParam(wet.gain, p.mix, t, tc)
+      setParam(out.gain, 1 / (1 + p.mix * 0.5), t, tc)
+    },
+  }
+}
+
+// Web Audio clamps a delay inside a feedback cycle to one render quantum, so the shortest sweep point rises with feedback.
+function flanger(ctx: AudioContext): Built<'flanger'> {
+  const input = ctx.createGain()
+  const out = ctx.createGain()
+  const line = ctx.createDelay(0.02)
+  line.delayTime.value = 0.005
+  const feedback = ctx.createGain()
+  const osc = lfo(ctx)
+  const depth = ctx.createGain()
+  const wet = ctx.createGain()
+  osc.connect(depth).connect(line.delayTime)
+  input.connect(out)
+  input.connect(line).connect(wet).connect(out)
+  line.connect(feedback).connect(line)
+  return {
+    in: input,
+    out,
+    nodes: [input, out, line, feedback, depth, wet],
+    lfos: [osc],
+    apply: (p, t, tc) => {
+      setParam(osc.frequency, p.rate, t, tc)
+      setParam(depth.gain, p.depth * 0.004, t, tc)
+      setParam(feedback.gain, p.feedback, t, tc)
+      setParam(wet.gain, p.mix, t, tc)
+      setParam(out.gain, 1 / (1 + p.mix * 0.5), t, tc)
+    },
+  }
+}
+
+function pingpong(ctx: AudioContext, env: FxEnv): Built<'pingpong'> {
+  const input = ctx.createGain()
+  const out = ctx.createGain()
+  const wet = ctx.createGain()
+  const left = ctx.createDelay(2)
+  const right = ctx.createDelay(2)
+  const darkenLeft = ctx.createBiquadFilter()
+  const darkenRight = ctx.createBiquadFilter()
+  darkenLeft.type = 'lowpass'
+  darkenRight.type = 'lowpass'
+  const toRight = ctx.createGain()
+  const toLeft = ctx.createGain()
+  const panLeft = ctx.createStereoPanner()
+  panLeft.pan.value = -1
+  const panRight = ctx.createStereoPanner()
+  panRight.pan.value = 1
+  input.connect(out)
+  input.connect(left)
+  left.connect(darkenLeft)
+  right.connect(darkenRight)
+  darkenLeft.connect(toRight).connect(right)
+  darkenRight.connect(toLeft).connect(left)
+  darkenLeft.connect(panLeft).connect(wet)
+  darkenRight.connect(panRight).connect(wet)
+  wet.connect(out)
+  return {
+    in: input,
+    out,
+    nodes: [input, out, wet, left, right, darkenLeft, darkenRight, toRight, toLeft, panLeft, panRight],
+    apply: (p, t, tc) => {
+      const time = Math.min(2, (60 / env.bpm()) * DIVISION_BEATS[p.division])
+      setParam(left.delayTime, time, t, tc)
+      setParam(right.delayTime, time, t, tc)
+      setParam(toRight.gain, p.feedback, t, tc)
+      setParam(toLeft.gain, p.feedback, t, tc)
+      setParam(darkenLeft.frequency, p.tone, t, tc)
+      setParam(darkenRight.frequency, p.tone, t, tc)
+      setParam(wet.gain, p.mix, t, tc)
+    },
+  }
+}
+
+const crushCurves = new Map<number, Float32Array<ArrayBuffer>>()
+
+// A staircase of 2^bits steps with zero as a level, sampled eight times per step to keep the shaper interpolation on the flats.
+function crushCurve(bits: number) {
+  let curve = crushCurves.get(bits)
+  if (!curve) {
+    const half = 2 ** (bits - 1)
+    curve = new Float32Array(half * 16 + 1)
+    for (let i = 0; i < curve.length; i++) curve[i] = Math.round(((i / (curve.length - 1)) * 2 - 1) * half) / half
+    crushCurves.set(bits, curve)
+  }
+  return curve
+}
+
+function lofi(ctx: AudioContext): Built<'lofi'> {
+  const input = ctx.createGain()
+  const out = ctx.createGain()
+  const dry = ctx.createGain()
+  const crush = ctx.createWaveShaper()
+  const tone = ctx.createBiquadFilter()
+  tone.type = 'lowpass'
+  tone.Q.value = 0.5
+  const wet = ctx.createGain()
+  input.connect(dry).connect(out)
+  input.connect(crush).connect(tone).connect(wet).connect(out)
+  let bits = 0
+  return {
+    in: input,
+    out,
+    nodes: [input, out, dry, crush, tone, wet],
+    apply: (p, t, tc) => {
+      if (p.bits !== bits) {
+        bits = p.bits
+        crush.curve = crushCurve(bits)
+      }
+      setParam(tone.frequency, p.tone, t, tc)
+      setParam(dry.gain, 1 - p.mix, t, tc)
+      setParam(wet.gain, p.mix, t, tc)
+    },
+  }
+}
+
+function wah(ctx: AudioContext): Built<'wah'> {
+  const input = ctx.createGain()
+  const out = ctx.createGain()
+  const dry = ctx.createGain()
+  const band = ctx.createBiquadFilter()
+  band.type = 'bandpass'
+  const wet = ctx.createGain()
+  const osc = lfo(ctx)
+  const depth = ctx.createGain()
+  osc.connect(depth).connect(band.detune)
+  input.connect(dry).connect(out)
+  input.connect(band).connect(wet).connect(out)
+  return {
+    in: input,
+    out,
+    nodes: [input, out, dry, band, wet, depth],
+    lfos: [osc],
+    apply: (p, t, tc) => {
+      setParam(osc.frequency, p.rate, t, tc)
+      setParam(depth.gain, p.depth * 1800, t, tc)
+      setParam(band.frequency, p.frequency, t, tc)
+      setParam(band.Q, p.resonance, t, tc)
+      setParam(dry.gain, 1 - p.mix, t, tc)
+      setParam(wet.gain, p.mix * 1.5, t, tc)
+    },
+  }
+}
+
 function reverb(ctx: AudioContext, env: FxEnv): Built<'reverb'> {
   const input = ctx.createGain()
   const out = ctx.createGain()
@@ -230,6 +453,20 @@ function build(ctx: AudioContext, type: FxType, env: FxEnv): Built<FxType> {
       return filter(ctx) as Built<FxType>
     case 'tremolo':
       return tremolo(ctx) as Built<FxType>
+    case 'eq':
+      return eq(ctx) as Built<FxType>
+    case 'autopan':
+      return autopan(ctx) as Built<FxType>
+    case 'phaser':
+      return phaser(ctx) as Built<FxType>
+    case 'flanger':
+      return flanger(ctx) as Built<FxType>
+    case 'pingpong':
+      return pingpong(ctx, env) as Built<FxType>
+    case 'lofi':
+      return lofi(ctx) as Built<FxType>
+    case 'wah':
+      return wah(ctx) as Built<FxType>
     case 'reverb':
       return reverb(ctx, env) as Built<FxType>
   }

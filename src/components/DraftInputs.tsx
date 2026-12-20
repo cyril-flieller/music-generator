@@ -4,17 +4,22 @@ import { useRef, useState } from 'react'
 interface TextProps extends Omit<TextInputProps, 'value' | 'defaultValue' | 'onChange' | 'onBlur' | 'onKeyDown'> {
   value: string
   onCommit: (value: string) => void
+  // Called once the field is left, with how it was left.
+  onDone?: (how: 'enter' | 'escape' | 'blur') => void
 }
 
 // Typing stays local. Enter or leaving the field commits a changed, non-empty name, Escape drops the edit.
-export function DraftTextInput({ value, onCommit, ...rest }: TextProps) {
+export function DraftTextInput({ value, onCommit, onDone, ...rest }: TextProps) {
   const [draft, setDraft] = useState<string | null>(null)
   const cancelled = useRef(false)
+  const how = useRef<'enter' | 'escape' | 'blur'>('blur')
   const commit = () => {
     const next = (draft ?? value).trim()
     if (!cancelled.current && next && next !== value) onCommit(next)
     cancelled.current = false
     setDraft(null)
+    onDone?.(how.current)
+    how.current = 'blur'
   }
   return (
     <TextInput
@@ -23,9 +28,13 @@ export function DraftTextInput({ value, onCommit, ...rest }: TextProps) {
       onChange={(e) => setDraft(e.currentTarget.value)}
       onBlur={commit}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur()
+        if (e.key === 'Enter') {
+          how.current = 'enter'
+          e.currentTarget.blur()
+        }
         if (e.key === 'Escape') {
           cancelled.current = true
+          how.current = 'escape'
           e.currentTarget.blur()
         }
       }}

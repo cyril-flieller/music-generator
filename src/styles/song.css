@@ -62,6 +62,7 @@
 }
 
 .part-card {
+  position: relative;
   display: flex;
   gap: 6px;
   padding: 10px 12px 10px 6px;
@@ -71,20 +72,39 @@
   box-shadow: var(--mantine-shadow-xs);
   cursor: pointer;
   transition:
+    background-color 0.15s ease,
     border-color 0.15s ease,
     box-shadow 0.15s ease,
     transform 0.15s ease;
 }
 
+/* The part that plays is a flat wash of the playing hue over the whole card, with no outline or ring, and a thin bar along
+   the bottom for how far it is through its repeats. */
 .part-card.playing {
-  box-shadow:
-    0 0 0 3px var(--state-playing),
-    var(--mantine-shadow-sm);
+  border-color: transparent;
+  background: var(--state-playing-wash);
+}
+
+.part-progress {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.part-progress-fill {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--state-playing);
+  transform: scaleX(0);
+  transform-origin: left;
 }
 
 .part-card.drag-over {
   border-style: dashed;
-  border-color: var(--mantine-color-violet-5);
+  border-color: var(--mantine-color-gray-7);
 }
 
 .part-card.lifted {
@@ -131,19 +151,59 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--mantine-color-violet-1);
-  color: var(--mantine-color-violet-8);
+  background: var(--mantine-color-gray-1);
+  color: var(--mantine-color-gray-8);
   font-size: 12px;
   font-weight: 700;
 }
 
-.part-name {
-  flex: 1;
+.inline-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
   max-width: 22rem;
 }
 
-.part-name input {
+.inline-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+/* The pencil shows when the name or the card is hovered, or anything in the card has the focus, and always where there is no
+   hover. It stays in the tab order while it is hidden. */
+.inline-name-edit {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.part-card:hover .inline-name-edit,
+.part-card:focus-within .inline-name-edit,
+.inline-name:hover .inline-name-edit,
+.inline-name:focus-within .inline-name-edit,
+.inline-name-edit:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .inline-name-edit {
+    opacity: 1;
+  }
+}
+
+/* The field fits its text, between a minimum and a maximum width. */
+.inline-name-field {
+  width: auto;
+}
+
+.inline-name-field input {
+  width: auto;
+  min-width: 6ch;
+  max-width: 22rem;
+  field-sizing: content;
   font-weight: 600;
 }
 
@@ -159,14 +219,6 @@
   list-style: none;
   overflow-x: auto;
   scrollbar-width: none;
-}
-
-.part-roman li {
-  flex: none;
-  padding: 1px 8px;
-  border-radius: 6px;
-  background: var(--mantine-color-gray-1);
-  font-size: 0.85rem;
 }
 
 .part-meta {
@@ -222,7 +274,19 @@
   justify-content: space-between;
   gap: var(--mantine-spacing-sm);
   padding: 10px 14px;
-  border: 1px dashed var(--mantine-color-violet-4);
+  border: 1px dashed var(--mantine-color-gray-5);
   border-radius: var(--mantine-radius-lg);
   background: rgb(255 255 255 / 60%);
+}
+
+.module-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--mantine-color-gray-1);
+  color: var(--mantine-color-gray-8);
 }

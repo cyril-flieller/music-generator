@@ -143,7 +143,6 @@ export function ImprovControls({
             </Input.Wrapper>
             <Switch
               size="sm"
-              color="violet"
               label="Scale follows chords"
               description={followHint}
               checked={follow === 'chord'}
@@ -195,7 +194,6 @@ export function ImprovControls({
                       value={String(i)}
                       size="xs"
                       radius="sm"
-                      color="violet"
                       variant="light"
                       className="string-chip"
                       disabled={lastGroup && stringSets.includes(i)}

@@ -1,11 +1,10 @@
 import { Tooltip, VisuallyHidden } from '@mantine/core'
 import { IconLock } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
-import { toneOfDegree } from '../../display/tones'
+import { ChordChip } from '../ChordChip'
 import type { Chord } from '../../theory/chords'
 import { chordColumns } from './columns'
 import { OptionsLine, type SummaryItem } from './OptionsLine'
-import { clsx } from '../../util/clsx'
 
 interface Props {
   chords: Chord[]
@@ -54,15 +53,20 @@ export function ChordsSummary({ chords, lengths, locked, playing, options, onTog
       <OptionsLine items={options}>
         <ol className="cs-mini-chords" aria-label="Chords">
           {chords.map((c, i) => (
-            <li
+            <ChordChip
               key={i}
-              data-tone={toneOfDegree(c.degree)}
-              className={clsx('cs-mini-chord tone-box flush accent clickable', locked[i] && 'locked')}
-            >
-              <ChordButton chord={c} locked={locked[i]} onToggle={() => onToggleLock(i)}>
-                {c.symbol}
-              </ChordButton>
-            </li>
+              as="li"
+              chord={c}
+              degree
+              locked={locked[i]}
+              clickable
+              className="cs-mini-chord"
+              wrap={(label) => (
+                <ChordButton chord={c} locked={locked[i]} onToggle={() => onToggleLock(i)}>
+                  {label}
+                </ChordButton>
+              )}
+            />
           ))}
         </ol>
       </OptionsLine>
@@ -74,20 +78,21 @@ export function ChordsSummary({ chords, lengths, locked, playing, options, onTog
       </VisuallyHidden>
       <ol className="cs-chords" style={{ gridTemplateColumns: chordColumns(lengths, chords.length) }}>
         {chords.map((c, i) => (
-          <li
+          <ChordChip
             key={i}
-            data-tone={toneOfDegree(c.degree)}
-            className={clsx(
-              'cs-chord tone-box flush accent clickable',
-              playing === i && 'active',
-              locked[i] && 'locked',
+            as="li"
+            chord={c}
+            degree
+            active={playing === i}
+            locked={locked[i]}
+            clickable
+            className="cs-chord"
+            wrap={(label) => (
+              <ChordButton chord={c} locked={locked[i]} onToggle={() => onToggleLock(i)}>
+                {label}
+              </ChordButton>
             )}
-          >
-            <ChordButton chord={c} locked={locked[i]} onToggle={() => onToggleLock(i)}>
-              <span className="cs-roman roman">{c.roman}</span>
-              <span className="cs-symbol box-title">{c.symbol}</span>
-            </ChordButton>
-          </li>
+          />
         ))}
       </ol>
     </>

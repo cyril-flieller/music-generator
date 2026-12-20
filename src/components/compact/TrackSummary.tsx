@@ -1,5 +1,5 @@
 import { useMemo, useRef, type CSSProperties } from 'react'
-import { useLiveHighlight } from '../../hooks/useLiveHighlight'
+import { since, useLiveHighlight } from '../../hooks/useLiveHighlight'
 import type { MelodyTrack } from '../../hooks/usePlayback'
 import { STEPS_PER_BEAT } from '../../theory/melody'
 import { EPS } from '../../theory/time'
@@ -17,11 +17,11 @@ interface Props {
   options: SummaryItem[]
 }
 
-// Stopped: the options. Playing: one box per bar on the chords' own columns, the notes drawn in their bar,
-// the bar under the playhead and the sounding notes lit.
+// Stopped: the options. Playing: one cell per bar on the chords' own columns, the notes drawn in their bar as the playhead
+// reaches them, like the drums, and cleared when it wraps.
 export function TrackSummary({ track, heard, lengths, position, live, options }: Props) {
   const root = useRef<HTMLOListElement>(null)
-  useLiveHighlight(root, live ? position : undefined, 'playing')
+  useLiveHighlight(root, live ? position : undefined, 'on', since)
   const chords = useMemo(() => {
     let at = 0
     return lengths.map((beats) => {
@@ -30,16 +30,20 @@ export function TrackSummary({ track, heard, lengths, position, live, options }:
       return boxesOf(first, at)
     })
   }, [lengths])
-  const notes = useMemo(() => {
+  // The pitches the track really uses fill the height of the strip, from its lowest to its highest note.
+  const { notes, pitches } = useMemo(() => {
     const pitch = track.notes.map((n) => n.midi + track.transpose)
     const lo = Math.min(...pitch)
-    const span = Math.max(1, Math.max(...pitch) - lo)
-    return track.notes.map((n, i) => ({
-      start: n.step / STEPS_PER_BEAT,
-      end: (n.step + n.length) / STEPS_PER_BEAT,
-      height: (pitch[i] - lo) / span,
-      ...heard[i],
-    }))
+    const range = Math.max(...pitch) - lo
+    return {
+      pitches: range + 1,
+      notes: track.notes.map((n, i) => ({
+        start: n.step / STEPS_PER_BEAT,
+        end: (n.step + n.length) / STEPS_PER_BEAT,
+        height: range === 0 ? 0.5 : (pitch[i] - lo) / range,
+        ...heard[i],
+      })),
+    }
   }, [track, heard])
 
   if (!live || track.notes.length === 0) return <OptionsLine items={options} />
@@ -48,7 +52,7 @@ export function TrackSummary({ track, heard, lengths, position, live, options }:
       ref={root}
       className="cs-chords"
       aria-hidden
-      style={{ gridTemplateColumns: chordColumns(lengths, lengths.length) }}
+      style={{ gridTemplateColumns: chordColumns(lengths, lengths.length), '--pitches': pitches } as CSSProperties}
     >
       {chords.map((boxes, i) => (
         <li
@@ -57,7 +61,7 @@ export function TrackSummary({ track, heard, lengths, position, live, options }:
           style={{ gridTemplateColumns: boxes.map((b) => `minmax(0, ${b.end - b.start}fr)`).join(' ') }}
         >
           {boxes.map((box) => (
-            <span key={box.start} className="cs-roll-box tone-box flush" data-start={box.start} data-end={box.end}>
+            <span key={box.start} className="cs-roll-box" data-start={box.start} data-end={box.end}>
               {notes
                 .filter((n) => n.start < box.end - EPS && n.end > box.start + EPS)
                 .map((n, k) => {

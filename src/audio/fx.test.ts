@@ -48,6 +48,32 @@ describe('FX_SPEC', () => {
     expect(FX_SPEC.delay.params.division.options.map((o) => o.value)).toEqual(['1/16', '1/8T', '1/8', '1/8.', '1/4'])
   })
 
+  it('has a label, uniquely named presets and defaults that survive sanitizing for every type', () => {
+    expect(new Set(FX_TYPES).size).toBe(FX_TYPES.length)
+    expect(Object.keys(FX_SPEC).sort()).toEqual([...FX_TYPES].sort())
+    for (const type of FX_TYPES) {
+      expect(FX_SPEC[type].label).not.toBe('')
+      expect(FX_PRESETS[type].length).toBeGreaterThan(0)
+      expect(new Set(FX_PRESETS[type].map((p) => p.name)).size).toBe(FX_PRESETS[type].length)
+      expect(sanitizeParams(type, defaultParams(type))).toEqual(defaultParams(type))
+    }
+  })
+
+  it('bounds the new effects as specified', () => {
+    const { eq, lofi, flanger, phaser } = FX_SPEC
+    expect([eq.params.low.min, eq.params.low.max]).toEqual([-12, 12])
+    expect([eq.params.midFreq.min, eq.params.midFreq.max]).toEqual([300, 5000])
+    expect([lofi.params.bits.min, lofi.params.bits.max]).toEqual([2, 12])
+    expect(flanger.params.feedback.max).toBeLessThan(1)
+    expect(phaser.params.feedback.max).toBeLessThan(1)
+    expect(FX_SPEC.pingpong.params.division).toBe(FX_SPEC.delay.params.division)
+    expect(FX_SPEC.pingpong.params.feedback.max).toBe(0.9)
+  })
+
+  it('offers a limiter as a compressor preset', () => {
+    expect(FX_PRESETS.compressor.find((p) => p.name === 'Limiter')?.params).toMatchObject({ ratio: 20, attack: 1 })
+  })
+
   it('keeps every preset inside the spec', () => {
     for (const type of FX_TYPES) {
       for (const preset of FX_PRESETS[type]) {

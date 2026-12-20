@@ -43,7 +43,7 @@ export function Strip({ bus, label, selected, playing, slot, onSelect, onPick }:
         if (!(e.target as HTMLElement).closest('button, [role="slider"]')) onSelect(bus)
       }}
     >
-      <ChannelName label={label} playing={playing} />
+      <ChannelName bus={bus} label={label} playing={playing} />
       <div className="mx-pan-row">
         <ChannelPan bus={bus} label={label} />
         <PanReadout bus={bus} />

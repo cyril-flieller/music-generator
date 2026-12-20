@@ -13,7 +13,8 @@ import {
 } from '@tabler/icons-react'
 import { toneOfDegree } from '../display/tones'
 import { MAX_BPM, MAX_NAME, MIN_BPM } from '../song/types'
-import { DraftNumberInput, DraftTextInput } from './DraftInputs'
+import { DraftNumberInput } from './DraftInputs'
+import { InlineName } from './InlineName'
 import type { NowPlaying } from './nowPlaying'
 import { NowPlayingLine } from './NowPlayingLine'
 import { setPanelSlot, type Panel } from './panelSlot'
@@ -94,10 +95,10 @@ function BpmInput({ bpm, onBpm }: { bpm: number; onBpm: (bpm: number) => void })
 
 function SongName({ name, onRename }: SongBar) {
   return (
-    <DraftTextInput
-      aria-label="Song name"
+    <InlineName
+      label="Song name"
+      renameLabel="Rename song"
       className="song-name"
-      size="sm"
       maxLength={MAX_NAME}
       value={name}
       onCommit={onRename}

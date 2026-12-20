@@ -1,11 +1,18 @@
 import {
+  IconAdjustmentsHorizontal,
+  IconArrowsLeftRight,
   IconArrowsMinimize,
   IconCircles,
   IconFilter,
   IconFlame,
   IconHistory,
+  IconMoodSing,
   IconRipple,
+  IconSpiral,
+  IconStairs,
+  IconSwitchHorizontal,
   IconWaveSine,
+  IconWind,
   type Icon,
 } from '@tabler/icons-react'
 import { FX_PRESETS, FX_SPEC, type FxSlot, type FxType } from '../../audio'
@@ -17,8 +24,24 @@ export const FX_ICONS: Record<FxType, Icon> = {
   delay: IconHistory,
   filter: IconFilter,
   tremolo: IconWaveSine,
+  eq: IconAdjustmentsHorizontal,
+  autopan: IconArrowsLeftRight,
+  phaser: IconSpiral,
+  flanger: IconWind,
+  pingpong: IconSwitchHorizontal,
+  lofi: IconStairs,
+  wah: IconMoodSing,
   reverb: IconRipple,
 }
+
+export const FX_GROUPS: readonly { group: string; types: readonly FxType[] }[] = [
+  { group: 'Dynamics', types: ['compressor'] },
+  { group: 'Drive', types: ['drive', 'lofi'] },
+  { group: 'Modulation', types: ['chorus', 'flanger', 'phaser', 'tremolo', 'autopan', 'wah'] },
+  { group: 'Time', types: ['delay', 'pingpong'] },
+  { group: 'Filter and EQ', types: ['filter', 'eq'] },
+  { group: 'Reverb', types: ['reverb'] },
+]
 
 export const fxName = (type: FxType) => FX_SPEC[type].label
 

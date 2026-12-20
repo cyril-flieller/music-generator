@@ -84,7 +84,7 @@ export function BassTab({
               <ActionIcon
                 size="sm"
                 variant={locks[b] ? 'filled' : 'subtle'}
-                color={locks[b] ? 'violet' : 'gray'}
+                color={locks[b] ? 'action' : 'gray'}
                 aria-label={`${locks[b] ? 'Unlock' : 'Lock'} bar ${b + 1}`}
                 aria-pressed={locks[b]}
                 onClick={() => onToggleLock(b)}

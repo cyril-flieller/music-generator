@@ -74,20 +74,20 @@
 }
 
 .pp-card:hover {
-  border-color: var(--mantine-color-violet-3);
+  border-color: var(--mantine-color-gray-5);
   box-shadow: var(--mantine-shadow-sm);
   transform: translateY(-1px);
 }
 
 .pp-card:focus-visible {
-  outline: 2px solid var(--mantine-color-violet-6);
+  outline: 2px solid var(--state-focus);
   outline-offset: 2px;
 }
 
 .pp-card.active {
-  border-color: var(--mantine-color-violet-6);
-  background: var(--mantine-color-violet-0);
-  box-shadow: 0 0 0 1px var(--mantine-color-violet-6);
+  border-color: var(--tool-action-on-bg);
+  background: var(--tool-action-bg);
+  box-shadow: 0 0 0 1px var(--tool-action-on-bg);
 }
 
 .pp-card.random {
@@ -121,8 +121,8 @@
 }
 
 .pp-card.active .pp-feel {
-  background: var(--mantine-color-violet-1);
-  color: var(--mantine-color-violet-8);
+  background: var(--tool-action-bg-hover);
+  color: var(--tool-action-ink);
 }
 
 .pp-romans {
@@ -140,8 +140,8 @@
 }
 
 .pp-card.active .pp-roman {
-  background: var(--mantine-color-violet-6);
-  color: #fff;
+  background: var(--tool-action-on-bg);
+  color: var(--tool-action-on-ink);
 }
 
 .pp-count,

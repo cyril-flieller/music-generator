@@ -5,8 +5,8 @@
   width: 22px;
   height: 22px;
   border-radius: 6px;
-  color: var(--mantine-color-violet-6);
-  background: var(--mantine-color-violet-0);
+  color: var(--mantine-color-gray-7);
+  background: var(--mantine-color-gray-1);
   flex-shrink: 0;
 }
 
@@ -25,14 +25,14 @@
   min-width: 300px;
   max-width: min(100%, 560px);
   padding: 10px 14px;
-  border: 1px solid var(--mantine-color-violet-1);
+  border: 1px solid var(--mantine-color-gray-2);
   border-radius: var(--mantine-radius-md);
-  background: linear-gradient(135deg, var(--mantine-color-violet-0), var(--mantine-color-gray-0));
+  background: var(--mantine-color-gray-0);
 }
 
 .info-box .info-icon {
   background: var(--mantine-color-white);
-  box-shadow: 0 0 0 1px var(--mantine-color-violet-1);
+  box-shadow: 0 0 0 1px var(--mantine-color-gray-2);
 }
 
 @media (max-width: 48em) {

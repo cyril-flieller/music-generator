@@ -1,4 +1,4 @@
-import { Button, Collapse, Modal, Text } from '@mantine/core'
+import { Button, Collapse, Modal, Text, Tooltip } from '@mantine/core'
 import { IconArrowLeft, IconChevronDown, IconPlayerPlayFilled, IconPlayerStopFilled } from '@tabler/icons-react'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
@@ -60,10 +60,9 @@ const labelOf = (inventory: Inventory, bus: Bus | null) => inventory.all.find((e
 
 function NowPlayingTag() {
   return (
-    <span className="mx-now-tag">
-      <span className="mx-now-dot" />
-      Now playing
-    </span>
+    <Tooltip label="Now playing" openDelay={200}>
+      <span className="mx-now-dot" role="img" aria-label="Now playing" />
+    </Tooltip>
   )
 }
 

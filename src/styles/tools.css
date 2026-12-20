@@ -1,3 +1,28 @@
+/* The look of an action tool, in tokens: a very light blue tile with blue ink at rest and a stronger blue with white ink when
+   on. It sits between the sky blue and the blue of the note chips and the violet of what plays, in hue and in weight: a
+   tile with an icon, never a chip with a name. Mantine reads these through its own variables, so every button, switch and
+   chip that takes the primary color wears them too. */
+:root {
+  --tool-action-base: #2f5bea;
+  --tool-action-bg: color-mix(in srgb, var(--tool-action-base) 14%, #fff);
+  --tool-action-bg-hover: color-mix(in srgb, var(--tool-action-base) 22%, #fff);
+  --tool-action-ink: color-mix(in srgb, var(--tool-action-base) 72%, #000);
+  --tool-action-on-bg: var(--tool-action-base);
+  --tool-action-on-bg-hover: color-mix(in srgb, var(--tool-action-base) 86%, #000);
+  --tool-action-on-ink: #fff;
+}
+
+html:root[data-mantine-color-scheme] {
+  --mantine-color-action-light: var(--tool-action-bg);
+  --mantine-color-action-light-hover: var(--tool-action-bg-hover);
+  --mantine-color-action-light-color: var(--tool-action-ink);
+  --mantine-color-action-filled: var(--tool-action-on-bg);
+  --mantine-color-action-filled-hover: var(--tool-action-on-bg-hover);
+  --mantine-color-action-outline: var(--tool-action-on-bg);
+  --mantine-color-action-outline-hover: var(--tool-action-bg);
+  --mantine-color-action-text: var(--tool-action-ink);
+}
+
 .tool-btn {
   flex: none;
   border-radius: var(--mantine-radius-md);

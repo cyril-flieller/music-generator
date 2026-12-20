@@ -51,7 +51,6 @@ export function SceneBar({ partName, dirty, partCount, onSaveAsPart, onSaveAsNew
                 <Button
                   size="xs"
                   variant="light"
-                  color="violet"
                   leftSection={<IconDeviceFloppy size={14} />}
                   aria-expanded={open}
                   onClick={toggle}
@@ -77,7 +76,6 @@ export function SceneBar({ partName, dirty, partCount, onSaveAsPart, onSaveAsNew
               <Button
                 size="xs"
                 variant="filled"
-                color="violet"
                 leftSection={<IconRefresh size={14} />}
                 onClick={() => {
                   onUpdate()
@@ -99,7 +97,6 @@ export function SceneBar({ partName, dirty, partCount, onSaveAsPart, onSaveAsNew
                   <Button
                     size="xs"
                     variant="light"
-                    color="violet"
                     leftSection={<IconCopyPlus size={14} />}
                     aria-expanded={open}
                     onClick={toggle}

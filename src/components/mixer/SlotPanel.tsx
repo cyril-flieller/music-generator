@@ -3,7 +3,6 @@ import { IconArrowLeft, IconArrowRight, IconTrash, IconWand } from '@tabler/icon
 import {
   FX_PRESETS,
   FX_SPEC,
-  FX_TYPES,
   MAX_FX,
   type Bus,
   type EnumParam,
@@ -14,7 +13,7 @@ import {
 import { hasReverb } from '../../audio/fx'
 import { ToolButton } from '../ToolButton'
 import { mixer, writer } from '../useMixer'
-import { FX_ICONS, fxName, slotAt } from './fxView'
+import { FX_GROUPS, FX_ICONS, fxName, slotAt } from './fxView'
 import { TrackSlider } from './TrackSlider'
 import { useChannel } from './useChannel'
 import { formatParam, paramScale } from './scales'
@@ -119,10 +118,13 @@ export function SlotPanel({ bus, label, slot: wanted, onSlot }: Props) {
         placeholder="Choose an effect"
         value={effect?.type ?? null}
         leftSection={effect ? <TypeIcon type={effect.type} /> : undefined}
-        data={FX_TYPES.map((t) => ({
-          value: t,
-          label: fxName(t),
-          disabled: t === 'reverb' && effect?.type !== 'reverb' && hasReverb(fx),
+        data={FX_GROUPS.map(({ group, types }) => ({
+          group,
+          items: types.map((t) => ({
+            value: t,
+            label: fxName(t),
+            disabled: t === 'reverb' && effect?.type !== 'reverb' && hasReverb(fx),
+          })),
         }))}
         renderOption={({ option }) => (
           <Group gap={8} wrap="nowrap">
@@ -142,7 +144,6 @@ export function SlotPanel({ bus, label, slot: wanted, onSlot }: Props) {
           <Group gap={6} wrap="nowrap" className="mx-panel-tools">
             <Switch
               size="sm"
-              color="violet"
               label={effect.on ? 'On' : 'Bypassed'}
               checked={effect.on}
               onChange={(e) => mixer.setEffectOn(bus, effect.id, e.currentTarget.checked)}
@@ -150,7 +151,7 @@ export function SlotPanel({ bus, label, slot: wanted, onSlot }: Props) {
             <span className="mx-spacer" />
             <Menu position="bottom-end" shadow="md" withinPortal opened={presets} onChange={setPresets}>
               <Menu.Target>
-                <Button size="compact-sm" variant="light" color="violet" leftSection={<IconWand size={14} />}>
+                <Button size="compact-sm" variant="light" leftSection={<IconWand size={14} />}>
                   Presets
                 </Button>
               </Menu.Target>

@@ -29,12 +29,34 @@ export interface FxParams {
   delay: { division: Division; feedback: number; tone: number; mix: number }
   filter: { mode: FilterMode; frequency: number; resonance: number }
   tremolo: { rate: number; depth: number }
+  eq: { low: number; mid: number; midFreq: number; high: number }
+  autopan: { rate: number; depth: number }
+  phaser: { rate: number; depth: number; feedback: number; mix: number }
+  flanger: { rate: number; depth: number; feedback: number; mix: number }
+  pingpong: { division: Division; feedback: number; tone: number; mix: number }
+  lofi: { bits: number; tone: number; mix: number }
+  wah: { rate: number; depth: number; frequency: number; resonance: number; mix: number }
   reverb: { space: ReverbSpace; level: number }
 }
 
 export type FxType = keyof FxParams
 
-export const FX_TYPES: readonly FxType[] = ['compressor', 'drive', 'chorus', 'delay', 'filter', 'tremolo', 'reverb']
+export const FX_TYPES: readonly FxType[] = [
+  'compressor',
+  'drive',
+  'lofi',
+  'chorus',
+  'flanger',
+  'phaser',
+  'tremolo',
+  'autopan',
+  'wah',
+  'delay',
+  'pingpong',
+  'filter',
+  'eq',
+  'reverb',
+]
 
 export type FxSlot = { [T in FxType]: { id: number; on: boolean; type: T; params: FxParams[T] } }[FxType]
 export type FxSlotOf<T extends FxType> = Extract<FxSlot, { type: T }>
@@ -77,6 +99,19 @@ const num = (
   scale: 'linear' | 'log' = 'linear',
 ): NumberParam => ({ kind: 'number', label, min, max, default: def, step, unit, scale })
 
+const DIVISION_PARAM: EnumParam<Division> = {
+  kind: 'enum',
+  label: 'Time',
+  default: '1/8.',
+  options: [
+    { value: '1/16', label: '1/16' },
+    { value: '1/8T', label: '1/8T' },
+    { value: '1/8', label: '1/8' },
+    { value: '1/8.', label: 'Dotted 1/8' },
+    { value: '1/4', label: '1/4' },
+  ],
+}
+
 export const FX_SPEC: FxSpec = {
   compressor: {
     label: 'Compressor',
@@ -106,18 +141,7 @@ export const FX_SPEC: FxSpec = {
   delay: {
     label: 'Delay',
     params: {
-      division: {
-        kind: 'enum',
-        label: 'Time',
-        default: '1/8.',
-        options: [
-          { value: '1/16', label: '1/16' },
-          { value: '1/8T', label: '1/8T' },
-          { value: '1/8', label: '1/8' },
-          { value: '1/8.', label: 'Dotted 1/8' },
-          { value: '1/4', label: '1/4' },
-        ],
-      },
+      division: DIVISION_PARAM,
       feedback: num('Feedback', 0, 0.9, 0.35, 0.01, '%'),
       tone: num('Tone', 500, 12000, 3500, 10, 'Hz', 'log'),
       mix: num('Mix', 0, 1, 0.3, 0.01, '%'),
@@ -145,6 +169,67 @@ export const FX_SPEC: FxSpec = {
     params: {
       rate: num('Rate', 0.5, 12, 4, 0.1, 'Hz', 'log'),
       depth: num('Depth', 0, 1, 0.5, 0.01, '%'),
+    },
+  },
+  eq: {
+    label: 'EQ',
+    params: {
+      low: num('Low', -12, 12, 0, 0.5, 'dB'),
+      mid: num('Mid', -12, 12, 0, 0.5, 'dB'),
+      midFreq: num('Mid freq', 300, 5000, 1000, 10, 'Hz', 'log'),
+      high: num('High', -12, 12, 0, 0.5, 'dB'),
+    },
+  },
+  autopan: {
+    label: 'Auto-pan',
+    params: {
+      rate: num('Rate', 0.1, 10, 1, 0.05, 'Hz', 'log'),
+      depth: num('Depth', 0, 1, 0.7, 0.01, '%'),
+    },
+  },
+  phaser: {
+    label: 'Phaser',
+    params: {
+      rate: num('Rate', 0.05, 5, 0.4, 0.05, 'Hz', 'log'),
+      depth: num('Depth', 0, 1, 0.6, 0.01, '%'),
+      feedback: num('Feedback', 0, 0.9, 0.4, 0.01, '%'),
+      mix: num('Mix', 0, 1, 0.5, 0.01, '%'),
+    },
+  },
+  flanger: {
+    label: 'Flanger',
+    params: {
+      rate: num('Rate', 0.05, 5, 0.25, 0.05, 'Hz', 'log'),
+      depth: num('Depth', 0, 1, 0.6, 0.01, '%'),
+      feedback: num('Feedback', 0, 0.9, 0.5, 0.01, '%'),
+      mix: num('Mix', 0, 1, 0.5, 0.01, '%'),
+    },
+  },
+  pingpong: {
+    label: 'Ping-pong',
+    params: {
+      division: DIVISION_PARAM,
+      feedback: num('Feedback', 0, 0.9, 0.45, 0.01, '%'),
+      tone: num('Tone', 500, 12000, 3500, 10, 'Hz', 'log'),
+      mix: num('Mix', 0, 1, 0.3, 0.01, '%'),
+    },
+  },
+  lofi: {
+    label: 'Lo-fi',
+    params: {
+      bits: num('Bits', 2, 12, 8, 1),
+      tone: num('Tone', 500, 16000, 6000, 10, 'Hz', 'log'),
+      mix: num('Mix', 0, 1, 0.7, 0.01, '%'),
+    },
+  },
+  wah: {
+    label: 'Wah',
+    params: {
+      rate: num('Rate', 0.2, 8, 1.5, 0.05, 'Hz', 'log'),
+      depth: num('Depth', 0, 1, 0.7, 0.01, '%'),
+      frequency: num('Center', 200, 3000, 800, 10, 'Hz', 'log'),
+      resonance: num('Resonance', 1, 15, 5, 0.1, '', 'log'),
+      mix: num('Mix', 0, 1, 0.8, 0.01, '%'),
     },
   },
   reverb: {
@@ -178,6 +263,7 @@ export const FX_PRESETS: { [T in FxType]: readonly FxPreset<T>[] } = {
     { name: 'Gentle', params: { threshold: -18, ratio: 2, attack: 20, release: 250 } },
     { name: 'Punch', params: { threshold: -24, ratio: 5, attack: 30, release: 120 } },
     { name: 'Squash', params: { threshold: -34, ratio: 12, attack: 5, release: 100 } },
+    { name: 'Limiter', params: { threshold: -6, ratio: 20, attack: 1, release: 80 } },
   ],
   drive: [
     { name: 'Warm', params: { drive: 0.2, tone: 6000, level: 0 } },
@@ -203,6 +289,43 @@ export const FX_PRESETS: { [T in FxType]: readonly FxPreset<T>[] } = {
     { name: 'Slow', params: { rate: 2, depth: 0.4 } },
     { name: 'Vintage', params: { rate: 5, depth: 0.6 } },
     { name: 'Helicopter', params: { rate: 10, depth: 0.95 } },
+  ],
+  eq: [
+    { name: 'Flat', params: { low: 0, mid: 0, midFreq: 1000, high: 0 } },
+    { name: 'Warm', params: { low: 3, mid: -1, midFreq: 800, high: -3 } },
+    { name: 'Bright', params: { low: -1, mid: 1, midFreq: 3000, high: 4 } },
+    { name: 'Scoop', params: { low: 3, mid: -6, midFreq: 800, high: 3 } },
+  ],
+  autopan: [
+    { name: 'Slow sweep', params: { rate: 0.3, depth: 0.6 } },
+    { name: 'Pulse', params: { rate: 2, depth: 0.8 } },
+    { name: 'Hard', params: { rate: 4, depth: 1 } },
+  ],
+  phaser: [
+    { name: 'Subtle', params: { rate: 0.35, depth: 0.4, feedback: 0.2, mix: 0.35 } },
+    { name: 'Slow', params: { rate: 0.2, depth: 0.7, feedback: 0.3, mix: 0.5 } },
+    { name: 'Jet', params: { rate: 0.5, depth: 0.9, feedback: 0.75, mix: 0.6 } },
+  ],
+  flanger: [
+    { name: 'Light', params: { rate: 0.4, depth: 0.5, feedback: 0.3, mix: 0.4 } },
+    { name: 'Classic', params: { rate: 0.25, depth: 0.6, feedback: 0.5, mix: 0.5 } },
+    { name: 'Metallic', params: { rate: 0.6, depth: 0.4, feedback: 0.8, mix: 0.5 } },
+  ],
+  pingpong: [
+    { name: 'Tight', params: { division: '1/16', feedback: 0.3, tone: 4500, mix: 0.25 } },
+    { name: 'Classic', params: { division: '1/8', feedback: 0.45, tone: 3500, mix: 0.3 } },
+    { name: 'Dotted', params: { division: '1/8.', feedback: 0.5, tone: 3000, mix: 0.35 } },
+    { name: 'Wide echo', params: { division: '1/4', feedback: 0.6, tone: 2500, mix: 0.35 } },
+  ],
+  lofi: [
+    { name: 'Light', params: { bits: 10, tone: 8000, mix: 0.5 } },
+    { name: '8-bit', params: { bits: 8, tone: 5000, mix: 0.9 } },
+    { name: 'Crushed', params: { bits: 4, tone: 3000, mix: 1 } },
+  ],
+  wah: [
+    { name: 'Slow', params: { rate: 0.8, depth: 0.7, frequency: 700, resonance: 4, mix: 0.8 } },
+    { name: 'Quack', params: { rate: 2.5, depth: 0.9, frequency: 900, resonance: 8, mix: 1 } },
+    { name: 'Funk', params: { rate: 4, depth: 0.6, frequency: 1200, resonance: 6, mix: 0.9 } },
   ],
   reverb: [
     { name: 'Small room', params: { space: 'room', level: 0.25 } },

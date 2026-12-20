@@ -361,7 +361,7 @@ describe('song page', () => {
 
   it('marks the part that plays and its tracks, and leaves the selection alone', () => {
     renderUi(<Harness page="song" song={song} playingPartId={second.id} initial="bass" />)
-    const tags = screen.getAllByText('Now playing')
+    const tags = screen.getAllByRole('img', { name: 'Now playing' })
     expect(tags).toHaveLength(1)
     expect(tags[0].closest('.mx-cluster-head')?.textContent).toContain('Part 2')
     expect(document.querySelector('.mx-strip[data-playing]')?.getAttribute('data-bus')).toBe('track-3')
@@ -373,12 +373,12 @@ describe('song page', () => {
     renderUi(<Harness page="song" song={song} playingPartId={song.parts[2].id} />)
     const marked = [...document.querySelectorAll('.mx-strip[data-playing]')].map((n) => n.getAttribute('data-bus'))
     expect(marked).toEqual(['track-1', 'track-4'])
-    expect(screen.getAllByText('Now playing')).toHaveLength(1)
+    expect(screen.getAllByRole('img', { name: 'Now playing' })).toHaveLength(1)
   })
 
   it('shows no marker while the song is not playing', () => {
     renderUi(<Harness page="song" song={song} />)
-    expect(screen.queryByText('Now playing')).toBeNull()
+    expect(screen.queryByRole('img', { name: 'Now playing' })).toBeNull()
   })
 })
 

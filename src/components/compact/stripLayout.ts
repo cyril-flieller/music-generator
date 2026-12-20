@@ -37,7 +37,7 @@ export interface Column {
   width: number
 }
 
-// Every note as the layout wants it: its onset, the width of its whole rhythm slot cut at the end of its bar, and the
+// Every note as the layout wants it: its onset, the room it has up to the next note, cut at the end of its bar, and the
 // right edge of that bar.
 export function laneNotes(notes: HeardNote[], spans: Span[], columns: Column[], labels: string[]): LaneNote[] {
   if (columns.length !== spans.length) return []
@@ -48,7 +48,7 @@ export function laneNotes(notes: HeardNote[], spans: Span[], columns: Column[], 
     const bar = span.bars.findLast((b) => b.start <= note.beat + EPS) ?? span.bars[0]
     return {
       x: left + (note.beat - span.start) * perBeat,
-      dur: Math.max(0, Math.min(note.beats, bar.end - note.beat)) * perBeat - SEAM,
+      dur: Math.max(0, Math.min(note.room ?? note.beats, bar.end - note.beat)) * perBeat - SEAM,
       label: labels[k],
       limit: left + (bar.end - span.start) * perBeat - SEAM,
     }

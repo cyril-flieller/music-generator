@@ -49,7 +49,8 @@ interface Props {
 }
 
 // The notes of the current pass over the progression, each where the scheduler put it on the chords' columns, as long as
-// its slot, named in the key and toned by its role over the chord sounding when it starts. The newest one is ringed.
+// its slot, named in the key and toned by its role over the chord sounding when it starts. The newest one is the last drawn,
+// which says it is the one playing.
 export function NoteStrip({ notes, chords, lengths, scaleNotes, audible }: Props) {
   const [columns, setColumns] = useState<Column[]>([])
   const strip = useRef<HTMLOListElement>(null)
@@ -118,18 +119,21 @@ export function NoteStrip({ notes, chords, lengths, scaleNotes, audible }: Props
             const spec = LEVELS[spot.level]
             const label = !spec ? '' : spec.letterOnly ? name.slice(0, 1) : name
             const dot = !spec
+            const full = { left, width: spot.width, top: WIDE.top, height: WIDE.height, lineHeight: `${WIDE.height}px` }
             const style: CSSProperties =
               spot.kind === 'wide'
-                ? { left, width: spot.width, top: WIDE.top, height: WIDE.height, lineHeight: `${WIDE.height}px` }
-                : {
-                    left,
-                    width: spot.width,
-                    top: rowTop(spot.lane) + (dot ? (ROW_HEIGHT - spot.width) / 2 : 0),
-                    height: dot ? spot.width : ROW_HEIGHT,
-                    lineHeight: `${ROW_HEIGHT}px`,
-                    fontSize: spec?.font,
-                    padding: spec ? `0 ${spec.pad}px` : 0,
-                  }
+                ? full
+                : spot.kind === 'tall'
+                  ? { ...full, fontSize: spec?.font, padding: spec ? `0 ${spec.pad}px` : 0 }
+                  : {
+                      left,
+                      width: spot.width,
+                      top: rowTop(spot.lane) + (dot ? (ROW_HEIGHT - spot.width) / 2 : 0),
+                      height: dot ? spot.width : ROW_HEIGHT,
+                      lineHeight: `${ROW_HEIGHT}px`,
+                      fontSize: spec?.font,
+                      padding: spec ? `0 ${spec.pad}px` : 0,
+                    }
             return (
               <span
                 key={`${note.loop}:${k}`}
@@ -137,12 +141,7 @@ export function NoteStrip({ notes, chords, lengths, scaleNotes, audible }: Props
                 data-tone={tone}
                 data-target={target || undefined}
                 data-level={spot.kind === 'wide' ? 'wide' : spot.level}
-                className={clsx(
-                  'cs-note-chip',
-                  spot.kind,
-                  note.articulation && `art-${note.articulation}`,
-                  k === notes.length - 1 && 'current',
-                )}
+                className={clsx('cs-note-chip', spot.kind, note.articulation && `art-${note.articulation}`)}
                 style={style}
               >
                 {spot.kind === 'wide' ? name : <Name text={label} />}

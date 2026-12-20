@@ -7,6 +7,10 @@ type Reached = (position: number, start: number, end: number) => boolean
 
 const under: Reached = (position, start, end) => position >= start - EPS && position < end - EPS
 
+// The notes the playhead has reached, whether it is still inside them or not: a strip that builds up as it plays, until the
+// position goes back to the start and it clears.
+export const since = (position: number, start: number) => start <= position + EPS
+
 // Lights the notes under the playhead straight in the DOM, once per frame, without React renders.
 // Notes carry data-start and data-end, in beats from the start of the progression. `reached` tells which ones are lit
 // at a position: by default the ones the playhead is inside of.

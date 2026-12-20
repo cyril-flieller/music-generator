@@ -33,7 +33,7 @@ export function Row({ bus, label, playing, onPick }: RowProps) {
       data-playing={playing || undefined}
     >
       <div className="mx-row-top">
-        <ChannelName label={label} playing={playing} />
+        <ChannelName bus={bus} label={label} playing={playing} />
         <ChannelDb bus={bus} />
         <ChannelButtons bus={bus} label={label} />
       </div>

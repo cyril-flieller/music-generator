@@ -80,7 +80,7 @@
 }
 
 .module-compact:hover {
-  border-color: var(--mantine-color-violet-3);
+  border-color: var(--mantine-color-gray-5);
   box-shadow: var(--mantine-shadow-sm);
 }
 
@@ -152,4 +152,9 @@
 .module-compact-remove {
   display: flex;
   justify-content: flex-end;
+}
+
+.module-glyph {
+  flex: none;
+  color: var(--mantine-color-gray-7);
 }

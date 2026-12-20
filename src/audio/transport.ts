@@ -27,6 +27,9 @@ export interface HeardNote {
   loop: number
   beat: number
   beats: number
+  // How far the note has to itself, in beats: up to the next note of the line, or the end of its chord. Longer than the
+  // note when a rest follows. Without it, the note's own length.
+  room?: number
   // How the note is played when it is not a plain one: a quiet ghost note, or a passing approach note.
   articulation?: 'ghost' | 'approach'
 }
@@ -164,7 +167,8 @@ export function scheduleChord(
   if (inputs.withBass) {
     const bass = inputs.bass[index] ?? []
     const carry = link.tieOut ? carrier(bass, length) : undefined
-    for (const n of fitToLength(bass, length)) {
+    const line = fitToLength(bass, length)
+    for (const n of line) {
       if (n.tied && link.tiedIn) continue
       const hold = carry && n.beat === carry.beat && n.midi === carry.midi ? carry.hold : n.hold
       sink.playBass(
@@ -179,6 +183,7 @@ export function scheduleChord(
         delay: delay + n.beat * beat,
         beat: offset + n.beat,
         beats: hold ?? n.beats,
+        room: Math.min(...line.filter((m) => m.beat > n.beat + EPS).map((m) => m.beat), length) - n.beat,
         articulation: n.role === 'ghost' || n.role === 'approach' ? n.role : undefined,
       })
     }
@@ -478,6 +483,7 @@ export function createTransport({
               loop,
               beat: n.beat,
               beats: n.beats,
+              room: n.room,
               articulation: n.articulation,
             }),
           )

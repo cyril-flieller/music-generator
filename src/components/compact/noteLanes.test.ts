@@ -11,6 +11,45 @@ describe('layoutNotes', () => {
     expect(layoutNotes([{ x: 0, dur: 40, label: 'C', limit: 100 }], measure)[0].kind).toBe('wide')
   })
 
+  describe('a note with a free run to the next one', () => {
+    const sparse = (dur: number, label = 'F♯') => layoutNotes([{ x: 0, dur, label, limit: 400 }], measure)[0]
+
+    it('takes the whole height as soon as a letter fits, whatever its length, and never sits on a row', () => {
+      for (const dur of [9, 12, 16, 23, 24, 60]) {
+        const p = sparse(dur)
+        expect(p.kind, `${dur}px`).not.toBe('lane')
+        expect(p.width).toBe(dur)
+      }
+    })
+
+    it('has a name of its own size that grows with the room, a letter first', () => {
+      expect([9, 14, 20].map((dur) => sparse(dur).level)).toEqual([2, 1, 0])
+    })
+
+    it('gives the same shape to every name', () => {
+      for (const dur of [9, 14, 20, 30]) expect(sparse(dur, 'C')).toEqual(sparse(dur, 'B♭'))
+    })
+
+    it('goes on a row only when the room is under a letter', () => {
+      expect(sparse(8).kind).toBe('lane')
+    })
+
+    it('keeps the last note of a bar full height up to the edge of the bar', () => {
+      const [p] = layoutNotes([{ x: 380, dur: 12, label: 'E', limit: 399 }], measure)
+      expect(p.kind).toBe('tall')
+      expect(380 + p.width).toBeLessThanOrEqual(399.01)
+    })
+
+    it('keeps a spaced line of short notes on the full height, none on the top row', () => {
+      const notes = Array.from({ length: 6 }, (_, k) => ({ x: k * 40, dur: 14, label: 'A', limit: Infinity }))
+      expect(new Set(layoutNotes(notes, measure).map((p) => p.kind))).toEqual(new Set(['tall']))
+    })
+
+    it('still stacks a dense passage on rows', () => {
+      expect(layoutNotes(run(5, 12, 4), measure).every((p) => p.kind === 'lane')).toBe(true)
+    })
+  })
+
   it('keeps every label clear of the previous ones in its row', () => {
     const notes = run(6, 24, 4)
     const placed = layoutNotes(notes, measure)

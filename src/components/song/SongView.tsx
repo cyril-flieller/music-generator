@@ -1,6 +1,7 @@
 import { Button, Text, VisuallyHidden } from '@mantine/core'
 import { IconPencil, IconPlus } from '@tabler/icons-react'
 import { useRef, useState } from 'react'
+import type { SongPosition } from '../../audio/transport'
 import { useReorder } from '../../hooks/useReorder'
 import type { PartInfo } from '../../song/partInfo'
 import { MAX_PARTS, type PartId } from '../../song/types'
@@ -15,6 +16,7 @@ interface Props {
   playingId: PartId | null
   // The repetition being played, from 0.
   playingRep: number
+  songPosition: () => SongPosition | null
   // True while the editor holds a scene that is not a part yet.
   scratch: boolean
   onOpenScene: () => void
@@ -75,7 +77,6 @@ export function SongView(props: Props) {
         <Button
           size="xs"
           variant="light"
-          color="violet"
           leftSection={<IconPlus size={14} />}
           disabled={parts.length >= MAX_PARTS}
           onClick={props.onNew}
@@ -94,13 +95,7 @@ export function SongView(props: Props) {
               Save it as a part from the scene page to add it here.
             </Text>
           </div>
-          <Button
-            size="xs"
-            variant="light"
-            color="violet"
-            leftSection={<IconPencil size={14} />}
-            onClick={props.onOpenScene}
-          >
+          <Button size="xs" variant="light" leftSection={<IconPencil size={14} />} onClick={props.onOpenScene}>
             Open scene
           </Button>
         </div>
@@ -125,6 +120,7 @@ export function SongView(props: Props) {
               index={i}
               count={parts.length}
               bpm={bpm}
+              songPosition={props.songPosition}
               rep={songOn && props.playingId === part.id ? props.playingRep + 1 : null}
               {...reorder.item(i)}
               onPlay={() => props.onPlayPart(part.id)}

@@ -28,8 +28,14 @@ const mount = (playing: number | null, audible?: ChordSpan[]) => {
     />
   )
   const view = renderUi(strip(playing))
-  const hear = (loop: number, beat: number, midi: number, beats = 1, articulation?: HeardNote['articulation']) =>
-    act(() => sounding.set({ loop, beat, midi, beats, articulation }))
+  const hear = (
+    loop: number,
+    beat: number,
+    midi: number,
+    beats = 1,
+    articulation?: HeardNote['articulation'],
+    room?: number,
+  ) => act(() => sounding.set({ loop, beat, midi, beats, articulation, room }))
   const chips = () => [...view.container.querySelectorAll('.cs-note-chip')].map((c) => c.getAttribute('title'))
   return {
     hear,
@@ -45,14 +51,14 @@ describe('HeardStrip', () => {
     expect(screen.getByText('Style')).toBeTruthy()
   })
 
-  it('draws the notes heard in the chord sounding at their beat, newest ringed', () => {
+  it('draws the notes heard in the chord sounding at their beat, with no playing state on any of them', () => {
     const { hear, chips, view } = mount(0)
     hear(1, 0, 36)
     hear(1, 4, 41)
     expect(chips()).toEqual(['C, root', 'F, root'])
-    const last = view.container.querySelectorAll('.cs-note-chip')[1]
-    expect(last.classList.contains('current')).toBe(true)
-    expect(last.getAttribute('data-tone')).toBe('s1')
+    const all = [...view.container.querySelectorAll('.cs-note-chip')]
+    expect(all.some((chip) => chip.classList.contains('current') || chip.classList.contains('playing'))).toBe(false)
+    expect(all[1].getAttribute('data-tone')).toBe('s1')
   })
 
   it('draws only the note name on a chip, never its role, and puts the role in the tooltip', () => {
@@ -88,6 +94,21 @@ describe('HeardStrip', () => {
     }
     expect(titles(pushed)).toEqual([['F, root', 's1', 2, 0]])
     expect(titles()).toEqual([['F, scale note, 4th', 'scale', 2, 0]])
+  })
+
+  it('gives a short note followed by a rest the whole height, on the same top and height as a long one, ghost notes included', () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(160)
+    const left = vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(0)
+    const { hear, view } = mount(0)
+    hear(1, 0, 36, 0.25, undefined, 1.5)
+    hear(1, 1.5, 38, 0.25, 'ghost', 1.5)
+    hear(1, 3, 40, 1)
+    const chips = [...view.container.querySelectorAll<HTMLElement>('.cs-note-chip')]
+    expect(chips.map((c) => c.classList.contains('lane'))).toEqual([false, false, false])
+    expect(new Set(chips.map((c) => `${c.style.top}/${c.style.height}`)).size).toBe(1)
+    expect(chips.map((c) => c.style.width)).toEqual(['59px', '59px', '39px'])
+    width.mockRestore()
+    left.mockRestore()
   })
 
   it('keeps a note heard just before the strip was switched on', () => {

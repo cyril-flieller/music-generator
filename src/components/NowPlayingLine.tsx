@@ -1,7 +1,7 @@
 import { VisuallyHidden } from '@mantine/core'
 import { IconChevronRight } from '@tabler/icons-react'
 import { useRef } from 'react'
-import { toneOfDegree } from '../display/tones'
+import { ChordChip } from './ChordChip'
 import { useFrame } from '../hooks/useFrame'
 import { BEATS_PER_BAR } from '../theory/time'
 import type { NowPlaying } from './nowPlaying'
@@ -35,18 +35,11 @@ export function NowPlayingLine({ now }: { now: NowPlaying }) {
           {now.part.name} {now.part.rep}/{now.part.repeat}
         </span>
       )}
-      <span
-        key={now.index}
-        data-tone={toneOfDegree(current.degree)}
-        className="np-chip np-current tone-box flush accent active"
-        aria-hidden
-      >
-        <span className="box-title">{current.symbol}</span>
-        <span className="np-roman roman">{current.roman}</span>
+      <ChordChip key={now.index} chord={current} degree active hidden className="np-chip np-current">
         <span className="np-track">
           <span ref={fill} className="np-fill" />
         </span>
-      </span>
+      </ChordChip>
       <span ref={bar} className="np-bar" aria-hidden>
         1/{now.bars}
       </span>
@@ -55,14 +48,13 @@ export function NowPlayingLine({ now }: { now: NowPlaying }) {
           <IconChevronRight size={14} className="np-arrow" aria-hidden />
           <span key={now.index} className="np-next" aria-hidden>
             {upcoming.map((c, k) => (
-              <span
+              <ChordChip
                 key={k}
-                data-tone={toneOfDegree(c.degree)}
-                className="np-chip np-upcoming tone-box flush accent"
+                chord={c}
+                hidden
+                className="np-chip np-upcoming"
                 style={{ '--k': k } as React.CSSProperties}
-              >
-                {c.symbol}
-              </span>
+              />
             ))}
           </span>
         </>

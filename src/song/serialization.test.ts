@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_MIX, TRACK_CHANNEL, trackBus } from '../audio/fx'
+import { DEFAULT_MIX, FX_PRESETS, FX_TYPES, TRACK_CHANNEL, defaultParams, trackBus } from '../audio/fx'
 import { counter, songWith } from './fixtures'
 import { parseSong, serializeSong } from './serialization'
 import { duplicatePart, newSong, saveAsPart } from './song'
@@ -376,6 +376,20 @@ describe('mix channels', () => {
     })
   })
 
+  it('round-trips every effect type with its defaults and clamps junk params to the range', () => {
+    for (const type of FX_TYPES) {
+      const [kept] = channel({ ...base, fx: [slot(type, 1, defaultParams(type))] }).fx
+      expect(kept).toEqual({ id: 1, on: true, type, params: defaultParams(type) })
+      for (const preset of FX_PRESETS[type]) {
+        expect(channel({ ...base, fx: [slot(type, 1, { ...preset.params })] }).fx[0].params).toEqual(preset.params)
+      }
+    }
+    const [loud] = channel({ ...base, fx: [slot('eq', 1, { low: 40, mid: -40, midFreq: 1, high: 'x' })] }).fx
+    expect(loud.params).toEqual({ low: 12, mid: -12, midFreq: 300, high: 0 })
+    const [crushed] = channel({ ...base, fx: [slot('lofi', 1, { bits: 99, tone: 5, mix: 3 })] }).fx
+    expect(crushed.params).toEqual({ bits: 12, tone: 500, mix: 1 })
+  })
+
   it('keeps the bypass flag', () => {
     expect(channel({ ...base, fx: [slot('filter', 1, {}, false)] }).fx[0].on).toBe(false)
   })
@@ -384,7 +398,7 @@ describe('mix channels', () => {
     const { fx } = channel({
       ...base,
       fx: [
-        slot('flanger', 1),
+        slot('vibrato', 1),
         slot('drive', 2),
         slot('chorus', 2),
         slot('filter', 0),

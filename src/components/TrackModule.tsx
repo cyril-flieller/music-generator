@@ -1,6 +1,6 @@
 import { Button, SegmentedControl, Stack, TextInput, Tooltip } from '@mantine/core'
 import { IconInfoCircle } from '@tabler/icons-react'
-import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { toneOfDegree } from '../display/tones'
 import { usePrefs } from '../hooks/usePrefs'
 import { useLiveHighlight } from '../hooks/useLiveHighlight'
@@ -60,7 +60,6 @@ const RollCells = memo(function RollCells({
   lo,
   steps,
   scale,
-  starts,
   notes,
   activeRow,
   activeCol,
@@ -70,7 +69,6 @@ const RollCells = memo(function RollCells({
   lo: number
   steps: number
   scale: SpelledNote[]
-  starts: number[]
   notes: Sounding[]
   activeRow: number
   activeCol: number
@@ -106,14 +104,7 @@ const RollCells = memo(function RollCells({
               data-row={TOP - midi}
               data-col={step}
               tabIndex={TOP - midi === activeRow && step === activeCol ? 0 : -1}
-              className={clsx(
-                'roll-cell',
-                pcs.has(mod(midi, 12)) && 'in-scale',
-                mod(midi, 12) === tonic && 'tonic',
-                step % STEPS_PER_BEAT === 0 && 'beat',
-                step % (STEPS_PER_BEAT * BEATS_PER_BAR) === 0 && 'bar',
-                starts.includes(step) && 'chord-start',
-              )}
+              className={clsx('roll-cell', pcs.has(mod(midi, 12)) && 'in-scale', mod(midi, 12) === tonic && 'tonic')}
               style={{ gridRow: r + 2, gridColumn: step + 2 }}
               onClick={() => onCell(step, midi)}
             />
@@ -121,6 +112,30 @@ const RollCells = memo(function RollCells({
         </div>
       ))}
     </>
+  )
+})
+
+// Every line of the grid, in one layer under the cells' notes: a row line per pitch, a line per step, a stronger one per
+// beat and per bar, and a heavier one where a chord starts. The notes sit above it, so none of them covers a line.
+const RollLines = memo(function RollLines({ steps, rows, starts }: { steps: number; rows: number; starts: number[] }) {
+  return (
+    <div
+      className="roll-lines"
+      aria-hidden
+      style={
+        {
+          gridRow: `2 / span ${rows}`,
+          gridColumn: `2 / span ${steps}`,
+          '--roll-steps': steps,
+          '--roll-beat': STEPS_PER_BEAT,
+          '--roll-bar': STEPS_PER_BEAT * BEATS_PER_BAR,
+        } as CSSProperties
+      }
+    >
+      {starts.map((start) => (
+        <i key={start} className="roll-chord-line" style={{ gridColumn: start + 1 }} />
+      ))}
+    </div>
   )
 })
 
@@ -205,12 +220,12 @@ function PianoRoll({
             </div>
           ))}
         </div>
+        <RollLines steps={steps} rows={rows.length} starts={starts} />
         <RollCells
           hi={hi}
           lo={lo}
           steps={steps}
           scale={scale}
-          starts={starts}
           notes={sounding}
           activeRow={roving.active.row}
           activeCol={roving.active.col}
@@ -306,7 +321,7 @@ export function TrackModule({ track, onChange }: Props) {
                 size="compact-xs"
                 variant="default"
                 className="track-transpose-value"
-                c="violet.7"
+                c="gray.8"
                 title="Back to the original pitch"
                 onClick={() => onChange({ ...track, transpose: 0 })}
               >

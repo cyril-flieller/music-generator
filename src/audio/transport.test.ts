@@ -364,7 +364,7 @@ describe('transport', () => {
       transport.play()
       advance(0.1)
       expect(onBassNote.mock.calls.map(([n]) => n)).toEqual([
-        { midi: 36, loop: expect.any(Number), beat: 0, beats: 1.5 },
+        { midi: 36, loop: expect.any(Number), beat: 0, beats: 1.5, room: 1.5 },
       ])
       advance(2.1)
       const heard = onBassNote.mock.calls.map(([n]) => [n.midi, n.beat, n.beats])
@@ -374,6 +374,19 @@ describe('transport', () => {
         [41, 4, 2],
       ])
       expect(new Set(onBassNote.mock.calls.map(([n]) => n.loop)).size).toBe(1)
+    })
+
+    it('gives every note the room up to the next one, or to the end of its chord, whatever its own length', () => {
+      const onBassNote = vi.fn()
+      const bass = [[bassNote(0, 0.5, 36), bassNote(2, 0.25, 38), bassNote(3, 0.5, 40)], []]
+      const { transport } = start({ withBass: true, bass, onBassNote })
+      transport.play()
+      advance(4)
+      expect(onBassNote.mock.calls.map(([n]) => [n.beat, n.beats, n.room])).toEqual([
+        [0, 0.5, 2],
+        [2, 0.25, 1],
+        [3, 0.5, 1],
+      ])
     })
 
     it('says how a note is played when it is a ghost or an approach note', () => {

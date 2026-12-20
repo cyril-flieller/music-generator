@@ -1,0 +1,35 @@
+/* The chord chip, one look wherever a progression is shown as chips (song view, top bar, collapsed Chords strip): a soft
+   fill of the chord's degree tone, no edge and no accent. The surface, the active wash and the locked ring are shared with
+   the chord cards and live in tones.css. Each place only sets the size, with --chip-h and font-size, and where the chip sits. */
+.chord-chip {
+  --chip-h: 22px;
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  height: var(--chip-h);
+  padding: 0 9px;
+  border-radius: 8px;
+  color: var(--mantine-color-dark-9);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: var(--chip-h);
+  white-space: nowrap;
+}
+
+.chord-chip.clickable:hover {
+  --box-bg: var(--tone-surface-active);
+}
+
+.chord-chip.active {
+  font-weight: 800;
+}
+
+.chord-chip-degree {
+  font-size: 0.78em;
+  font-weight: 400;
+  color: var(--mantine-color-gray-7);
+}

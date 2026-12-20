@@ -7,32 +7,11 @@
   list-style: none;
 }
 
+/* A chord chip of the playing strip is a cell of the grid. */
 .cs-chord {
-  position: relative;
+  --chip-h: 36px;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 36px;
-  padding: 2px 6px 2px calc(var(--accent-w) + 6px);
-  border-radius: 8px;
-  line-height: 1.15;
   overflow: hidden;
-}
-
-.cs-roman {
-  font-size: 0.7rem;
-  color: var(--mantine-color-gray-7);
-}
-
-.cs-symbol {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 600;
-  font-size: 0.85rem;
-  white-space: nowrap;
 }
 
 /* The chosen options of a stopped module: one slim line of label and value chips. */
@@ -87,59 +66,37 @@
 }
 
 .cs-mini-chord {
-  --accent-w: 3px;
-  flex: none;
-  height: 22px;
-  padding: 0;
-  border-radius: 7px;
   font-size: 12px;
-  font-weight: 600;
-  line-height: 20px;
-  white-space: nowrap;
 }
 
-.cs-lock {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  color: var(--state-lock);
-}
-
-.cs-mini-chord .cs-lock {
-  position: static;
-  margin-left: 3px;
-  vertical-align: -1px;
-}
-
-/* A chord of the collapsed strip is a button that locks it. */
+/* A chord of the collapsed strip is a button that locks it. It carries the padding, so the whole chip is the target. */
 .cs-chord-btn {
   all: unset;
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: inline-flex;
+  align-items: baseline;
   justify-content: center;
+  gap: 5px;
   width: 100%;
   height: 100%;
   min-width: 0;
+  padding: 0 9px;
+  overflow: hidden;
   cursor: pointer;
   line-height: inherit;
+  white-space: nowrap;
 }
 
-.cs-mini-chord .cs-chord-btn {
-  display: block;
-  padding: 0 7px 0 calc(var(--accent-w) + 5px);
-  line-height: 20px;
+.cs-chord-btn .cs-lock {
+  align-self: center;
+  flex: none;
+  color: var(--state-lock);
 }
 
 .cs-chord-btn:focus-visible {
   outline: 2px solid var(--state-focus);
-  outline-offset: -6px;
+  outline-offset: -3px;
   border-radius: 6px;
-}
-
-.cs-chord.clickable {
-  padding: 0 0 0 var(--accent-w);
 }
 
 /* Drum bricks: one per instrument, coloured and shaded like the drum grid. */
@@ -185,7 +142,7 @@
   opacity: 1;
 }
 
-/* Melody and bass: the notes heard, toned by their role over the chord or the key. Every ring, edge and outline is drawn
+/* Melody and bass: the notes heard, toned by their role over the chord or the key. Every edge and outline is drawn
    inside the chip, so the strip never cuts one. The rows and their sizes come from stripGeometry.ts. */
 .cs-note-column {
   position: relative;
@@ -194,15 +151,14 @@
 
 /* The chip covers the beats from its onset to the next note, on the chord's own columns. */
 .cs-note-chip {
-  --edge: inset 0 0 0 1px var(--tone-edge);
-  --ring: inset 0 0 0 0 transparent;
+  --edge: inset 0 0 0 0 transparent;
   position: absolute;
   min-width: 0;
   padding: 0 4px;
   overflow: hidden;
   box-sizing: border-box;
   border-radius: 7px;
-  box-shadow: var(--ring), var(--edge);
+  box-shadow: var(--edge);
   font-size: 13px;
   font-weight: 700;
   text-align: center;
@@ -212,7 +168,12 @@
   animation: cs-appear 0.12s ease-out;
 }
 
-/* A short note: a small round label on one of three rows. */
+/* A note with little room still takes the whole height, with a smaller name. */
+.cs-note-chip.tall {
+  border-radius: 4px;
+}
+
+/* Only a note with less room than a letter: a small round label on one of three rows. */
 .cs-note-chip.lane {
   border-radius: 999px;
 }
@@ -220,14 +181,6 @@
 /* The sharp or flat is set smaller so an altered name fits the width of a natural one. */
 .cs-note-chip .acc {
   font-size: 0.75em;
-}
-
-.cs-note-chip.current {
-  --ring: var(--ring-playing);
-}
-
-.cs-note-chip.lane.current {
-  --ring: var(--ring-playing-thin);
 }
 
 /* In By key mode a chord tone has a heavy neutral edge. */
@@ -270,10 +223,9 @@
   }
 }
 
-/* A track: one box per bar on the chords' columns, the notes drawn in their bar. */
+/* A track: one cell per bar on the chords' columns, with no box and no line of its own, only the notes drawn in their bar. */
 .cs-roll-chord {
   display: grid;
-  gap: 2px;
   min-width: 0;
   height: 36px;
 }
@@ -281,29 +233,29 @@
 .cs-roll-box {
   position: relative;
   min-width: 0;
-  border-radius: 8px;
-  overflow: hidden;
-  --box-bg: #fff;
 }
 
-/* A bar of notes: each one a short bar of its tone with an edge of the same hue, ringed while it sounds. */
+/* A note is a bar spread over the whole height by its pitch among the pitches the track uses, and it appears when the
+   playhead reaches it. Every bar is solid in the ink of its tone, with no edge and no ring, so a pale tone or one out of the
+   scale never reads as an empty box and none looks smaller than another. */
 .cs-roll-note {
+  --bar-h: clamp(4px, calc((100% - 4px) / var(--pitches) - 1px), 6px);
   position: absolute;
-  top: calc(5px + (1 - var(--up)) * (100% - 10px - 3px));
-  height: 3px;
+  top: calc(2px + (1 - var(--up)) * (100% - 4px - var(--bar-h)));
+  height: var(--bar-h);
   min-width: 2px;
   border-radius: 1.5px;
-  background: var(--tone-fill);
-  box-shadow: 0 0 0 1px var(--tone-edge);
+  background: var(--tone-note-edge);
+  opacity: 0;
+  transition: opacity 0.06s ease-out;
 }
 
-.cs-roll-note[data-tone='out'] {
-  background: #fff;
+.cs-roll-note.on {
+  opacity: 1;
 }
 
-.cs-roll-note.playing {
-  box-shadow:
-    0 0 0 1px #fff,
-    0 0 0 2.5px var(--state-playing);
-  z-index: 1;
+@media (prefers-reduced-motion: reduce) {
+  .cs-roll-note {
+    transition: none;
+  }
 }

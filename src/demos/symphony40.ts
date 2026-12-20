@@ -1,4 +1,4 @@
-import { demoSong, line, type SceneSpec, type TrackSpec } from './build'
+import { demoSong, line, type FxEntry, type SceneSpec, type TrackSpec } from './build'
 
 // Mozart, Symphony No. 40 in G minor K. 550, first movement, Molto allegro. The notes are those of a sequenced MIDI of
 // the full orchestral score (midiworld.com), as no engraved edition could be fetched (Mutopia has no K. 550, IMSLP
@@ -565,29 +565,31 @@ interface Voice {
   sound: string
   volume: number
   pan: number
+  space: number
 }
 
 const VOICES: Record<string, Voice> = {
-  violinOne: { name: 'Violin I', sound: 'violin', volume: 0.85, pan: -0.4 },
-  violinTwo: { name: 'Violin II', sound: 'tuttiStrings', volume: 0.7, pan: -0.2 },
-  viola: { name: 'Viola', sound: 'spiccato', volume: 0.6, pan: 0.2 },
-  violaLow: { name: 'Viola low', sound: 'spiccato', volume: 0.5, pan: 0.25 },
-  cello: { name: 'Cello', sound: 'cello', volume: 0.85, pan: 0.4 },
-  flute: { name: 'Flute', sound: 'flute', volume: 0.6, pan: -0.3 },
-  oboe: { name: 'Oboe', sound: 'oboe', volume: 0.6, pan: -0.1 },
-  oboeLow: { name: 'Oboe II', sound: 'oboe', volume: 0.5, pan: -0.1 },
-  clarinet: { name: 'Clarinet', sound: 'clarinet', volume: 0.6, pan: 0.1 },
-  clarinetLow: { name: 'Clarinet II', sound: 'clarinet', volume: 0.5, pan: 0.1 },
-  bassoon: { name: 'Bassoon', sound: 'bassoon', volume: 0.65, pan: 0.3 },
-  bassoonLow: { name: 'Bassoon II', sound: 'bassoon', volume: 0.55, pan: 0.3 },
-  hornB: { name: 'Horn in Bb', sound: 'horn', volume: 0.6, pan: 0.45 },
-  hornG: { name: 'Horn in G', sound: 'horn', volume: 0.55, pan: 0.5 },
+  violinOne: { name: 'Violin I', sound: 'violin', volume: 0.85, pan: -0.55, space: 0.28 },
+  violinTwo: { name: 'Violin II', sound: 'tuttiStrings', volume: 0.7, pan: -0.35, space: 0.28 },
+  viola: { name: 'Viola', sound: 'spiccato', volume: 0.6, pan: 0.25, space: 0.28 },
+  violaLow: { name: 'Viola low', sound: 'spiccato', volume: 0.5, pan: 0.3, space: 0.28 },
+  cello: { name: 'Cello', sound: 'cello', volume: 0.85, pan: 0.5, space: 0.28 },
+  flute: { name: 'Flute', sound: 'flute', volume: 0.6, pan: -0.2, space: 0.24 },
+  oboe: { name: 'Oboe', sound: 'oboe', volume: 0.6, pan: -0.08, space: 0.24 },
+  oboeLow: { name: 'Oboe II', sound: 'oboe', volume: 0.5, pan: -0.04, space: 0.24 },
+  clarinet: { name: 'Clarinet', sound: 'clarinet', volume: 0.6, pan: 0.08, space: 0.24 },
+  clarinetLow: { name: 'Clarinet II', sound: 'clarinet', volume: 0.5, pan: 0.12, space: 0.24 },
+  bassoon: { name: 'Bassoon', sound: 'bassoon', volume: 0.65, pan: 0.25, space: 0.24 },
+  bassoonLow: { name: 'Bassoon II', sound: 'bassoon', volume: 0.55, pan: 0.3, space: 0.24 },
+  hornB: { name: 'Horn in Bb', sound: 'horn', volume: 0.6, pan: 0.4, space: 0.32 },
+  hornG: { name: 'Horn in G', sound: 'horn', volume: 0.55, pan: 0.45, space: 0.32 },
 }
 
 const orchestra = (notes: Record<string, ReturnType<typeof line>>, sounds: Record<string, string> = {}): TrackSpec[] =>
   Object.entries(notes).map(([key, lines]) => {
-    const { name, sound, volume, pan } = VOICES[key]
-    return { name, sound: sounds[key] ?? sound, notes: lines, channel: { volume, pan } }
+    const { name, sound, volume, pan, space } = VOICES[key]
+    const fx: FxEntry[] = [{ type: 'reverb', space: 'hall', level: space }]
+    return { name, sound: sounds[key] ?? sound, notes: lines, channel: { volume, pan, fx } }
   })
 
 const key = { key: 'G', mode: 'major-5' }
@@ -635,10 +637,17 @@ const second: SceneSpec = {
 }
 
 export const symphony40 = () =>
-  demoSong('Symphony No. 40', 180, [
-    { name: 'Theme', scene: theme },
-    { name: 'Rise', scene: rise },
-    { name: 'Tutti', scene: tutti },
-    { name: 'Storm', scene: storm },
-    { name: 'Second theme', scene: second },
-  ])
+  demoSong(
+    'Symphony No. 40',
+    180,
+    [
+      { name: 'Theme', scene: theme },
+      { name: 'Rise', scene: rise },
+      { name: 'Tutti', scene: tutti },
+      { name: 'Storm', scene: storm },
+      { name: 'Second theme', scene: second },
+    ],
+    {
+      mix: { channels: { chords: { volume: 0.5, fx: [{ type: 'reverb', space: 'hall', level: 0.2 }] } } },
+    },
+  )

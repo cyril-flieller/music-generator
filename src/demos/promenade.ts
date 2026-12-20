@@ -63,7 +63,19 @@ const chunk = (n: number) => ({
 
 const organ = (n: number): SceneSpec => {
   const { theme, ...key } = chunk(n)
-  return { ...key, rhythm: 'sustain', sound: 'organ', tracks: [{ name: 'Organ lead', sound: 'organ', notes: theme }] }
+  return {
+    ...key,
+    rhythm: 'sustain',
+    sound: 'organ',
+    tracks: [
+      {
+        name: 'Organ lead',
+        sound: 'organ',
+        notes: theme,
+        channel: { volume: 0.8, fx: [{ type: 'reverb', space: 'hall', level: 0.3 }] },
+      },
+    ],
+  }
 }
 
 const band = (n: number): SceneSpec => {
@@ -74,7 +86,14 @@ const band = (n: number): SceneSpec => {
     sound: 'organ',
     bass: { style: 'octave', rhythm: 'pump', sound: 'synth' },
     drums: { pattern: 'rockDrive', kit: 'rock' },
-    tracks: [{ name: 'Moog', sound: 'sawLead', notes: theme, channel: { volume: 0.75 } }],
+    tracks: [
+      {
+        name: 'Moog',
+        sound: 'sawLead',
+        notes: theme,
+        channel: { volume: 0.75, fx: [{ type: 'reverb', space: 'room', level: 0.12 }] },
+      },
+    ],
   }
 }
 
@@ -88,8 +107,26 @@ const solo = (n: number): SceneSpec => {
     drums: { pattern: 'breakbeat', kit: 'rock' },
     drone: 'Engine room',
     tracks: [
-      { name: 'Moog', sound: 'squareLead', notes: theme, transpose: 12, channel: { volume: 0.6, pan: -0.3 } },
-      { name: 'Moog low', sound: 'sawLead', notes: theme, channel: { volume: 0.6, pan: 0.3 } },
+      {
+        name: 'Moog',
+        sound: 'squareLead',
+        notes: theme,
+        transpose: 12,
+        channel: {
+          volume: 0.6,
+          pan: -0.3,
+          fx: [
+            { type: 'pingpong', division: '1/8.', feedback: 0.4, tone: 3000, mix: 0.22 },
+            { type: 'reverb', space: 'room', level: 0.1 },
+          ],
+        },
+      },
+      {
+        name: 'Moog low',
+        sound: 'sawLead',
+        notes: theme,
+        channel: { volume: 0.6, pan: 0.3, fx: [{ type: 'reverb', space: 'room', level: 0.1 }] },
+      },
     ],
   }
 }
@@ -104,17 +141,48 @@ const gate = (n: number): SceneSpec => {
     drums: { pattern: 'halfTime', kit: 'rock' },
     drone: 'Halo',
     tracks: [
-      { name: 'Lead', sound: 'overdrive', notes: theme, channel: { volume: 0.7 } },
-      { name: 'Organ', sound: 'reed', notes: theme, transpose: -12, channel: { volume: 0.6 } },
+      {
+        name: 'Lead',
+        sound: 'overdrive',
+        notes: theme,
+        channel: { volume: 0.7, fx: [{ type: 'reverb', space: 'hall', level: 0.3 }] },
+      },
+      {
+        name: 'Organ',
+        sound: 'reed',
+        notes: theme,
+        transpose: -12,
+        channel: { volume: 0.6, fx: [{ type: 'reverb', space: 'hall', level: 0.3 }] },
+      },
     ],
   }
 }
 
 export const promenade = () =>
-  demoSong('Promenade', 112, [
-    { name: 'Organ', scene: organ(0) },
-    { name: 'Band', scene: band(1) },
-    { name: 'Moog solo', scene: solo(2) },
-    { name: 'Great gate', scene: gate(3) },
-    { name: 'Finale', scene: gate(4) },
-  ])
+  demoSong(
+    'Promenade',
+    112,
+    [
+      { name: 'Organ', scene: organ(0) },
+      { name: 'Band', scene: band(1) },
+      { name: 'Moog solo', scene: solo(2) },
+      { name: 'Great gate', scene: gate(3) },
+      { name: 'Finale', scene: gate(4) },
+    ],
+    {
+      mix: {
+        channels: {
+          chords: { volume: 0.8, fx: [{ type: 'reverb', space: 'room', level: 0.15 }] },
+          bass: { volume: 1, fx: [{ type: 'compressor', threshold: -16, ratio: 4, attack: 15, release: 150 }] },
+          drums: {
+            volume: 1,
+            fx: [
+              { type: 'compressor', threshold: -24, ratio: 5, attack: 30, release: 120 },
+              { type: 'reverb', space: 'room', level: 0.1 },
+            ],
+          },
+          drone: { volume: 0.6, fx: [{ type: 'reverb', space: 'hall', level: 0.4 }] },
+        },
+      },
+    },
+  )

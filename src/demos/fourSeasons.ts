@@ -1,4 +1,4 @@
-import { demoSong, line, type SceneSpec, type TrackSpec } from './build'
+import { demoSong, line, type FxEntry, type SceneSpec, type TrackSpec } from './build'
 
 // Vivaldi, The Four Seasons (Op. 8). Two parts for each season, from the Mutopia editions, one score for each concerto:
 // https://www.mutopiaproject.org/ftp/VivaldiA/O8/spring/ https://www.mutopiaproject.org/ftp/VivaldiA/O8/summer/
@@ -450,14 +450,16 @@ interface Voices {
 
 type Lines = Partial<Record<'lead' | 'violinOne' | 'violinTwo' | 'viola' | 'cello', ReturnType<typeof line>>>
 
-const orchestra = (notes: Lines, sounds: Voices): TrackSpec[] =>
-  [
-    { name: 'Solo violin', sound: sounds.lead, notes: notes.lead, channel: { volume: 0.85, pan: -0.15 } },
-    { name: 'Violin I', sound: sounds.second, notes: notes.violinOne, channel: { volume: 0.6, pan: -0.3 } },
-    { name: 'Violin II', sound: sounds.second, notes: notes.violinTwo, channel: { volume: 0.6, pan: -0.45 } },
-    { name: 'Viola', sound: sounds.viola, notes: notes.viola, channel: { volume: 0.55, pan: 0.45 } },
-    { name: 'Cello', sound: sounds.cello, notes: notes.cello, channel: { volume: 0.8, pan: 0.15 } },
+const orchestra = (notes: Lines, sounds: Voices, space = 0.22): TrackSpec[] => {
+  const fx: FxEntry[] = [{ type: 'reverb', space: 'hall', level: space }]
+  return [
+    { name: 'Solo violin', sound: sounds.lead, notes: notes.lead, channel: { volume: 0.9, pan: -0.1, fx } },
+    { name: 'Violin I', sound: sounds.second, notes: notes.violinOne, channel: { volume: 0.6, pan: -0.45, fx } },
+    { name: 'Violin II', sound: sounds.second, notes: notes.violinTwo, channel: { volume: 0.6, pan: -0.3, fx } },
+    { name: 'Viola', sound: sounds.viola, notes: notes.viola, channel: { volume: 0.55, pan: 0.3, fx } },
+    { name: 'Cello', sound: sounds.cello, notes: notes.cello, channel: { volume: 0.75, pan: 0.5, fx } },
   ].flatMap(({ notes: lines, ...track }) => (lines ? [{ ...track, notes: lines }] : []))
+}
 
 const singing = { lead: 'violin', second: 'tuttiStrings', viola: 'tuttiStrings', cello: 'cello' }
 const driving = { lead: 'detache', second: 'spiccato', viola: 'spiccato', cello: 'spiccato' }
@@ -519,7 +521,7 @@ const summerStorm: SceneSpec = {
   chords: '1 1 1 1 5:maj:7 5:maj:7 1 5:maj:7 5:maj:7 5:maj:7 1 5:maj:7 1 1 1 1',
   rhythm: 'waltz34',
   sound: 'harpsichord',
-  tracks: orchestra(STORM, driving),
+  tracks: orchestra(STORM, driving, 0.15),
 }
 
 const drunkard: SceneSpec = {
@@ -540,17 +542,24 @@ const largo: SceneSpec = {
   changes: 'half',
   rhythm: 'sustain',
   sound: 'harpsichord',
-  tracks: orchestra(LARGO, { lead: 'violin', second: 'spiccato', viola: 'tuttiStrings', cello: 'cello' }),
+  tracks: orchestra(LARGO, { lead: 'violin', second: 'spiccato', viola: 'tuttiStrings', cello: 'cello' }, 0.36),
 }
 
 export const fourSeasons = () =>
-  demoSong('The Four Seasons', 128, [
-    { name: 'Spring', scene: spring, bpm: 115 },
-    { name: 'Spring, birds', scene: birds, bpm: 115 },
-    { name: 'Summer', scene: summer, bpm: 150 },
-    { name: 'Summer, storm', scene: summerStorm, bpm: 150 },
-    { name: 'Autumn', scene: autumn, bpm: 120 },
-    { name: 'Autumn, the drunkards', scene: drunkard, bpm: 120 },
-    { name: 'Winter', scene: winter, bpm: 140 },
-    { name: 'Winter, largo', scene: largo, bpm: 50 },
-  ])
+  demoSong(
+    'The Four Seasons',
+    128,
+    [
+      { name: 'Spring', scene: spring, bpm: 115 },
+      { name: 'Spring, birds', scene: birds, bpm: 115 },
+      { name: 'Summer', scene: summer, bpm: 150 },
+      { name: 'Summer, storm', scene: summerStorm, bpm: 150 },
+      { name: 'Autumn', scene: autumn, bpm: 120 },
+      { name: 'Autumn, the drunkards', scene: drunkard, bpm: 120 },
+      { name: 'Winter', scene: winter, bpm: 140 },
+      { name: 'Winter, largo', scene: largo, bpm: 50 },
+    ],
+    {
+      mix: { channels: { chords: { volume: 0.65, fx: [{ type: 'reverb', space: 'hall', level: 0.2 }] } } },
+    },
+  )

@@ -1,4 +1,4 @@
-import { demoSong, line, type SceneSpec } from './build'
+import { demoSong, line, type SceneSpec, type TrackSpec } from './build'
 
 // Greensleeves, the traditional English tune. Melody and chords read off the Mutopia hymn tune setting for four voices:
 // https://www.mutopiaproject.org/ftp/Traditional/greensleeves/
@@ -39,10 +39,28 @@ const full = {
   drone: 'Choir loft',
 } as const
 
-const voice = (notes: typeof VERSE) => [{ name: 'Voice', sound: 'reed', notes }]
-const organ = (notes: typeof VERSE) => [
-  { name: 'Organ lead', sound: 'organ', notes, transpose: 12, channel: { volume: 0.7 } },
-  { name: 'Voice', sound: 'reed', notes, channel: { volume: 0.6, pan: 0.3 } },
+const voice = (notes: typeof VERSE): TrackSpec[] => [
+  {
+    name: 'Voice',
+    sound: 'reed',
+    notes,
+    channel: { volume: 0.8, pan: 0.1, fx: [{ type: 'reverb', space: 'hall', level: 0.3 }] },
+  },
+]
+const organ = (notes: typeof VERSE): TrackSpec[] => [
+  {
+    name: 'Organ lead',
+    sound: 'organ',
+    notes,
+    transpose: 12,
+    channel: { volume: 0.7, pan: -0.1, fx: [{ type: 'reverb', space: 'hall', level: 0.3 }] },
+  },
+  {
+    name: 'Voice',
+    sound: 'reed',
+    notes,
+    channel: { volume: 0.6, pan: 0.3, fx: [{ type: 'reverb', space: 'hall', level: 0.3 }] },
+  },
 ]
 
 const intro: SceneSpec = { ...song, chords: '1 3 7 7 1 4 5:maj 1', rhythm: 'arp68', sound: 'pluck' }
@@ -62,11 +80,31 @@ const outro: SceneSpec = {
 }
 
 export const greensleeves = () =>
-  demoSong('Greensleeves', 120, [
-    { name: 'Intro', scene: intro },
-    { name: 'Verse', scene: verse },
-    { name: 'Refrain', scene: refrain },
-    { name: 'Full verse', scene: fullVerse },
-    { name: 'Full refrain', scene: fullRefrain },
-    { name: 'Outro', scene: outro },
-  ])
+  demoSong(
+    'Greensleeves',
+    120,
+    [
+      { name: 'Intro', scene: intro },
+      { name: 'Verse', scene: verse },
+      { name: 'Refrain', scene: refrain },
+      { name: 'Full verse', scene: fullVerse },
+      { name: 'Full refrain', scene: fullRefrain },
+      { name: 'Outro', scene: outro },
+    ],
+    {
+      mix: {
+        channels: {
+          chords: { volume: 0.85, fx: [{ type: 'reverb', space: 'hall', level: 0.22 }] },
+          bass: { volume: 0.9, fx: [{ type: 'compressor', threshold: -18, ratio: 2, attack: 20, release: 250 }] },
+          drums: {
+            volume: 0.6,
+            fx: [
+              { type: 'compressor', threshold: -18, ratio: 2, attack: 20, release: 250 },
+              { type: 'reverb', space: 'room', level: 0.15 },
+            ],
+          },
+          drone: { volume: 0.7, fx: [{ type: 'reverb', space: 'hall', level: 0.45 }] },
+        },
+      },
+    },
+  )

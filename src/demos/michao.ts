@@ -45,13 +45,18 @@ const band = {
   bass: { style: 'root-fifth', rhythm: 'quarters', sound: 'picked' },
 } as const
 
-const voice = (notes: ReturnType<typeof line>): TrackSpec => ({ name: 'Voice', sound: 'flute', notes })
+const voice = (notes: ReturnType<typeof line>): TrackSpec => ({
+  name: 'Voice',
+  sound: 'flute',
+  notes,
+  channel: { volume: 0.85, fx: [{ type: 'reverb', space: 'room', level: 0.2 }] },
+})
 const bombarde = (notes: ReturnType<typeof line>): TrackSpec => ({
   name: 'Bombarde',
   sound: 'bombarde',
   notes,
   transpose: 12,
-  channel: { volume: 0.6, pan: 0.3 },
+  channel: { volume: 0.6, pan: 0.3, fx: [{ type: 'reverb', space: 'room', level: 0.15 }] },
 })
 
 const scene = (which: Line[], spec: Omit<SceneSpec, 'chords' | 'key' | 'mode'>): SceneSpec => ({
@@ -110,7 +115,7 @@ const hiver = scene(['hiver', 'verse'], {
       sound: 'bagpipe',
       notes: lines(['hiver', 'verse'], ['verse', 'refrain']),
       transpose: 12,
-      channel: { volume: 0.55 },
+      channel: { volume: 0.55, pan: -0.3, fx: [{ type: 'reverb', space: 'room', level: 0.15 }] },
     },
     voice(lines(['hiver', 'verse'], ['verse', 'refrain'])),
   ],
@@ -137,13 +142,33 @@ const end: SceneSpec = {
 }
 
 export const michao = () =>
-  demoSong('La jument de Michao', 120, [
-    { name: 'Intro', scene: intro },
-    { name: 'Verse', scene: verse },
-    { name: 'Refrain', scene: refrain },
-    { name: 'Nine years', scene: neuf },
-    { name: 'The foal', scene: poulain },
-    { name: 'Winter', scene: hiver },
-    { name: 'Last refrain', scene: last, repeat: 2 },
-    { name: 'End', scene: end },
-  ])
+  demoSong(
+    'La jument de Michao',
+    120,
+    [
+      { name: 'Intro', scene: intro },
+      { name: 'Verse', scene: verse },
+      { name: 'Refrain', scene: refrain },
+      { name: 'Nine years', scene: neuf },
+      { name: 'The foal', scene: poulain },
+      { name: 'Winter', scene: hiver },
+      { name: 'Last refrain', scene: last, repeat: 2 },
+      { name: 'End', scene: end },
+    ],
+    {
+      mix: {
+        channels: {
+          chords: { volume: 0.8, fx: [{ type: 'reverb', space: 'room', level: 0.15 }] },
+          bass: { volume: 1.05, fx: [{ type: 'compressor', threshold: -16, ratio: 3.5, attack: 15, release: 150 }] },
+          drums: {
+            volume: 1,
+            fx: [
+              { type: 'compressor', threshold: -24, ratio: 5, attack: 30, release: 120 },
+              { type: 'reverb', space: 'room', level: 0.1 },
+            ],
+          },
+          drone: { volume: 0.6, fx: [{ type: 'reverb', space: 'hall', level: 0.35 }] },
+        },
+      },
+    },
+  )

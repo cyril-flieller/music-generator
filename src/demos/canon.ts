@@ -1,4 +1,4 @@
-import { demoSong, line, type SceneSpec, type TrackSpec } from './build'
+import { demoSong, line, type FxEntry, type SceneSpec, type TrackSpec } from './build'
 
 // Pachelbel, Canon per 3 Violini e Basso, from the Mutopia Project edition:
 // https://www.mutopiaproject.org/ftp/PachelbelJ/Canon_per_3_Violini_e_Basso/
@@ -69,10 +69,11 @@ const LINES = [
 // The last chord of the score, one note for each violin.
 const LAST = ['A4:8', 'F#5:8', 'D5:8']
 const STEPS = 64
+const HALL: FxEntry[] = [{ type: 'reverb', space: 'hall', level: 0.3 }]
 const VIOLINS = [
-  { sound: 'violin', channel: { volume: 0.8, pan: -0.4 } },
-  { sound: 'violin', channel: { volume: 0.7, pan: 0.4 } },
-  { sound: 'violin', channel: { volume: 0.7, pan: 0 } },
+  { sound: 'violin', channel: { volume: 0.8, pan: -0.5, fx: HALL } },
+  { sound: 'violin', channel: { volume: 0.72, pan: -0.3, fx: HALL } },
+  { sound: 'violin', channel: { volume: 0.65, pan: -0.1, fx: HALL } },
 ]
 
 // What each violin plays over grounds from to to, the violins that have not come in yet left out.
@@ -116,22 +117,42 @@ const part = (
 })
 
 export const canon = () =>
-  demoSong('Canon in D', 110, [
-    part('Ground', 0, 0, 'arpQuarters'),
-    part('Theme', 1, 1, 'arpQuarters'),
-    part('Canon', 2, 2, 'arpUp'),
-    part('Eighths', 3, 4, 'alberti'),
-    part('Sixteenths', 5, 6, 'arpQuarters'),
-    part('Wide leaps', 7, 8, 'arpUp'),
-    part('Thirty-seconds', 9, 10, 'arpQuarters'),
-    part('Staccato', 11, 12, 'alberti'),
-    part('Sixteenths again', 13, 14, 'arpQuarters'),
-    part('Repeated notes', 15, 16, 'arpUp'),
-    part('Running eighths', 17, 18, 'alberti'),
-    part('Long notes', 19, 20, 'arpQuarters'),
-    part('Dotted', 21, 22, 'arpUp'),
-    part('Slow', 23, 24, 'sustain', 'strings', 'Halo'),
-    part('Octaves', 25, 26, 'sustain', 'strings', 'Halo'),
-    part('Finale', 27, 27, 'sustain', 'strings', 'Halo'),
-    part('End', 28, 28, 'singleHit', 'strings'),
-  ])
+  demoSong(
+    'Canon in D',
+    110,
+    [
+      part('Ground', 0, 0, 'arpQuarters'),
+      part('Theme', 1, 1, 'arpQuarters'),
+      part('Canon', 2, 2, 'arpUp'),
+      part('Eighths', 3, 4, 'alberti'),
+      part('Sixteenths', 5, 6, 'arpQuarters'),
+      part('Wide leaps', 7, 8, 'arpUp'),
+      part('Thirty-seconds', 9, 10, 'arpQuarters'),
+      part('Staccato', 11, 12, 'alberti'),
+      part('Sixteenths again', 13, 14, 'arpQuarters'),
+      part('Repeated notes', 15, 16, 'arpUp'),
+      part('Running eighths', 17, 18, 'alberti'),
+      part('Long notes', 19, 20, 'arpQuarters'),
+      part('Dotted', 21, 22, 'arpUp'),
+      part('Slow', 23, 24, 'sustain', 'strings', 'Halo'),
+      part('Octaves', 25, 26, 'sustain', 'strings', 'Halo'),
+      part('Finale', 27, 27, 'sustain', 'strings', 'Halo'),
+      part('End', 28, 28, 'singleHit', 'strings'),
+    ],
+    {
+      mix: {
+        channels: {
+          chords: { volume: 0.65, fx: [{ type: 'reverb', space: 'hall', level: 0.25 }] },
+          bass: {
+            volume: 0.9,
+            pan: 0.45,
+            fx: [
+              { type: 'compressor', threshold: -18, ratio: 2, attack: 20, release: 250 },
+              { type: 'reverb', space: 'hall', level: 0.12 },
+            ],
+          },
+          drone: { volume: 0.6, fx: [{ type: 'reverb', space: 'hall', level: 0.45 }] },
+        },
+      },
+    },
+  )

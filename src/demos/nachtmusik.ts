@@ -1,4 +1,4 @@
-import { demoSong, line, type SceneSpec } from './build'
+import { demoSong, line, type ChannelSpec, type SceneSpec } from './build'
 
 // Mozart, Eine kleine Nachtmusik K. 525, first movement, bars 1 to 10. Notes from the Mutopia edition:
 // https://www.mutopiaproject.org/ftp/MozartWA/KV525/eine-kleine-nachtmusik-mvt1/
@@ -29,6 +29,8 @@ const LEAD_IN = line(`
 `)
 
 const key = { key: 'G', mode: 'major-0' }
+const VIOLIN: ChannelSpec = { volume: 0.9, pan: -0.4, fx: [{ type: 'reverb', space: 'hall', level: 0.22 }] }
+const VIOLA: ChannelSpec = { volume: 0.7, pan: 0.35, fx: [{ type: 'reverb', space: 'hall', level: 0.22 }] }
 const strings = {
   ...key,
   rhythm: 'quarters',
@@ -39,15 +41,15 @@ const strings = {
 const call: SceneSpec = {
   ...strings,
   chords: '1 1 5:7 5:7',
-  tracks: [{ name: 'Violin', sound: 'violin', notes: CALL }],
+  tracks: [{ name: 'Violin', sound: 'violin', notes: CALL, channel: VIOLIN }],
 }
 
 const tutti: SceneSpec = {
   ...call,
   rhythm: 'eighths',
   tracks: [
-    { name: 'Violin', sound: 'violin', notes: CALL, channel: { pan: -0.3 } },
-    { name: 'Viola', sound: 'cello', notes: CALL_VIOLA, channel: { volume: 0.7, pan: 0.3 } },
+    { name: 'Violin', sound: 'violin', notes: CALL, channel: VIOLIN },
+    { name: 'Viola', sound: 'cello', notes: CALL_VIOLA, channel: VIOLA },
   ],
 }
 
@@ -56,8 +58,8 @@ const answer: SceneSpec = {
   chords: '1 5:7 1 5:7',
   rhythm: 'eighths',
   tracks: [
-    { name: 'Violin', sound: 'violin', notes: ANSWER, channel: { pan: -0.3 } },
-    { name: 'Viola', sound: 'cello', notes: ANSWER_VIOLA, channel: { volume: 0.7, pan: 0.3 } },
+    { name: 'Violin', sound: 'violin', notes: ANSWER, channel: VIOLIN },
+    { name: 'Viola', sound: 'cello', notes: ANSWER_VIOLA, channel: VIOLA },
   ],
 }
 
@@ -65,13 +67,32 @@ const leadIn: SceneSpec = {
   ...strings,
   chords: '1 5 1 5',
   changes: 'half',
-  tracks: [{ name: 'Violin', sound: 'violin', notes: LEAD_IN }],
+  tracks: [{ name: 'Violin', sound: 'violin', notes: LEAD_IN, channel: VIOLIN }],
 }
 
 export const nachtmusik = () =>
-  demoSong('Eine kleine Nachtmusik', 132, [
-    { name: 'Call', scene: call },
-    { name: 'Tutti', scene: tutti },
-    { name: 'Answer', scene: answer },
-    { name: 'Lead-in', scene: leadIn },
-  ])
+  demoSong(
+    'Eine kleine Nachtmusik',
+    132,
+    [
+      { name: 'Call', scene: call },
+      { name: 'Tutti', scene: tutti },
+      { name: 'Answer', scene: answer },
+      { name: 'Lead-in', scene: leadIn },
+    ],
+    {
+      mix: {
+        channels: {
+          chords: { volume: 0.6, fx: [{ type: 'reverb', space: 'hall', level: 0.2 }] },
+          bass: {
+            volume: 0.85,
+            pan: 0.4,
+            fx: [
+              { type: 'compressor', threshold: -18, ratio: 2, attack: 20, release: 250 },
+              { type: 'reverb', space: 'hall', level: 0.1 },
+            ],
+          },
+        },
+      },
+    },
+  )

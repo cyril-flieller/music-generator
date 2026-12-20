@@ -1,4 +1,4 @@
-import { demoSong, line, type SceneSpec, type TrackSpec } from './build'
+import { demoSong, line, type FxEntry, type SceneSpec, type TrackSpec } from './build'
 
 // Satie, Gymnopedie No. 1, after the Mutopia edition (https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_1/gymnopedie_1.ly).
 // A low bass note on the first beat, the chord on the second held through the third. The bass is the score's, so the
@@ -32,10 +32,25 @@ const BASS = {
   endTwo: bars('E2 E2 E2 E2 E2 E2 A2 D2'),
 }
 
+const hall = (level: number): FxEntry[] => [{ type: 'reverb', space: 'hall', level }]
 const piano = { key: 'D', mode: 'major-0', meter: '3/4', rhythm: 'heldTwo34', sound: 'piano' } as const
 const tracks = (melody: typeof FIRST | null, bass: typeof FIRST): TrackSpec[] => [
-  ...(melody ? [{ name: 'Melody', sound: 'piano', notes: melody }] : []),
-  { name: 'Bass', sound: 'piano', notes: bass, channel: { volume: 0.85 } },
+  ...(melody
+    ? [
+        {
+          name: 'Melody',
+          sound: 'piano',
+          notes: melody,
+          channel: { volume: 0.9, pan: 0.1, fx: hall(0.4) },
+        },
+      ]
+    : []),
+  {
+    name: 'Bass',
+    sound: 'piano',
+    notes: bass,
+    channel: { volume: 0.7, pan: -0.15, fx: hall(0.35) },
+  },
 ]
 
 const intro: SceneSpec = { ...piano, chords: '4:7 1:7 4:7 1:7', tracks: tracks(null, bars('G2 D2 G2 D2')) }
@@ -58,14 +73,31 @@ const endTwo: SceneSpec = {
 }
 
 export const gymnopedie = () =>
-  demoSong('Gymnopedie No. 1', 72, [
-    { name: 'Intro', scene: intro },
-    { name: 'First phrase', scene: first },
-    { name: 'Second phrase', scene: second },
-    { name: 'Third phrase', scene: third },
-    { name: 'First ending', scene: endOne },
-    { name: 'First phrase again', scene: first },
-    { name: 'Second phrase again', scene: second },
-    { name: 'Third phrase again', scene: third },
-    { name: 'Second ending', scene: endTwo },
-  ])
+  demoSong(
+    'Gymnopedie No. 1',
+    72,
+    [
+      { name: 'Intro', scene: intro },
+      { name: 'First phrase', scene: first },
+      { name: 'Second phrase', scene: second },
+      { name: 'Third phrase', scene: third },
+      { name: 'First ending', scene: endOne },
+      { name: 'First phrase again', scene: first },
+      { name: 'Second phrase again', scene: second },
+      { name: 'Third phrase again', scene: third },
+      { name: 'Second ending', scene: endTwo },
+    ],
+    {
+      mix: {
+        channels: {
+          chords: {
+            volume: 0.55,
+            fx: [
+              { type: 'eq', low: 3, mid: -1, midFreq: 800, high: -3 },
+              { type: 'reverb', space: 'hall', level: 0.35 },
+            ],
+          },
+        },
+      },
+    },
+  )

@@ -1,25 +1,47 @@
 // @vitest-environment jsdom
 import { fireEvent, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sendDrone } from '../../audio'
 import { defaultDrone } from '../../song/scene'
 import type { DroneAction } from '../../song/actions'
 import { renderUi } from '../../test/dom'
 import { DroneContext, type DroneView } from './context'
 import { DronePad } from './DronePad'
 import { DroneLoop } from './loop'
+import { Preview } from './preview'
+
+vi.mock('../../audio', () => ({ sendDrone: vi.fn() }))
+
+let frames: FrameRequestCallback[] = []
+const runFrame = () => {
+  const run = frames
+  frames = []
+  run.forEach((cb) => cb(0))
+}
 
 beforeEach(() => {
   HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext
+  frames = []
+  vi.mocked(sendDrone).mockClear()
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb))
+  vi.stubGlobal('cancelAnimationFrame', () => {})
 })
 
-function setup(puck: [number, number] = [0.5, 0.5]) {
+afterEach(() => vi.unstubAllGlobals())
+
+function setup(puck: [number, number] = [0.5, 0.5], playing = false) {
   const sent: DroneAction[] = []
+  const drone = { ...defaultDrone(), puck }
   const view: DroneView = {
-    drone: { ...defaultDrone(), puck },
+    drone,
     send: (a) => sent.push(a),
     corners: ['Calm', 'Glass', 'Swarm', 'Storm'],
-    bars: () => null,
+    bars: () => (playing ? 3 : null),
     canvases: { loop: new DroneLoop(), palette: () => ({}) as never, forgetPalette: () => {} },
+    preview: new Preview(
+      () => drone,
+      () => playing,
+    ),
     voicings: [],
   }
   renderUi(
@@ -76,6 +98,50 @@ describe('DronePad pointer', () => {
     pointer(pad, 'pointercancel', 150, 75)
     expect(sent).toEqual([])
     expect(screen.getByRole('slider', { name: 'Pad X, left to right' }).getAttribute('aria-valuenow')).toBe('50')
+  })
+})
+
+describe('DronePad audible preview', () => {
+  it('sends the point the hand holds to the engine, once per frame, while the scene plays', () => {
+    const { pad, sent } = setup([0.5, 0.5], true)
+    pointer(pad, 'pointerdown', 20, 10)
+    pointer(pad, 'pointermove', 100, 50)
+    pointer(pad, 'pointermove', 150, 75)
+    expect(sendDrone).not.toHaveBeenCalled()
+    runFrame()
+    expect(sendDrone).toHaveBeenCalledTimes(1)
+    const [event, delay] = vi.mocked(sendDrone).mock.calls[0]
+    expect(event).toMatchObject({ type: 'patch', fade: 0.05, patch: { puck: [0.75, 0.75] } })
+    expect(delay).toBe(0)
+    expect(sent).toEqual([])
+  })
+
+  it('keeps the last value the hand held in the engine when the drag ends, and stores it once', () => {
+    const { pad, sent } = setup([0.5, 0.5], true)
+    pointer(pad, 'pointerdown', 20, 10)
+    pointer(pad, 'pointermove', 150, 75)
+    pointer(pad, 'pointerup', 150, 75)
+    expect(vi.mocked(sendDrone).mock.calls.at(-1)?.[0]).toMatchObject({ patch: { puck: [0.75, 0.75] } })
+    expect(sent).toEqual([{ type: 'drone/patch', patch: { puck: [0.75, 0.75] } }])
+  })
+
+  it('sends the committed patch again when the pointer is cancelled', () => {
+    const { pad } = setup([0.5, 0.5], true)
+    pointer(pad, 'pointerdown', 20, 10)
+    pointer(pad, 'pointermove', 150, 75)
+    runFrame()
+    pointer(pad, 'pointercancel', 150, 75)
+    runFrame()
+    expect(vi.mocked(sendDrone).mock.calls.at(-1)?.[0]).toMatchObject({ patch: { puck: [0.5, 0.5] } })
+  })
+
+  it('sends nothing while the scene is stopped', () => {
+    const { pad } = setup([0.5, 0.5], false)
+    pointer(pad, 'pointerdown', 20, 10)
+    pointer(pad, 'pointermove', 150, 75)
+    runFrame()
+    pointer(pad, 'pointerup', 150, 75)
+    expect(sendDrone).not.toHaveBeenCalled()
   })
 })
 

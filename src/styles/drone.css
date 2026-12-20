@@ -351,7 +351,7 @@
 /* Sound: a card per layer. */
 .drone-layers {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: var(--mantine-spacing-lg);
 }
 
@@ -386,6 +386,88 @@
 .drone-layer-sliders {
   grid-template-columns: minmax(0, 1fr);
   gap: 2px;
+}
+
+/* The partials: sixteen bars to paint across. The bars are the picture of the layer. */
+.drone-partials {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 2px;
+  height: 96px;
+  padding: 4px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--surface-sunken);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.drone-partial {
+  position: relative;
+  border-radius: 3px;
+  outline: none;
+}
+
+.drone-partial-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(var(--v) * 100%);
+  min-height: 2px;
+  border-radius: 3px 3px 1px 1px;
+  background: color-mix(in srgb, var(--tool-action-on-bg) 55%, var(--surface-sunken));
+}
+
+.drone-partial[data-selected] .drone-partial-bar {
+  background: var(--tool-action-on-bg);
+}
+
+.drone-partial:focus-visible {
+  outline: 2px solid var(--state-focus);
+  outline-offset: 1px;
+}
+
+.drone-partial-edit {
+  margin-top: 6px;
+}
+
+.drone-partial-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.drone-partial-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* The layer chips of the phone layout: a dot says whether the layer is on. */
+.drone-layer-chips {
+  margin-bottom: var(--mantine-spacing-md);
+}
+
+.drone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.drone-chip-dot {
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--text-dimmed);
+  border-radius: 50%;
+}
+
+.drone-chip-dot[data-on] {
+  border-color: var(--tool-action-on-bg);
+  background: var(--tool-action-on-bg);
 }
 
 /* The collapsed line. */
@@ -471,6 +553,10 @@
     min-height: 240px;
   }
 
+  .drone-partials {
+    height: 120px;
+  }
+
   .drone-sliders {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -510,7 +596,7 @@
     align-items: center;
   }
 
-  .drone-preset.mantine-Select-input {
+  .drone-select.mantine-Select-input {
     min-height: var(--touch);
   }
 }

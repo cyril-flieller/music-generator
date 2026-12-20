@@ -10,6 +10,7 @@ import { NotesPanel } from './NotesPanel'
 import { SoundPanel } from './SoundPanel'
 import { TexturePanel } from './TexturePanel'
 import { useDroneLoop } from './useLoop'
+import { usePreview } from './usePreview'
 
 interface Props {
   drone: SceneDrone
@@ -32,11 +33,12 @@ export function DroneBody({ drone, send, bars, voicings }: Props) {
   const { playing } = useScene()
   const root = useRef<HTMLDivElement>(null)
   const canvases = useDroneLoop(root, playing !== null)
+  const preview = usePreview(drone, bars)
   const [tab, setTab] = useState<TabName>('texture')
   const corners = presetByName(drone.preset)?.corners ?? FALLBACK_CORNERS
   const view = useMemo<DroneView>(
-    () => ({ drone, send, corners, bars, canvases, voicings }),
-    [drone, send, corners, bars, canvases, voicings],
+    () => ({ drone, send, corners, bars, canvases, preview, voicings }),
+    [drone, send, corners, bars, canvases, preview, voicings],
   )
   return (
     <DroneContext.Provider value={view}>

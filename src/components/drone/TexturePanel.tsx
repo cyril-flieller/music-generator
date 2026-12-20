@@ -36,6 +36,7 @@ export function TexturePanel({ title }: { title?: string }) {
           scale={lengthScale}
           value={path.bars}
           format={(v) => formatBars(v)}
+          toPatch={(bars) => ({ ...drone, path: { ...path, bars } })}
           onCommit={(bars) => setPath({ bars })}
         />
         <ValueSlider
@@ -43,6 +44,7 @@ export function TexturePanel({ title }: { title?: string }) {
           scale={unitScale}
           value={path.size}
           format={formatPercent}
+          toPatch={(size) => ({ ...drone, path: { ...path, size } })}
           onCommit={(size) => setPath({ size })}
         />
       </div>

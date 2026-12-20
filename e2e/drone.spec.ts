@@ -15,6 +15,13 @@ async function show(page: Page, isMobile: boolean, zone: Zone) {
   if (isMobile) await page.getByRole('tab', { name: zone }).click()
 }
 
+type Layer = 'Swarm' | 'Harmonics' | 'Air' | 'Filter'
+
+// On a phone the Sound zone shows one layer at a time, picked with the chips.
+async function layer(page: Page, isMobile: boolean, name: Layer) {
+  if (isMobile) await page.getByRole('radiogroup', { name: 'Layer' }).getByText(name, { exact: true }).click()
+}
+
 // The click lands on the whole row of a switch, the way a finger does, not on the input hidden under its track.
 const flip = (page: Page, name: string) =>
   page.locator('.mantine-Switch-body', { has: page.getByRole('switch', { name, exact: true }) }).click()
@@ -75,6 +82,20 @@ test('the settings come back after a reload', async ({ page, isMobile }) => {
   await page.getByRole('button', { name: 'Octave up' }).click()
   await show(page, isMobile, 'Sound')
   await flip(page, 'Swarm')
+  await layer(page, isMobile, 'Harmonics')
+  await page.getByRole('slider', { name: 'Partial 1', exact: true }).focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect(slider(page, 'Partial 3')).toBeFocused()
+  const partial = Number(await slider(page, 'Partial 3').getAttribute('aria-valuenow'))
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect(slider(page, 'Partial 3')).toHaveAttribute('aria-valuenow', String(partial - 1))
+  await layer(page, isMobile, 'Air')
+  await flip(page, 'Air')
+  await expect(page.getByRole('switch', { name: 'Air' })).not.toBeChecked()
+  await layer(page, isMobile, 'Filter')
+  await page.getByRole('combobox', { name: 'Filter type' }).click()
+  await page.getByRole('option', { name: 'Comb' }).click()
 
   await page.reload()
   await page.getByRole('button', { name: 'Expand Drone' }).click()
@@ -86,6 +107,12 @@ test('the settings come back after a reload', async ({ page, isMobile }) => {
   await expect(page.getByRole('group', { name: 'Octave' }).getByRole('status')).toHaveText('+1')
   await show(page, isMobile, 'Sound')
   await expect(page.getByRole('switch', { name: 'Swarm' })).not.toBeChecked()
+  await layer(page, isMobile, 'Harmonics')
+  await expect(slider(page, 'Partial 3')).toHaveAttribute('aria-valuenow', String(partial - 1))
+  await layer(page, isMobile, 'Air')
+  await expect(page.getByRole('switch', { name: 'Air' })).not.toBeChecked()
+  await layer(page, isMobile, 'Filter')
+  await expect(page.getByRole('combobox', { name: 'Filter type' })).toHaveValue('Comb')
 })
 
 test('dragging the pad is one undo step', async ({ page, isMobile }) => {
@@ -121,16 +148,57 @@ test('one undo step puts a slider back after a drag', async ({ page, isMobile })
   await expect(level).toHaveAttribute('aria-valuetext', before!)
 })
 
-test('the sound sliders show their units and the filter offers two types', async ({ page, isMobile }) => {
+test('the sound sliders show their units and the filter offers four types', async ({ page, isMobile }) => {
   await addDrone(page)
   await show(page, isMobile, 'Sound')
   await expect(slider(page, 'Swarm detune')).toHaveAttribute('aria-valuetext', /^\d+ ct$/)
-  await expect(slider(page, 'Filter cutoff')).toHaveAttribute('aria-valuetext', /^\d+(\.\d)? (kHz|Hz)$/)
   await expect(slider(page, 'Swarm shape')).toHaveAttribute('aria-valuetext', /^(Sine|Triangle|Saw|Pulse)$/)
-  const type = page.getByRole('radiogroup', { name: 'Filter type' })
-  await expect(type.getByRole('radio')).toHaveCount(2)
-  await type.getByText('Band pass', { exact: true }).click()
-  await expect(type.getByRole('radio', { name: 'Band pass' })).toBeChecked()
+  await layer(page, isMobile, 'Harmonics')
+  await expect(slider(page, 'Harmonics tilt')).toHaveAttribute('aria-valuetext', /^[+-]\d+ dB\/oct$/)
+  await expect(slider(page, 'Harmonics stretch')).toHaveAttribute('aria-valuetext', /^\d+%$/)
+  await expect(page.getByRole('group', { name: 'Partials' }).getByRole('slider')).toHaveCount(16)
+  await layer(page, isMobile, 'Air')
+  await expect(slider(page, 'Air color')).toHaveAttribute('aria-valuetext', /^\d+(\.\d)? (kHz|Hz)$/)
+  await expect(slider(page, 'Air flutter')).toHaveAttribute('aria-valuetext', /^\d+%$/)
+  await layer(page, isMobile, 'Filter')
+  await expect(slider(page, 'Filter cutoff')).toHaveAttribute('aria-valuetext', /^\d+(\.\d)? (kHz|Hz)$/)
+  const type = page.getByRole('combobox', { name: 'Filter type' })
+  await type.click()
+  await expect(page.getByRole('option')).toHaveText(['Low pass', 'Band pass', 'Formant', 'Comb'])
+  await page.getByRole('option', { name: 'Formant' }).click()
+  await expect(type).toHaveValue('Formant')
+})
+
+test('a partial is painted with the pointer and put back by one undo', async ({ page, isMobile }) => {
+  await addDrone(page)
+  await show(page, isMobile, 'Sound')
+  await layer(page, isMobile, 'Harmonics')
+  const group = page.getByRole('group', { name: 'Partials' })
+  await group.scrollIntoViewIfNeeded()
+  const before = await slider(page, 'Partial 5').getAttribute('aria-valuenow')
+  const box = (await group.boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.1, { steps: 6 })
+  await page.mouse.up()
+  await expect(slider(page, 'Partial 5')).not.toHaveAttribute('aria-valuenow', before!)
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(slider(page, 'Partial 5')).toHaveAttribute('aria-valuenow', before!)
+})
+
+test('on a phone a partial is edited with the slider under the bars', async ({ page }, info) => {
+  test.skip(info.project.name !== 'dark-375', 'phone width only')
+  await addDrone(page)
+  await show(page, true, 'Sound')
+  await layer(page, true, 'Harmonics')
+  await expect(page.getByText('Partial 1 of 16')).toBeVisible()
+  await page.getByRole('button', { name: 'Next partial' }).click()
+  await expect(page.getByText('Partial 2 of 16')).toBeVisible()
+  const edit = slider(page, 'Edit partial 2')
+  const before = Number(await slider(page, 'Partial 2').getAttribute('aria-valuenow'))
+  await edit.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(slider(page, 'Partial 2')).toHaveAttribute('aria-valuenow', String(before + 2))
 })
 
 test('path controls show Still and Orbit only', async ({ page, isMobile }) => {
@@ -215,10 +283,15 @@ test('on a phone every zone fits at 375 and every control is at least 44px', asy
   await addDrone(page)
   const tabs = page.getByRole('tablist', { name: 'Drone zones' })
   await expect(tabs.getByRole('tab')).toHaveText(['Texture', 'Notes', 'Sound'])
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
   for (const name of ['Texture', 'Notes', 'Sound'] as const) {
     await tabs.getByRole('tab', { name }).click()
     await expect(tabs.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true')
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), name).toBe(true)
+    expect(await fits(), name).toBe(true)
+  }
+  for (const name of ['Swarm', 'Harmonics', 'Air', 'Filter'] as const) {
+    await layer(page, true, name)
+    expect(await fits(), name).toBe(true)
   }
   const tall = async (locator: Locator) => {
     for (const item of await locator.all()) {
@@ -240,9 +313,18 @@ test('on a phone every zone fits at 375 and every control is at least 44px', asy
   await tall(page.getByRole('button', { name: /^Octave (up|down)$/ }))
   await tall(page.getByRole('slider', { name: /^(Drone width|Glide|Fade in|Fade out)$/ }))
   await tabs.getByRole('tab', { name: 'Sound' }).click()
-  await tall(page.getByRole('slider', { name: /^(Swarm|Filter) / }))
-  await tall(page.locator('.drone-zone .mantine-Switch-body'))
-  await tall(page.getByRole('radiogroup', { name: 'Filter type' }).locator('label'))
+  await tall(page.getByRole('radiogroup', { name: 'Layer' }).locator('label'))
+  for (const name of ['Swarm', 'Harmonics', 'Air', 'Filter'] as const) {
+    await layer(page, true, name)
+    await tall(page.getByRole('slider', { name: new RegExp(`^${name} `) }))
+    await tall(page.locator('.drone-zone .mantine-Switch-body'))
+  }
+  await layer(page, true, 'Harmonics')
+  await tall(page.getByRole('slider', { name: /^Edit partial / }))
+  await tall(page.getByRole('button', { name: /^(Previous|Next) partial$/ }))
+  expect((await page.getByRole('group', { name: 'Partials' }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await layer(page, true, 'Filter')
+  await tall(page.getByRole('combobox', { name: 'Filter type' }))
 })
 
 test('the pad shows a focus ring', async ({ page, isMobile }) => {

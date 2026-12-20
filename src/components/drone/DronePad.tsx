@@ -25,7 +25,7 @@ const axisScale: Scale = {
 
 // The XY pad: the home position mixes the four textures. The point that sounds travels the path around it.
 export function DronePad() {
-  const { drone, send, corners, bars, canvases } = useDrone()
+  const { drone, send, corners, bars, canvases, preview: heard } = useDrone()
   const [preview, setPreview] = useState<Point | null>(null)
   const home = preview ?? drone.puck
   const surface = useRef<HTMLDivElement>(null)
@@ -43,6 +43,12 @@ export function DronePad() {
     return clampPoint([(e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height])
   }
 
+  // The point the hand holds: shown on the pad now and heard while the scene plays.
+  const hold = (at: Point) => {
+    setPreview(at)
+    heard.preview({ ...drone, puck: at })
+  }
+
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
     const at = pointAt(e)
@@ -50,13 +56,13 @@ export function DronePad() {
     grab.current = e.pointerId
     e.currentTarget.setPointerCapture?.(e.pointerId)
     e.currentTarget.focus({ preventScroll: true })
-    setPreview(at)
+    hold(at)
   }
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     if (grab.current !== e.pointerId) return
     const at = pointAt(e)
-    if (at) setPreview(at)
+    if (at) hold(at)
   }
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
@@ -64,6 +70,8 @@ export function DronePad() {
     grab.current = null
     e.currentTarget.releasePointerCapture?.(e.pointerId)
     const at = pointAt(e) ?? preview
+    if (at) hold(at)
+    heard.settle()
     setPreview(null)
     if (at && (at[0] !== drone.puck[0] || at[1] !== drone.puck[1])) send({ type: 'drone/patch', patch: { puck: at } })
   }
@@ -72,6 +80,7 @@ export function DronePad() {
     if (grab.current !== e.pointerId) return
     grab.current = null
     setPreview(null)
+    heard.cancel()
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -98,16 +107,20 @@ export function DronePad() {
         className="drone-slider"
         onChange={(v, drag) => {
           if (!drag) return
-          setPreview(index === 0 ? [v / 100, drone.puck[1]] : [drone.puck[0], v / 100])
+          hold(index === 0 ? [v / 100, drone.puck[1]] : [drone.puck[0], v / 100])
         }}
         onCommit={(v) => {
           setPreview(null)
+          heard.settle()
           send({
             type: 'drone/patch',
             patch: { puck: index === 0 ? [v / 100, drone.puck[1]] : [drone.puck[0], v / 100] },
           })
         }}
-        onCancel={() => setPreview(null)}
+        onCancel={() => {
+          setPreview(null)
+          heard.cancel()
+        }}
       />
     </div>
   )

@@ -21,6 +21,7 @@ export function ParamSlider({ param, group }: Props) {
       scale={unitScale}
       value={paramAt(drone, param, drone.puck)}
       format={spec.format}
+      toPatch={(value) => ({ ...drone, offsets: { ...drone.offsets, [param]: offsetFor(drone, param, value) } })}
       onCommit={(value) => send({ type: 'drone/offset', param, offset: offsetFor(drone, param, value) })}
       onReset={() => send({ type: 'drone/offset', param, offset: 0 })}
     />

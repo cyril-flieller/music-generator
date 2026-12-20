@@ -99,6 +99,7 @@ export function NotesPanel({ title }: { title?: string }) {
           scale={glideScale}
           value={notes.glide}
           format={(v) => formatBars(v)}
+          toPatch={(glide) => ({ ...drone, notes: { ...notes, glide } })}
           onCommit={(glide) => setNotes({ glide })}
         />
         <ParamSlider param="width" group="Drone" />
@@ -107,6 +108,7 @@ export function NotesPanel({ title }: { title?: string }) {
           scale={fadeScale}
           value={notes.fadeIn}
           format={(v) => formatBars(v)}
+          toPatch={(fadeIn) => ({ ...drone, notes: { ...notes, fadeIn } })}
           onCommit={(fadeIn) => setNotes({ fadeIn })}
         />
         <ValueSlider
@@ -114,6 +116,7 @@ export function NotesPanel({ title }: { title?: string }) {
           scale={fadeScale}
           value={notes.fadeOut}
           format={(v) => formatBars(v)}
+          toPatch={(fadeOut) => ({ ...drone, notes: { ...notes, fadeOut } })}
           onCommit={(fadeOut) => setNotes({ fadeOut })}
         />
       </div>

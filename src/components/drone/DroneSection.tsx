@@ -34,7 +34,7 @@ export function DroneSection({ drone, send, bars }: Props) {
           <OptionSelect
             w={190}
             size="xs"
-            classNames={{ input: 'drone-preset' }}
+            classNames={{ input: 'drone-select' }}
             aria-label="Drone preset"
             data={PRESET_OPTIONS}
             value={drone.preset}

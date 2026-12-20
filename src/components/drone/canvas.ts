@@ -167,11 +167,41 @@ export function drawSwarm(ctx: CanvasRenderingContext2D, w: number, h: number, t
   ctx.globalAlpha = 1
 }
 
-// The magnitude of a two pole filter at a frequency, relative to its cutoff.
-function response(type: FilterType, ratio: number, q: number) {
-  const x = ratio * ratio
-  const lowpass = 1 / Math.hypot(1 - x, ratio / q)
-  return type === 'bandpass' ? (ratio / q) * lowpass : lowpass
+// Air: a band of noise around its color, broken up by flutter.
+export function drawAir(ctx: CanvasRenderingContext2D, w: number, h: number, time: number, frame: LayerFrame) {
+  const { drone, palette } = frame
+  const live = soundingPoint(drone, frame.home, frame.bars) ?? frame.home
+  const color = paramAt(drone, 'aColor', live) / 100
+  const flutter = paramAt(drone, 'aFlutter', live) / 100
+  const tick = frame.bars === null ? 0 : Math.floor(time * 9)
+  ctx.fillStyle = palette.wave
+  for (let x = 1; x < w; x += 4) {
+    const u = x / w
+    const e =
+      Math.exp(-Math.pow((u - color) / 0.26, 2)) * (1 - flutter * 0.6 * hash(x + tick)) * (0.7 + 0.3 * hash(x * 3, 7))
+    const bar = Math.max(1.5, e * h * 0.9)
+    ctx.globalAlpha = (frame.on ? 0.3 : 0.12) + e * (frame.on ? 0.6 : 0.2)
+    ctx.fillRect(x, h - bar, 2.2, bar)
+  }
+  ctx.globalAlpha = 1
+}
+
+// The same constants the engine uses for the formant and the comb.
+const FORMANT_RATIO = 2.6
+const COMB_FEEDBACK = 0.92
+
+const bandpass = (ratio: number, q: number) => ratio / q / Math.hypot(1 - ratio * ratio, ratio / q)
+
+// The magnitude of a filter at a frequency, relative to its cutoff. The resonance is `res` from 0 to 1 and `q` its quality.
+function response(type: FilterType, ratio: number, q: number, res: number) {
+  if (type === 'bandpass') return bandpass(ratio, q)
+  if (type === 'formant') return bandpass(ratio, q) + 0.7 * bandpass(ratio / FORMANT_RATIO, q)
+  if (type === 'comb') {
+    const fb = res * COMB_FEEDBACK
+    const turn = 2 * Math.PI * ratio
+    return (1 - fb) / Math.hypot(1 - fb * Math.cos(turn), fb * Math.sin(turn))
+  }
+  return 1 / Math.hypot(1 - ratio * ratio, ratio / q)
 }
 
 // Filter: the response curve over 20 Hz to 20 kHz, moving with the sounding cutoff.
@@ -179,13 +209,14 @@ export function drawFilter(ctx: CanvasRenderingContext2D, w: number, h: number, 
   const { drone, palette } = frame
   const live = soundingPoint(drone, frame.home, frame.bars) ?? frame.home
   const cutoffHz = 40 * Math.pow(14000 / 40, paramAt(drone, 'cutoff', live) / 100)
-  const q = 0.7 + (paramAt(drone, 'res', live) / 100) * 9
+  const res = paramAt(drone, 'res', live) / 100
+  const q = 0.7 + res * 9
   const top = h * 0.2
   const floor = h - 3
   const curve: Point[] = []
   for (let x = 0; x <= w; x += 2) {
     const hz = 20 * Math.pow(1000, x / w)
-    const gain = clamp(response(drone.filter, hz / cutoffHz, q), 0, 4)
+    const gain = clamp(response(drone.filter, hz / cutoffHz, q, res), 0, 4)
     curve.push([x, clamp(floor - (gain / 4) * (floor - top) * 1.6, 2, floor)])
   }
   ctx.globalAlpha = frame.on ? 1 : 0.4

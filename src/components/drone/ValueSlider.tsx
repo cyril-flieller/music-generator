@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import type { SceneDrone } from '../../theory/droneTypes'
 import { clsx } from '../../util/clsx'
 import { TrackSlider } from '../mixer/TrackSlider'
 import type { Scale } from '../mixer/scales'
+import { useDrone } from './context'
 
 interface Props {
   // The visible name, and the accessible one when `name` is not given.
@@ -16,6 +18,8 @@ interface Props {
   onReset?: () => void
   range?: { from: number; to: number }
   live?: number
+  // The whole patch with this value in it. Given, a drag is heard while the scene plays, before it is stored.
+  toPatch?: (value: number) => SceneDrone
   className?: string
 }
 
@@ -31,8 +35,10 @@ export function ValueSlider({
   onReset,
   range,
   live,
+  toPatch,
   className,
 }: Props) {
+  const { preview: heard } = useDrone()
   const [preview, setPreview] = useState<number | null>(null)
   const shown = preview ?? value
   return (
@@ -50,12 +56,20 @@ export function ValueSlider({
         range={range}
         live={live}
         className="drone-slider"
-        onChange={(v, drag) => drag && setPreview(v)}
+        onChange={(v, drag) => {
+          if (!drag) return
+          setPreview(v)
+          if (toPatch) heard.preview(toPatch(v))
+        }}
         onCommit={(v) => {
           setPreview(null)
+          heard.settle()
           onCommit(v)
         }}
-        onCancel={() => setPreview(null)}
+        onCancel={() => {
+          setPreview(null)
+          heard.cancel()
+        }}
         onReset={onReset}
       />
     </div>

@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { DroneAction } from '../../song/actions'
 import type { SceneDrone } from '../../song/types'
+import type { Preview } from './preview'
 import type { DroneCanvases } from './useLoop'
 
 // What every part of the open module reads: the stored drone, a way to change it, and the live bits the canvases draw.
@@ -12,6 +13,8 @@ export interface DroneView {
   // Drone clock in bars as heard now, or null when nothing sounds.
   bars: () => number | null
   canvases: DroneCanvases
+  // Sends what a drag holds to the engine while the scene plays.
+  preview: Preview
   // The MIDI note of every voice on every chord, voice 1 (the highest) first.
   voicings: number[][]
 }

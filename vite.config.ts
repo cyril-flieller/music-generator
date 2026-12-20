@@ -1,11 +1,11 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import pkg from './package.json' with { type: 'json' }
 
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  test: { css: { include: /\.css\?raw$/ } },
+  test: { exclude: [...configDefaults.exclude, 'e2e/**'], css: { include: /\.css\?raw$/ } },
   plugins: [react()],
   build: {
     rolldownOptions: {

@@ -1,6 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { DRUM_PATTERNS, DRUM_VOICES, nextHit, patternRows } from './drums'
-import { forMeter } from './time'
+import { fitsMeter, forMeter } from './time'
+
+const WALTZ = [
+  'waltz',
+  'waltzBrush',
+  'jazzWaltz',
+  'waltzBallad',
+  'waltzToms',
+  'countryWaltz',
+  'minuet',
+  'oomPahPah',
+  'bolero',
+  'mazurka',
+]
+const SIX_EIGHT = [
+  'sixEight',
+  'sixEightBallad',
+  'sixEightRock',
+  'sixEightBlues',
+  'sixEightDoowop',
+  'bembe',
+  'jig',
+  'sixEightMarch',
+]
 
 describe('drums', () => {
   it('has well-formed patterns on a 12 or 16 step grid', () => {
@@ -31,11 +54,14 @@ describe('drums', () => {
 
 describe('drums in 6/8', () => {
   it('writes the 6/8 patterns for 6/8 on a 12 step grid', () => {
-    for (const id of ['sixEight', 'sixEightBallad']) {
+    for (const id of SIX_EIGHT) {
       expect(DRUM_PATTERNS[id].meters).toEqual(['6/8'])
       expect(DRUM_PATTERNS[id].steps).toBe(12)
+      expect(fitsMeter(DRUM_PATTERNS[id], '6/8')).toBe(true)
+      expect(fitsMeter(DRUM_PATTERNS[id], '4/4')).toBe(false)
+      for (const row of Object.values(DRUM_PATTERNS[id].rows)) expect(row).toHaveLength(12)
     }
-    expect(Object.keys(forMeter(DRUM_PATTERNS, '6/8'))).toEqual(['sixEight', 'sixEightBallad'])
+    expect(Object.keys(forMeter(DRUM_PATTERNS, '6/8'))).toEqual(SIX_EIGHT)
   })
 
   it('puts the kick on 1 and the snare on 4, with eighth hats', () => {
@@ -44,6 +70,13 @@ describe('drums in 6/8', () => {
     expect(at(rows.kick)).toEqual([0])
     expect(at(rows.snare)).toEqual([6])
     expect(at(rows.closedHat)).toEqual([0, 2, 4, 6, 8, 10])
+  })
+
+  it('plays the bembe bell on the standard 7 stroke pattern, kick on the 2 pulses', () => {
+    const rows = patternRows(DRUM_PATTERNS.bembe)
+    const at = (row: string[]) => row.flatMap((h, k) => (h === '.' ? [] : [k]))
+    expect(at(rows.ride)).toEqual([0, 2, 4, 5, 7, 9, 11])
+    expect(at(rows.kick)).toEqual([0, 6])
   })
 
   it('accents the start of each of the 2 pulses', () => {
@@ -57,15 +90,20 @@ describe('drums in 6/8', () => {
 
 describe('drums in 3/4', () => {
   it('writes the waltz patterns for 3/4 on a 12 step grid', () => {
-    for (const id of ['waltz', 'waltzBrush']) {
+    for (const id of WALTZ) {
       expect(DRUM_PATTERNS[id].meters).toEqual(['3/4'])
       expect(DRUM_PATTERNS[id].steps).toBe(12)
+      expect(fitsMeter(DRUM_PATTERNS[id], '3/4')).toBe(true)
+      expect(fitsMeter(DRUM_PATTERNS[id], '4/4')).toBe(false)
+      for (const row of Object.values(DRUM_PATTERNS[id].rows)) expect(row).toHaveLength(12)
     }
   })
 
   it('offers only the patterns that fit the meter', () => {
-    expect(Object.keys(forMeter(DRUM_PATTERNS, '3/4'))).toEqual(['waltz', 'waltzBrush'])
-    expect(Object.keys(forMeter(DRUM_PATTERNS, '4/4'))).toHaveLength(Object.keys(DRUM_PATTERNS).length - 4)
+    expect(Object.keys(forMeter(DRUM_PATTERNS, '3/4'))).toEqual(WALTZ)
+    expect(Object.keys(forMeter(DRUM_PATTERNS, '4/4'))).toHaveLength(
+      Object.keys(DRUM_PATTERNS).length - WALTZ.length - SIX_EIGHT.length,
+    )
     expect(Object.keys(forMeter(DRUM_PATTERNS, '4/4'))).toContain('rock')
   })
 

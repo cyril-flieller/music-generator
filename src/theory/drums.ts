@@ -142,6 +142,26 @@ export const DRUM_PATTERNS: Record<string, DrumPattern> = {
   tom: p('Tribal toms', 'Reggae / afro', { kick: 'x.....x...x.....', tom: '..x.x...x.x.x.xx', closedHat: EIGHTH_HATS }),
   waltz: p('Waltz', 'Waltz', { kick: 'x...........', snare: '....x...x...', closedHat: 'x.x.x.x.x.x.' }, ['3/4']),
   waltzBrush: p('Waltz brush', 'Waltz', { ride: 'x...x.x.x...', snare: '....o...o...', kick: 'o...........' }, ['3/4']),
+  jazzWaltz: p(
+    'Jazz waltz',
+    'Blues / jazz',
+    { ride: 'x...x.x.x...', closedHat: '....x...x...', kick: 'o...........', snare: '..........o.' },
+    ['3/4'],
+  ),
+  waltzBallad: p('Waltz ballad', 'Pop', { kick: 'x.....x.....', snare: '........x...', closedHat: 'x.x.x.x.x.x.' }, [
+    '3/4',
+  ]),
+  waltzToms: p('Toms waltz', 'Waltz', { kick: 'x...........', tom: '....x...x.o.' }, ['3/4']),
+  countryWaltz: p(
+    'Country waltz',
+    'Country / folk',
+    { kick: 'x...........', rim: '....x...x...', closedHat: 'x...x...x...' },
+    ['3/4'],
+  ),
+  minuet: p('Minuet', 'Waltz', { kick: 'x...........', closedHat: 'x...o...o...' }, ['3/4']),
+  oomPahPah: p('Oom-pah-pah', 'Waltz', { kick: 'x...........', snare: '....x...x.o.', crash: 'x...........' }, ['3/4']),
+  bolero: p('Bolero snare', 'Latin', { snare: 'x.xxx.xxx.x.' }, ['3/4']),
+  mazurka: p('Mazurka', 'Waltz', { kick: 'x...........', snare: '........x...', closedHat: 'x..xx...x...' }, ['3/4']),
   sixEight: p('6/8', 'Compound', { kick: 'x...........', snare: '......x.....', closedHat: 'x.x.x.x.x.x.' }, ['6/8']),
   sixEightBallad: p(
     '6/8 ballad',
@@ -149,6 +169,19 @@ export const DRUM_PATTERNS: Record<string, DrumPattern> = {
     { kick: 'x.......x...', rim: '......x.....', closedHat: 'x.o.o.x.o.o.' },
     ['6/8'],
   ),
+  sixEightRock: p(
+    '6/8 rock',
+    'Rock',
+    { kick: 'x...x.......', snare: '......x.....', closedHat: 'x.x.x.x.x.x.', crash: 'x...........' },
+    ['6/8'],
+  ),
+  sixEightBlues: p('6/8 blues', 'Blues / jazz', { ride: 'x.x.x.x.x.x.', kick: 'x.....o.....', snare: '....o.x...o.' }, [
+    '6/8',
+  ]),
+  sixEightDoowop: p('Doo-wop 6/8', 'Soul / funk', { kick: 'x.......x...', snare: 'o.o.o.x.o.o.' }, ['6/8']),
+  bembe: p('Bembe bell', 'Latin', { ride: 'x.x.xx.x.x.x', closedHat: 'x..x..x..x..', kick: 'x.....x.....' }, ['6/8']),
+  jig: p('Celtic jig', 'Country / folk', { kick: 'x...........', tom: 'x.o.o.x.o.o.' }, ['6/8']),
+  sixEightMarch: p('6/8 march', 'Compound', { kick: 'x.....x.....', snare: '..x.x...x.x.' }, ['6/8']),
 }
 
 const STRONG: DrumVoice[] = ['kick', 'snare', 'clap', 'crash']

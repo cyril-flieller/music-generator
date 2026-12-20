@@ -164,4 +164,13 @@ describe('drone presets', () => {
     }
     expect(DRONE_PRESETS[0].patch()).toEqual(defaultDrone())
   })
+
+  it('names every preset and its corners once, and stores the name in the patch', () => {
+    const names = DRONE_PRESETS.map((p) => p.name)
+    expect(new Set(names).size).toBe(names.length)
+    for (const p of DRONE_PRESETS) {
+      expect(new Set(p.corners).size).toBe(4)
+      expect(p.patch().preset).toBe(p.name)
+    }
+  })
 })

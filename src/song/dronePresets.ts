@@ -1,4 +1,4 @@
-import type { DroneParam, SceneDrone } from '../theory/droneTypes'
+import type { DroneParam, SceneDrone, WaveShape } from '../theory/droneTypes'
 import { defaultDrone } from './scene'
 
 type Table = Record<DroneParam, [number, number, number, number]>
@@ -63,11 +63,11 @@ const ENGINE_ROOM: Table = {
 }
 
 const RADIO_FOG: Table = {
-  swLevel: [70, 40, 30, 52],
+  swLevel: [88, 66, 58, 74],
   swVoices: [4, 8, 30, 60],
   swDetune: [2, 6, 30, 70],
   swShape: [0, 4, 40, 84],
-  hLevel: [30, 70, 22, 30],
+  hLevel: [58, 88, 46, 54],
   hTilt: [50, 90, 40, 70],
   hStretch: [0, 8, 30, 62],
   gLevel: [10, 30, 70, 92],
@@ -77,11 +77,146 @@ const RADIO_FOG: Table = {
   aLevel: [24, 30, 76, 92],
   aColor: [50, 84, 64, 92],
   aFlutter: [10, 24, 80, 96],
-  cutoff: [60, 78, 52, 70],
-  res: [44, 70, 36, 60],
-  drive: [4, 10, 24, 60],
+  cutoff: [38, 54, 34, 50],
+  res: [20, 40, 16, 34],
+  drive: [24, 30, 40, 64],
   width: [30, 46, 80, 100],
 }
+
+// Formant filter on bright harmonics: the vowel moves with the cutoff, which wave 1 sweeps slowly.
+const CHOIR_LOFT: Table = {
+  swLevel: [54, 64, 48, 70],
+  swVoices: [16, 30, 10, 40],
+  swDetune: [10, 20, 8, 30],
+  swShape: [20, 40, 10, 56],
+  hLevel: [80, 70, 92, 76],
+  hTilt: [40, 56, 30, 62],
+  hStretch: [0, 4, 0, 12],
+  gLevel: [8, 24, 14, 40],
+  gSize: [80, 60, 70, 40],
+  gDensity: [20, 34, 26, 50],
+  gScatter: [0, 4, 0, 12],
+  aLevel: [26, 40, 18, 48],
+  aColor: [60, 72, 52, 80],
+  aFlutter: [10, 20, 6, 34],
+  cutoff: [38, 58, 30, 70],
+  res: [24, 36, 20, 40],
+  drive: [44, 52, 40, 62],
+  width: [50, 70, 40, 84],
+}
+
+// A dark swarm the kick pushes down: Follow on the kick ducks the level and closes the filter a little.
+const SIDECHAIN: Table = {
+  swLevel: [84, 90, 76, 96],
+  swVoices: [40, 60, 30, 84],
+  swDetune: [20, 34, 14, 60],
+  swShape: [70, 84, 56, 96],
+  hLevel: [30, 20, 44, 30],
+  hTilt: [20, 30, 10, 40],
+  hStretch: [0, 0, 0, 6],
+  gLevel: [0, 6, 0, 20],
+  gSize: [50, 40, 50, 30],
+  gDensity: [30, 40, 30, 60],
+  gScatter: [0, 0, 0, 8],
+  aLevel: [6, 12, 4, 24],
+  aColor: [30, 40, 20, 56],
+  aFlutter: [10, 20, 6, 40],
+  cutoff: [34, 52, 26, 66],
+  res: [20, 34, 14, 50],
+  drive: [20, 40, 10, 64],
+  width: [60, 80, 50, 96],
+}
+
+// Stretched high partials and a fine, scattered grain over bright air, an octave up: cold and glassy.
+const ICE_CAVE: Table = {
+  swLevel: [10, 20, 6, 30],
+  swVoices: [6, 12, 4, 20],
+  swDetune: [4, 10, 2, 16],
+  swShape: [0, 10, 0, 20],
+  hLevel: [70, 84, 60, 90],
+  hTilt: [70, 84, 60, 96],
+  hStretch: [30, 56, 20, 80],
+  gLevel: [36, 56, 24, 76],
+  gSize: [30, 16, 40, 8],
+  gDensity: [40, 60, 30, 84],
+  gScatter: [30, 50, 20, 70],
+  aLevel: [30, 44, 20, 56],
+  aColor: [80, 90, 74, 96],
+  aFlutter: [20, 30, 10, 50],
+  cutoff: [78, 90, 70, 96],
+  res: [30, 44, 20, 56],
+  drive: [0, 0, 0, 10],
+  width: [70, 90, 60, 100],
+}
+
+// Long grains of the swarm with drift on the pitch: a worn loop that wobbles.
+const WORN_TAPE: Table = {
+  swLevel: [50, 60, 40, 70],
+  swVoices: [12, 20, 8, 30],
+  swDetune: [10, 20, 6, 30],
+  swShape: [40, 56, 30, 70],
+  hLevel: [40, 30, 50, 34],
+  hTilt: [20, 30, 14, 40],
+  hStretch: [0, 6, 0, 14],
+  gLevel: [50, 66, 40, 80],
+  gSize: [94, 84, 90, 70],
+  gDensity: [10, 20, 8, 30],
+  gScatter: [0, 4, 0, 10],
+  aLevel: [30, 40, 24, 50],
+  aColor: [20, 30, 14, 40],
+  aFlutter: [40, 56, 30, 70],
+  cutoff: [40, 50, 34, 60],
+  res: [10, 20, 6, 30],
+  drive: [20, 34, 14, 50],
+  width: [30, 40, 24, 56],
+}
+
+// The lowest voice alone, a rounded sine-ish swarm under a closed low pass: weight without detail.
+const SUB_FLOOR: Table = {
+  swLevel: [80, 86, 76, 92],
+  swVoices: [4, 10, 6, 16],
+  swDetune: [4, 8, 6, 14],
+  swShape: [0, 4, 0, 12],
+  hLevel: [40, 50, 30, 56],
+  hTilt: [0, 6, 0, 14],
+  hStretch: [0, 0, 0, 0],
+  gLevel: [0, 0, 0, 0],
+  gSize: [50, 50, 50, 50],
+  gDensity: [30, 30, 30, 30],
+  gScatter: [0, 0, 0, 0],
+  aLevel: [0, 4, 0, 10],
+  aColor: [10, 14, 6, 20],
+  aFlutter: [0, 10, 0, 20],
+  cutoff: [20, 28, 18, 34],
+  res: [10, 20, 6, 30],
+  drive: [20, 30, 24, 40],
+  width: [0, 10, 0, 20],
+}
+
+// Octave-up harmonics through a resonant comb, the cutoff moving with two crossed waves: a ringing halo.
+const HALO: Table = {
+  swLevel: [20, 34, 14, 44],
+  swVoices: [10, 20, 6, 30],
+  swDetune: [6, 14, 4, 24],
+  swShape: [10, 20, 6, 30],
+  hLevel: [76, 86, 66, 92],
+  hTilt: [50, 64, 40, 76],
+  hStretch: [6, 14, 4, 24],
+  gLevel: [24, 40, 16, 56],
+  gSize: [60, 40, 70, 24],
+  gDensity: [30, 50, 20, 70],
+  gScatter: [12, 24, 8, 36],
+  aLevel: [16, 26, 10, 36],
+  aColor: [70, 80, 60, 90],
+  aFlutter: [6, 14, 4, 24],
+  cutoff: [60, 70, 54, 80],
+  res: [56, 70, 46, 80],
+  drive: [0, 4, 0, 12],
+  width: [60, 80, 50, 94],
+}
+
+const BASE_MODS = defaultDrone().mods
+const wave = (shape: WaveShape, bars: number, skew = 50) => ({ shape, sync: true, bars, seconds: 8, skew })
 
 export const DRONE_PRESETS: DronePreset[] = [
   { name: 'Slow tide', corners: ['Calm', 'Glass', 'Swarm', 'Storm'], patch: defaultDrone },
@@ -116,6 +251,92 @@ export const DRONE_PRESETS: DronePreset[] = [
       partials: [90, 10, 50, 6, 30, 4, 20, 3, 12, 2, 8, 2, 6, 1, 4, 1],
       notes: { follow: 'shared', voices: [true, true, false, true], octave: 0, glide: 1, fadeIn: 8, fadeOut: 8 },
       filter: 'bandpass',
+    }),
+  },
+  {
+    name: 'Choir loft',
+    corners: ['Hum', 'Ah', 'Oo', 'Ee'],
+    patch: build('Choir loft', CHOIR_LOFT, {
+      puck: [0.4, 0.4],
+      path: { mode: 'orbit', bars: 16, size: 24, drawn: null },
+      partials: [100, 70, 54, 40, 50, 30, 22, 26, 14, 10, 12, 6, 8, 4, 4, 2],
+      notes: { follow: 'shared', voices: [true, true, true, true], octave: 0, glide: 2, fadeIn: 8, fadeOut: 8 },
+      filter: 'formant',
+      mods: { ...BASE_MODS, waves: [wave('sine', 8), wave('triangle', 3)] },
+      routes: [{ cutoff: 40 }, { width: 20 }, { pitch: 6 }, {}],
+    }),
+  },
+  {
+    name: 'Sidechain',
+    corners: ['Soft', 'Wide', 'Dark', 'Hard'],
+    patch: build('Sidechain', SIDECHAIN, {
+      puck: [0.5, 0.5],
+      path: { mode: 'still', bars: 8, size: 40, drawn: null },
+      partials: [100, 50, 34, 24, 18, 14, 10, 8, 6, 5, 4, 3, 2, 2, 1, 1],
+      layers: { swarm: true, harmonics: true, grain: false, air: true, filter: true },
+      notes: { follow: 'shared', voices: [true, true, true, true], octave: 0, glide: 0.25, fadeIn: 1, fadeOut: 2 },
+      filter: 'lowpass',
+      mods: { ...BASE_MODS, follow: { source: 'kick', rise: 4, fall: 320 } },
+      routes: [{}, {}, {}, { level: -80, cutoff: -24 }],
+    }),
+  },
+  {
+    name: 'Ice cave',
+    corners: ['Frost', 'Glint', 'Drip', 'Shatter'],
+    patch: build('Ice cave', ICE_CAVE, {
+      puck: [0.3, 0.4],
+      path: { mode: 'wander', bars: 12, size: 50, drawn: null },
+      partials: [60, 20, 70, 10, 54, 30, 8, 60, 20, 6, 44, 10, 30, 4, 24, 16],
+      notes: { follow: 'key', voices: [true, true, true, false], octave: 1, glide: 1, fadeIn: 6, fadeOut: 12 },
+      filter: 'lowpass',
+      grain: { source: 'harmonics', track: null },
+      mods: { ...BASE_MODS, waves: [wave('triangle', 6, 30), wave('sine', 2)] },
+      routes: [{ gSize: -30 }, { gScatter: 20 }, { hTilt: 16 }, {}],
+    }),
+  },
+  {
+    name: 'Worn tape',
+    corners: ['Clean', 'Warble', 'Hiss', 'Chewed'],
+    patch: build('Worn tape', WORN_TAPE, {
+      puck: [0.3, 0.3],
+      path: { mode: 'orbit', bars: 8, size: 30, drawn: null },
+      partials: [100, 40, 60, 20, 30, 10, 20, 6, 10, 4, 6, 2, 4, 1, 2, 1],
+      notes: { follow: 'shared', voices: [true, true, true, true], octave: 0, glide: 1, fadeIn: 4, fadeOut: 8 },
+      filter: 'lowpass',
+      grain: { source: 'swarm', track: null },
+      mods: {
+        ...BASE_MODS,
+        waves: [wave('sine', 1), BASE_MODS.waves[1]],
+        drift: { sync: false, bars: 8, seconds: 6, smooth: 60 },
+      },
+      routes: [{ pitch: 4 }, {}, { pitch: 12, cutoff: 16 }, {}],
+    }),
+  },
+  {
+    name: 'Sub floor',
+    corners: ['Round', 'Warm', 'Deep', 'Growl'],
+    patch: build('Sub floor', SUB_FLOOR, {
+      puck: [0.3, 0.5],
+      path: { mode: 'still', bars: 8, size: 30, drawn: null },
+      partials: [100, 30, 10, 4, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      layers: { swarm: true, harmonics: true, grain: false, air: false, filter: true },
+      notes: { follow: 'root', voices: [false, false, false, true], octave: -1, glide: 0.5, fadeIn: 2, fadeOut: 4 },
+      filter: 'lowpass',
+      mods: { ...BASE_MODS, waves: [wave('sine', 4), BASE_MODS.waves[1]] },
+      routes: [{ cutoff: 14 }, {}, {}, {}],
+    }),
+  },
+  {
+    name: 'Halo',
+    corners: ['Glow', 'Ring', 'Bloom', 'Flare'],
+    patch: build('Halo', HALO, {
+      puck: [0.4, 0.3],
+      path: { mode: 'orbit', bars: 32, size: 40, drawn: null },
+      partials: [70, 100, 30, 80, 20, 50, 10, 40, 6, 24, 4, 16, 2, 10, 1, 6],
+      notes: { follow: 'key', voices: [true, true, true, false], octave: 1, glide: 4, fadeIn: 12, fadeOut: 16 },
+      filter: 'comb',
+      mods: { ...BASE_MODS, waves: [wave('sine', 16), wave('triangle', 6, 70)] },
+      routes: [{ cutoff: 30 }, { cutoff: -18, res: 14 }, { width: 20 }, {}],
     }),
   },
 ]

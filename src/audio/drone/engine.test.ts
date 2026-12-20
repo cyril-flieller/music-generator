@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DRONE_PRESETS } from '../../song/dronePresets'
 import { defaultDrone } from '../../song/scene'
 import type { Corners, DroneParam, SceneDrone } from '../../theory/droneTypes'
 import { DroneEngine, STOP_FADE, partialRatio, type DroneMessage } from './engine'
@@ -382,5 +383,14 @@ describe('DroneEngine', () => {
     }
     const tail = out.subarray(RATE * 0.8)
     expect(power(tail, 300)).toBeGreaterThan(power(tail, 440) * 50)
+  })
+
+  it.each(DRONE_PRESETS.map((p) => [p.name, p] as const))('plays %s audibly, finite and bounded', (_, preset) => {
+    const e = started(preset.patch(), [69, 64, 57, 45])
+    for (let t = 0.25; t < 2; t += 0.5) e.post({ type: 'hit', at: t, kind: 'drum', kick: true, velocity: 1 })
+    const { left, right } = render(e, 2)
+    expect(left.every(Number.isFinite) && right.every(Number.isFinite)).toBe(true)
+    expect(Math.max(peak(left), peak(right))).toBeLessThan(1.5)
+    expect(rms(left.subarray(RATE))).toBeGreaterThan(0.005)
   })
 })

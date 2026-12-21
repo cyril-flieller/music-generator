@@ -1,13 +1,18 @@
 name: CI
 
+# Pull requests are the gate. main is not checked again on push: the deploy calls this workflow before it publishes.
+# The Release Please PR only bumps the version and the changelog, and runs started by its token never start anyway.
 on:
   pull_request:
-  push:
-    branches: [main]
+    branches-ignore: [release-please--**]
   workflow_call:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   checks:
@@ -23,12 +28,66 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run e2e
+      - run: npx playwright test --shard=${{ matrix.shard }}/3
+        env:
+          E2E_NO_LEVELS: '1'
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  # The offline audio renders of the demo loudness check, the slowest spec, apart from the UI shards.
+  # On a pull request it runs only when something that can change a level does; the deploy always runs it.
+  levels:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: changed
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ] ||
+            git diff --name-only "origin/${{ github.base_ref }}...HEAD" |
+            grep -qE '^(src/(audio|demos|song|theory|test)/|e2e/demo-levels\.spec\.ts|package(-lock)?\.json)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.changed.outputs.run == 'true'
+        run: npm ci
+      - if: steps.changed.outputs.run == 'true'
+        run: npm run build
+      - if: steps.changed.outputs.run == 'true'
+        run: npx playwright install --with-deps --only-shell chromium
+      - if: steps.changed.outputs.run == 'true'
+        run: npx playwright test e2e/demo-levels.spec.ts --workers=4
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-levels
           path: |
             playwright-report/
             test-results/

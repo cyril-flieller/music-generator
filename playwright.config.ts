@@ -35,7 +35,12 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'light-1280', use: { viewport: { width: 1280, height: 900 }, colorScheme: 'light' } },
+    {
+      name: 'light-1280',
+      // CI runs the loudness renders in a job of their own, the UI shards set E2E_NO_LEVELS.
+      testIgnore: process.env.E2E_NO_LEVELS ? /demo-levels\.spec\.ts/ : undefined,
+      use: { viewport: { width: 1280, height: 900 }, colorScheme: 'light' },
+    },
     {
       name: 'dark-375',
       // Audio only, the viewport does not matter: one project is enough.

@@ -1,8 +1,17 @@
-.roll {
-  --roll-col: 12px;
+/* The roll and the velocity lane are two subgrids of one grid, so they share the same columns whatever their content is. */
+.roll-stack {
+  touch-action: manipulation;
+  --roll-col: calc(48px / var(--roll-spb));
   --roll-row: 13px;
   display: grid;
   min-width: max-content;
+}
+
+.roll {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  touch-action: manipulation;
   position: relative;
   user-select: none;
   -webkit-user-select: none;
@@ -92,7 +101,7 @@
   background-size:
     calc(100% * var(--roll-bar) / var(--roll-steps)) 100%,
     calc(100% * var(--roll-beat) / var(--roll-steps)) 100%,
-    calc(100% / var(--roll-steps)) 100%,
+    calc(100% * var(--roll-grid) / var(--roll-steps)) 100%,
     100% var(--roll-row);
 }
 
@@ -105,38 +114,59 @@
   background: var(--roll-bg-tonic);
 }
 
-/* A note is its tone: the full fill, the same 1px edge of its ink inside every note, and the ring of the playing note outside it. A note out of the scale is hollow
-   with a dashed edge. Hovering it darkens the fill. It starts 2px inside its column, past a chord line, so its left edge is
-   never on a line. */
+/* A note is a bar as long as it sounds, inside its button, which spans the written length and so also holds the handle on its
+   right edge that resizes it. The bar is its tone: the full fill, the same 1px edge of its ink inside, and the ring of the
+   playing note outside it. A note out of the scale is hollow with a solid edge. Hovering it darkens the fill. It starts 2px
+   inside its column, past a chord line, so its left edge is never on a line. */
 .roll-note {
   --edge: inset 0 0 0 1px var(--tone-note-edge);
   --ring: 0 0 0 0 transparent;
+  position: relative;
+  display: flex;
   margin: 1px 0 1px 2px;
   border: 0;
   border-radius: 3px;
-  background: var(--tone-fill);
-  box-shadow: var(--ring), var(--edge);
+  background: none;
   cursor: pointer;
   z-index: 1;
   padding: 0;
 }
 
-.roll-note[data-tone='out'],
-.roll-note[data-tone='out']:hover {
-  --edge: 0 0 0 0 transparent;
-  outline: 1px dashed var(--tone-edge);
-  outline-offset: -1px;
+.roll-note-bar {
+  flex: none;
+  min-width: 2px;
+  border-radius: 3px;
+  background: var(--tone-fill);
+  box-shadow: var(--ring), var(--edge);
 }
 
-.roll-note:hover {
+.roll-note-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(5px, 50%);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.roll-note[data-tone='out'],
+.roll-note[data-tone='out']:hover {
+  --edge: inset 0 0 0 1.5px var(--tone-edge);
+}
+
+.roll-note:hover .roll-note-bar {
   filter: brightness(0.9);
 }
 
-.roll-note.picked {
+.roll-note.picked .roll-note-bar {
   box-shadow:
     var(--ring),
     var(--edge),
     0 0 0 2px var(--text-body);
+}
+
+.roll-note.picked {
   z-index: 2;
 }
 
@@ -158,6 +188,7 @@
 
 .track-control {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -183,8 +214,8 @@
 }
 
 @media (pointer: coarse) {
-  .roll {
-    --roll-col: 32px;
+  .roll-stack {
+    --roll-col: calc(128px / var(--roll-spb));
     --roll-row: 32px;
   }
 
@@ -205,48 +236,102 @@
   }
 }
 
-/* The articulation of a note is drawn inside it, so its hit area stays the one of the note: a legato note carries a line
-   along its middle and a staccato one a dot. A legato note also reaches the next note of its track with a link over the
-   silence between them, in the ink of its tone. */
-.roll-note[data-articulation] {
+/* The velocity lane sits under the notes on the same columns. Each note has one horizontal line under it, as wide as the note,
+   at the height of its velocity. Only the strip around a line takes the pointer, so the lines of notes that overlap can each
+   be grabbed, and the picked one is on top where they meet. The lane stays in view when the roll scrolls up and down. */
+.roll-velocity {
+  --vel-height: 44px;
+  --vel-inset: 6px;
+  --vel-grab: 16px;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: var(--vel-height);
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.roll-velocity-label {
+  grid-row: 1;
+  grid-column: 1;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding-right: 6px;
+  font-size: 9px;
+  line-height: var(--roll-row);
+  text-align: right;
+  color: var(--mantine-color-dimmed);
+  background: var(--surface);
+}
+
+.roll-velocity-note {
+  grid-row: 1;
   position: relative;
-}
-
-.roll-note[data-articulation]::after {
-  content: '';
-  position: absolute;
-  background: var(--tone-on);
+  margin-left: 2px;
   pointer-events: none;
 }
 
-.roll-note[data-articulation='legato']::after {
-  inset: calc(50% - 1px) 3px;
-  border-radius: 1px;
-}
-
-.roll-note[data-articulation='staccato']::after {
-  top: calc(50% - 2px);
-  left: calc(50% - 2px);
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-}
-
-.roll-link {
-  align-self: center;
-  height: 2px;
-  margin-left: 0;
-  background: var(--tone-ink);
-  pointer-events: none;
+.roll-velocity-note.picked {
   z-index: 1;
 }
 
-.roll-link::after {
+.roll-velocity-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--vel-inset) + (1 - var(--level)) * (100% - 2 * var(--vel-inset)));
+  height: var(--vel-grab);
+  transform: translateY(-50%);
+  cursor: ns-resize;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.roll-velocity-line::before {
   content: '';
-  float: right;
-  width: 4px;
-  height: 4px;
-  margin-top: -1px;
-  border-radius: 50%;
-  background: var(--tone-ink);
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 1.5px);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--tone-fill);
+  box-shadow: inset 0 0 0 1px var(--tone-note-edge);
+}
+
+.roll-velocity-note.picked .roll-velocity-line::before {
+  box-shadow:
+    inset 0 0 0 1px var(--tone-note-edge),
+    0 0 0 2px var(--text-body);
+}
+
+.roll-velocity-line:focus-visible {
+  outline: 2px solid var(--state-focus);
+  outline-offset: -2px;
+}
+
+@media (pointer: coarse) {
+  .roll-velocity {
+    --vel-height: 56px;
+    --vel-grab: 28px;
+  }
+
+  .roll-note-handle {
+    width: min(14px, 50%);
+  }
+}
+
+.roll[data-draw] .roll-cell {
+  cursor: crosshair;
+}
+
+/* The square controls of the toolbar match the height of its xs buttons and inputs. */
+.track-toolbar .info-icon,
+.track-toolbar .track-square {
+  width: calc(1.875rem * var(--mantine-scale));
+  height: calc(1.875rem * var(--mantine-scale));
 }

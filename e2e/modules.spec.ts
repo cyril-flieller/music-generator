@@ -27,8 +27,8 @@ test('a track shows its notes in the compact view like the bass does, in the sam
   await page.getByRole('button', { name: 'Module' }).click()
   await page.getByRole('menuitem', { name: 'Add Track' }).click()
   const roll = page.getByRole('grid', { name: /piano roll$/ })
-  await roll.getByRole('gridcell').first().click()
-  await roll.getByRole('gridcell').nth(8).click()
+  await roll.getByRole('gridcell').first().dblclick()
+  await roll.getByRole('gridcell').nth(8).dblclick()
 
   const compact = page.locator('.module-compact', { has: page.getByRole('heading', { level: 3, name: /^Piano roll/ }) })
   const frame = compact.locator('.cs-frame')
@@ -63,14 +63,31 @@ test('a track shows its notes in the compact view like the bass does, in the sam
   await expect(compact.locator('.cs-opt', { hasText: 'View' }).locator('.cs-opt-value')).toHaveText('Notes')
 })
 
+test('a long track name ends with an ellipsis in the compact view and shows in full on hover', async ({ page }) => {
+  const name = 'A very long name for a piano roll track that cannot fit on the row'
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Module' }).click()
+  await page.getByRole('menuitem', { name: 'Add Track' }).click()
+  const open = page.locator('.section', { has: page.getByRole('heading', { level: 3, name: /^Piano roll/ }) })
+  await open.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('dialog', { name: 'More' }).getByLabel('Track name').fill(name)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: `Collapse ${name}` }).click()
+
+  const heading = page.locator('.module-compact').getByRole('heading', { level: 3, name })
+  await expect(heading).toHaveAttribute('title', name)
+  await expect(heading).toHaveCSS('text-overflow', 'ellipsis')
+  expect(await heading.evaluate((h) => h.scrollWidth > h.clientWidth)).toBe(true)
+})
+
 test('the display preference sets the compact view of every track without a choice of its own', async ({ page }) => {
   await page.goto('/')
   for (let i = 0; i < 2; i++) {
     await page.getByRole('button', { name: 'Module' }).click()
     await page.getByRole('menuitem', { name: 'Add Track' }).click()
     const roll = page.getByRole('grid', { name: /piano roll$/ }).last()
-    await roll.getByRole('gridcell').first().click()
-    await roll.getByRole('gridcell').nth(8).click()
+    await roll.getByRole('gridcell').first().dblclick()
+    await roll.getByRole('gridcell').nth(8).dblclick()
   }
   const section = (n: number) =>
     page.locator('.section', { has: page.getByRole('heading', { level: 3, name: `Piano roll ${n}` }) })

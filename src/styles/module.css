@@ -94,6 +94,11 @@
   white-space: nowrap;
 }
 
+.module-compact .module-lead h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .section-lead {
   min-width: 0;
 }

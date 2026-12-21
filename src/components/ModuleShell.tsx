@@ -66,7 +66,9 @@ function Lead({ id, title, channel, open, full, meta, afterMute }: LeadProps) {
         onClick={() => setFocus(full ? null : id)}
       />
       <ModuleGlyph kind={kindOfModule(id)} size={18} className="module-glyph" />
-      <Title order={3}>{title}</Title>
+      <Title order={3} title={open ? undefined : title}>
+        {title}
+      </Title>
       {channel && <ChannelMute bus={channel.bus} label={channel.label} />}
       {afterMute}
       {meta}

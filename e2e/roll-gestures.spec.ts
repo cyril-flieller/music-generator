@@ -212,15 +212,15 @@ test.describe('on a touch screen', () => {
     expect(await roll.evaluate((el) => getComputedStyle(el).touchAction)).toBe('manipulation')
     const at = await centerOf(roll.getByRole('gridcell').nth(10))
     const session = await page.context().newCDPSession(page)
-    const pan = (x: number, y: number, distance: number) =>
-      session.send('Input.synthesizeScrollGesture', {
-        x,
-        y,
-        xDistance: distance,
-        yDistance: 0,
-        gestureSourceType: 'touch',
-        speed: 1200,
-      })
+    const pan = async (x: number, y: number, distance: number) => {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+      for (let i = 1; i <= 6; i++)
+        await session.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x: x + (distance * i) / 6, y }],
+        })
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    }
     await pan(at.x, at.y, -120)
     await expect.poll(() => scroller.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
     await pan(at.x, at.y, -120)

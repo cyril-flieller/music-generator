@@ -1,42 +1,24 @@
 import type { Direction, ImprovRhythm, LineNote, LineStep } from './improvLine'
 import { rhythmLength } from './improvLine'
 import { EPS, barBeats } from './time'
-import { isStrongOnset, startsOf } from './timeline'
+import { isOnBeat, isStrongOnset, startsOf } from './timeline'
 
-export const STEPS_PER_BEAT = 4
+// A step is a 32nd.
+export const STEPS_PER_BEAT = 8
 
-export type Articulation = 'legato' | 'staccato'
-
-export const ARTICULATIONS: readonly Articulation[] = ['legato', 'staccato']
-
-// A note with neither optional field plays as it always did: full level, the usual gap before the next note.
+// A note plays for exactly its written length. A short note is a short length, not a mark.
 export interface MelodyNote {
   step: number
   length: number
   midi: number
   // 0 to 1, absent is 1.
   velocity?: number
-  articulation?: Articulation
 }
 
-// Share of a staccato note's usual gate that sounds, and the shortest gate it is cut to, in beats.
-export const STACCATO_SHARE = 0.5
-export const STACCATO_MIN_BEATS = 0.125
-
-// How long a written note sounds, in seconds. beats is its length capped at the end of the part and beat the length of a
-// beat. A legato note holds to its written length, but stops where the same pitch is struck again.
-export function noteGate(
-  note: MelodyNote,
-  beats: number,
-  beat: number,
-  usual: number,
-  untilSamePitch = Infinity,
-): number {
-  if (note.articulation === 'legato') return Math.min(beats, untilSamePitch) * beat
-  const gate = beats * beat * usual
-  if (note.articulation === 'staccato')
-    return Math.min(gate, Math.max(gate * STACCATO_SHARE, STACCATO_MIN_BEATS * beat))
-  return gate
+// How long a written note sounds, in seconds: its length capped at the end of the part (beats), and at the next onset of
+// the same pitch on the track, so that a note never runs into the restrike of its own pitch. beat is the length of a beat.
+export function noteGate(notes: MelodyNote[], note: MelodyNote, beats: number, beat: number): number {
+  return Math.min(beats, untilSamePitch(notes, note)) * beat
 }
 
 // The distance in beats from a note to the next onset of the same pitch on its track, Infinity when there is none.
@@ -55,6 +37,17 @@ export function gapToNext(notes: MelodyNote[], note: MelodyNote, cap: number): n
   return gap > 0 && gap <= cap ? gap : 0
 }
 
+// Stretches notes up to the next onset on their track, whatever its pitch: the one given, or every note. The last note
+// goes to `end`, the end of the track in steps. A note is never shortened.
+export function legatoNotes(notes: MelodyNote[], end: number, only?: MelodyNote): MelodyNote[] {
+  return notes.map((n) => {
+    if (only && n !== only) return n
+    let next = end
+    for (const m of notes) if (m.step > n.step && m.step < next) next = m.step
+    return next - n.step > n.length ? { ...n, length: next - n.step } : n
+  })
+}
+
 export type NextNote = (
   chordIndex: number,
   step: number,
@@ -62,6 +55,9 @@ export type NextNote = (
   dir: Direction,
   strong: boolean,
 ) => LineStep | null
+
+// The level of a note the improv line plays off the beat, the ones on the beat are at full level.
+export const IMPROV_OFFBEAT_LEVEL = 0.8
 
 // Runs the improv line over the whole progression and writes it down on a sixteenth grid.
 export function generateMelody(
@@ -96,6 +92,7 @@ export function generateMelody(
         step: Math.round(at * STEPS_PER_BEAT),
         length: Math.max(1, Math.round((end - at) * STEPS_PER_BEAT)),
         midi: result.note.midi,
+        ...(isOnBeat(onset) ? {} : { velocity: IMPROV_OFFBEAT_LEVEL }),
       })
     })
   }
@@ -103,7 +100,7 @@ export function generateMelody(
 }
 
 // Clicking a note gives it the chosen length, clicking it again with that length removes it.
-export function toggleNote(notes: MelodyNote[], step: number, midi: number, length = 2): MelodyNote[] {
+export function toggleNote(notes: MelodyNote[], step: number, midi: number, length = STEPS_PER_BEAT / 2): MelodyNote[] {
   const hit = notes.findIndex((n) => n.midi === midi && step >= n.step && step < n.step + n.length)
   if (hit >= 0 && notes[hit].length !== length) return notes.map((n, i) => (i === hit ? { ...n, length } : n))
   if (hit >= 0) return notes.filter((_, i) => i !== hit)

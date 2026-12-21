@@ -3,8 +3,9 @@ import { demoSong, line, type ChannelSpec, type SceneSpec } from './build'
 // Mozart, Eine kleine Nachtmusik K. 525, first movement, bars 1 to 10. Notes from the Mutopia edition:
 // https://www.mutopiaproject.org/ftp/MozartWA/KV525/eine-kleine-nachtmusik-mvt1/
 // The first violin and the viola are the score's, the harmony follows its bass. Trills and grace notes are left out.
-// The f, slurs and staccato dots are the edition's: f stands at the first bar and is restated where a line begins. The
-// second violin and the cello of the edition mark f at that bar too, which the chords take, and nothing else before bar 11.
+// The f and staccato dots are the edition's: f stands at the first bar and is restated where a line begins, and a
+// staccato dot is written as a note of half the length followed by a rest. Its slurs are not kept. The second violin and
+// the cello of the edition mark f at that bar too, which the chords take, and nothing else before bar 11.
 const CALL = line(`
   f G5:4 r:2 D5:2 G5:4 r:2 D5:2    G5:2 D5:2 G5:2 B5:2 D6:4 r:4
   C6:4 r:2 A5:2 C6:4 r:2 A5:2    C6:2 A5:2 F#5:2 A5:2 D5:4 r:4
@@ -16,18 +17,17 @@ const CALL_VIOLA = line(`
 `)
 
 const ANSWER = line(`
-  f G5:2 r:2 G5:6 ( B5:2 A5:2 ) G5:2.    ( A5:2 F#5:2 ) F#5:6 ( A5:2 C6:2 ) F#5:2.
-  ( A5:2 G5:2 ) G5:6 ( B5:2 A5:2 ) G5:2.   ( A5:2 F#5:2 ) F#5:6 ( A5:2 C6:2 ) F#5:2.
+  f G5:2 r:2 G5:6 B5:2 A5:2 G5:1 r:1    A5:2 F#5:2 F#5:6 A5:2 C6:2 F#5:1 r:1
+  A5:2 G5:2 G5:6 B5:2 A5:2 G5:1 r:1   A5:2 F#5:2 F#5:6 A5:2 C6:2 F#5:1 r:1
 `)
 
 const ANSWER_VIOLA = line(`
-  f G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2    A4:2 A4:2 A4:2 A4:2 ( A4:2 C5:2 ) ( F#4:2 A4:2 )
-  G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2    A4:2 A4:2 A4:2 A4:2 ( A4:2 C5:2 ) ( F#4:2 A4:2 )
-`)
+  f G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2    A4:2 A4:2 A4:2 A4:2 A4:2 C5:2 F#4:2 A4:2
+  G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2 G4:2    A4:2 A4:2 A4:2 A4:2 A4:2 C5:2 F#4:2 A4:2 `)
 
 const LEAD_IN = line(`
-  f G5:2. G5:2. ( F#5:2 E5:1 F#5:1 ) G5:2. G5:2. ( A5:2 G5:1 A5:1 )
-  B5:2. B5:2. ( C6:2 B5:1 C6:1 ) D6:4 r:4
+  f G5:1 r:1 G5:1 r:1 F#5:2 E5:1 F#5:1 G5:1 r:1 G5:1 r:1 A5:2 G5:1 A5:1
+  B5:1 r:1 B5:1 r:1 C6:2 B5:1 C6:1 D6:4 r:4
 `)
 
 const key = { key: 'G', mode: 'major-0' }

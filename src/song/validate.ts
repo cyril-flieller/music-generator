@@ -12,12 +12,13 @@ import {
   type Mix,
 } from '../audio/fx'
 import { BASS_SOUNDS, CHORD_SOUNDS, MELODY_SOUNDS } from '../audio/instruments'
-import { COMPACT_VIEWS, type MelodyTrack } from '../audio/transport'
+import { COMPACT_VIEWS, DEFAULT_ROLL_GRID, ROLL_GRIDS, type MelodyTrack } from '../audio/transport'
 import { ARP_PATTERNS } from '../theory/arpeggio'
 import { BASS_STYLES, BASS_TUNINGS, RHYTHMS, STYLE_RHYTHMS, defaultStyleRhythm, type BassStyle } from '../theory/bass'
 import { CHORD_TYPES, QUALITY_IDS, SEVENTH_IDS } from '../theory/chords'
 import { CHANGE_PATTERNS, CHORD_RHYTHMS, RHYTHM_PHRASES } from '../theory/comping'
 import { DRUM_PATTERNS, DRUM_VOICES, type DrumVoice, type Hit } from '../theory/drums'
+import { STEPS_PER_BEAT } from '../theory/melody'
 import {
   DRONE_DESTS,
   DRONE_FOLLOWS,
@@ -50,7 +51,7 @@ import {
   type SceneDrone,
 } from '../theory/droneTypes'
 import { IMPROV_RHYTHMS } from '../theory/improvLine'
-import { ARTICULATIONS } from '../theory/melody'
+import { MIN_LEVEL } from '../theory/expression'
 import { STRING_SETS } from '../theory/neck'
 import { PRESETS, settled, type Slot } from '../theory/presets'
 import { RANDOM } from '../theory/progression'
@@ -89,7 +90,7 @@ const fail = (path: string, what: string): never => {
 type Obj = Record<string, unknown>
 
 const MAX_ID = 1_000_000_000
-const MAX_STEP = 65_535
+const MAX_STEP = 131_070
 const MAX_DRUM_STEPS = 64
 const MAX_ID_CHARS = 100
 
@@ -156,13 +157,12 @@ function validateChords(raw: unknown, path: string): SceneChords {
     const quality = QUALITY_IDS.find((q) => q === slot.quality)
     const alter = slot.alter === -1 || slot.alter === 1 ? slot.alter : undefined
     const seventh = SEVENTH_IDS.find((x) => x === slot.seventh)
-    const dynamic = loose(slot.dynamic, 0, 1, 1)
+    const dynamic = loose(slot.dynamic, MIN_LEVEL, 1, 1)
     return settled({
       degree: whole(slot.degree, `${at}.degree`, 0, 6),
       type: CHORD_TYPES.find((t) => t === slot.type) ?? 'triad',
       locked: flag(slot.locked, `${at}.locked`, false),
       ...(dynamic < 1 ? { dynamic } : {}),
-      ...(slot.tie === true ? { tie: true } : {}),
       ...(quality ? { quality } : {}),
       ...(alter ? { alter } : {}),
       ...(seventh ? { seventh } : {}),
@@ -389,6 +389,7 @@ function validateTrack(raw: unknown, path: string): MelodyTrack {
   if (t.kind !== 'pianoRoll') fail(`${path}.kind`, 'unsupported track kind')
   const id = whole(t.id, `${path}.id`, 1, MAX_ID)
   const view = COMPACT_VIEWS.find((v) => v === t.compactView)
+  const grid = ROLL_GRIDS.find((g) => g === t.grid && g !== DEFAULT_ROLL_GRID && Number.isInteger(g * STEPS_PER_BEAT))
   return {
     kind: 'pianoRoll',
     id,
@@ -396,20 +397,19 @@ function validateTrack(raw: unknown, path: string): MelodyTrack {
     notes: list(t.notes, `${path}.notes`, MAX_NOTES).map((n, i) => {
       const at = `${path}.notes[${i}]`
       const note = obj(n, at)
-      const velocity = loose(note.velocity, 0, 1, 1)
-      const articulation = ARTICULATIONS.find((a) => a === note.articulation)
+      const velocity = loose(note.velocity, MIN_LEVEL, 1, 1)
       return {
         step: whole(note.step, `${at}.step`, 0, MAX_STEP),
         length: whole(note.length, `${at}.length`, 1, MAX_STEP),
         midi: whole(note.midi, `${at}.midi`, 0, 127),
         ...(velocity < 1 && { velocity }),
-        ...(articulation && { articulation }),
       }
     }),
     sound: known(t.sound, MELODY_SOUNDS, defaultMelody().sound),
     on: flag(t.on, `${path}.on`, true),
     transpose: whole(t.transpose, `${path}.transpose`, -48, 48, 0),
     ...(view && { compactView: view }),
+    ...(grid && { grid }),
   }
 }
 

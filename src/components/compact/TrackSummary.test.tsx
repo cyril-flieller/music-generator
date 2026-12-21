@@ -17,8 +17,8 @@ const track: MelodyTrack = {
   on: true,
   transpose: 0,
   notes: [
-    { step: 0, length: 4, midi: 60 },
-    { step: 2 * STEPS_PER_BEAT, length: 4, midi: 64 },
+    { step: 0, length: STEPS_PER_BEAT, midi: 60 },
+    { step: 2 * STEPS_PER_BEAT, length: STEPS_PER_BEAT, midi: 64 },
   ],
 }
 const heard = track.notes.map(() => ({ tone: 's1' as const, title: 'C' }))

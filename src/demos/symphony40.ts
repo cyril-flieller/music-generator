@@ -10,34 +10,32 @@ import { demoSong, line, type FxEntry, type SceneSpec, type TrackSpec } from './
 // The song tempo is capped at 180, the sequence is near 200.
 // The markings are read from the Neue Mozart-Ausgabe score (IV/11/9, Internationale Stiftung Mozarteum), pages 125 to
 // 128 of the edition, as scanned at https://dme.mozarteum.at/DME/objs/ed/ucb12_111_125.jpg and the three after it.
-// Kept: p and f, the sf of bars 34 to 37 as an accent, the slurs of the strings and the staccato of the wind chords
-// of bar 19 and of the string strokes of bars 30 to 33. Not kept: the strokes after bar 33, the slurs of the winds and
-// of the violas and basses, the dots of bars 46 and 47.
+// Kept: p and f, the sf of bars 34 to 37 as an accent, and the staccato of the wind chords of bar 19 and of the string
+// strokes of bars 30 to 33, written as notes of half the length followed by a rest. Not kept: the slurs, the strokes
+// after bar 33 and the dots of bars 46 and 47.
 // The chords carry the same p and f, one chord to a bar of the score from the rise on. The p of bar 20 is the first
 // written in that bar (the bassoons), the strings take it on the last beat. The sf of bars 34 to 37 is played at full
 // level, the f lifted by the accent.
 
 const THEME = {
   violinOne: line(`
-  p r:12 ( Eb5:2 D5:2 )
-  D5:4 ( Eb5:2 D5:2 ) D5:4 ( Eb5:2 D5:2 )
-  ( D5:4 Bb5:3 ) r:5 Bb5:2 A5:2
-  G5:4 ( G5:2 F5:2 ) Eb5:4 ( Eb5:2 D5:2 )
-  C5:4 C5:3 r:5 ( D5:2 C5:2 )
-  C5:4 ( D5:2 C5:2 ) C5:4 ( D5:2 C5:2 )
-  ( C5:4 A5:3 ) r:5 ( A5:2 G5:2 )
-  F#5:4 ( F#5:2 Eb5:2 ) D5:4 ( D5:2 C5:2 )
-`),
+  p r:12 Eb5:2 D5:2
+  D5:4 Eb5:2 D5:2 D5:4 Eb5:2 D5:2
+  D5:4 Bb5:3 r:5 Bb5:2 A5:2
+  G5:4 G5:2 F5:2 Eb5:4 Eb5:2 D5:2
+  C5:4 C5:3 r:5 D5:2 C5:2
+  C5:4 D5:2 C5:2 C5:4 D5:2 C5:2
+  C5:4 A5:3 r:5 A5:2 G5:2
+  F#5:4 F#5:2 Eb5:2 D5:4 D5:2 C5:2 `),
   violinTwo: line(`
-  p r:12 ( Eb4:2 D4:2 )
-  D4:4 ( Eb4:2 D4:2 ) D4:4 ( Eb4:2 D4:2 )
-  ( D4:4 Bb4:3 ) r:5 ( Bb4:2 A4:2 )
-  G4:4 ( G4:2 F4:2 ) Eb4:4 ( Eb4:2 D4:2 )
-  C4:4 C4:3 r:5 ( D4:2 C4:2 )
-  C4:4 ( D4:2 C4:2 ) C4:4 ( D4:2 C4:2 )
-  ( C4:4 A4:3 ) r:5 ( A4:2 G4:2 )
-  F#4:4 ( F#4:2 Eb4:2 ) D4:4 ( D4:2 C4:2 )
-`),
+  p r:12 Eb4:2 D4:2
+  D4:4 Eb4:2 D4:2 D4:4 Eb4:2 D4:2
+  D4:4 Bb4:3 r:5 Bb4:2 A4:2
+  G4:4 G4:2 F4:2 Eb4:4 Eb4:2 D4:2
+  C4:4 C4:3 r:5 D4:2 C4:2
+  C4:4 D4:2 C4:2 C4:4 D4:2 C4:2
+  C4:4 A4:3 r:5 A4:2 G4:2
+  F#4:4 F#4:2 Eb4:2 D4:4 D4:2 C4:2 `),
   viola: line(`
   p Bb3:1 r:1 Bb3:1 r:1 G4:1 r:1 G4:1 r:1 Bb3:1 r:1 Bb3:1 r:1 G4:1 r:1 G4:1 r:1 Bb3:1
   r:1 Bb3:1 r:1 G4:1 r:1 G4:1 r:1 Bb3:1 r:1 Bb3:1 r:1 G4:1 r:1 G4:1 r:1 Bb3:1
@@ -72,21 +70,21 @@ const THEME = {
 const RISE = {
   violinOne: line(`
   p Bb4:4 Bb4:3 r:5 Bb5:2 A5:2
-  ( A5:4 C6:4 F#5:4 A5:4 )
-  ( G5:4 D5:3 ) r:5 Bb5:2 A5:2
-  ( A5:4 C6:4 F#5:4 A5:4 )
-  ( G5:4 Bb5:4 A5:2 G5:2 F5:2 Eb5:2 )
-  D5:16~
-  C#5:16~
+  A5:4 C6:4 F#5:4 A5:4
+  G5:4 D5:3 r:5 Bb5:2 A5:2
+  A5:4 C6:4 F#5:4 A5:4
+  G5:4 Bb5:4 A5:2 G5:2 F5:2 Eb5:2
+  D5:16
+  C#5:16
 `),
   violinTwo: line(`
-  p Bb3:4 Bb3:3 r:5 ( Bb4:2 A4:2 )
-  ( A4:4 C5:4 F#4:4 A4:4 )
-  ( G4:4 D4:3 ) r:5 ( Bb4:2 A4:2 )
-  ( A4:4 C5:4 F#4:4 A4:4 )
-  ( G4:4 Bb4:4 A4:2 G4:2 F4:2 Eb4:2 )
-  D4:16~
-  C#4:16~
+  p Bb3:4 Bb3:3 r:5 Bb4:2 A4:2
+  A4:4 C5:4 F#4:4 A4:4
+  G4:4 D4:3 r:5 Bb4:2 A4:2
+  A4:4 C5:4 F#4:4 A4:4
+  G4:4 Bb4:4 A4:2 G4:2 F4:2 Eb4:2
+  D4:16
+  C#4:16
 `),
   viola: line(`
   p D4:1 r:1 D4:1 r:1 G4:1 r:1 G4:1 r:1 D4:1 r:1 D4:1 r:1 G4:1 r:1 G4:1 r:1 Eb4:1
@@ -148,29 +146,27 @@ const TUTTI = {
   D4:6 r:6 D4:2 D4:2
   D4:6 r:6 D4:2 D4:2
   D4:4 D4:2 D4:2 D4:4 D4:2 D4:2
-  D4:6 r:6 p ( Eb5:2 D5:2 )
-  D5:4 ( Eb5:2 D5:2 ) D5:4 ( Eb5:2 D5:2 )
-  ( D5:4 Bb5:3 ) r:5 Bb5:2 A5:2
-  G5:4 ( G5:2 F5:2 ) Eb5:4 ( Eb5:2 D5:2 )
-  ( C5:4 C5:3 ) r:5 ( F5:2 Eb5:2 )
-  Eb5:4 ( F5:2 Eb5:2 ) Eb5:4 ( F5:2 Eb5:2 )
-  ( Eb5:4 C6:3 ) r:5 ( C6:2 Bb5:2 )
-  A5:4 ( A5:2 G5:2 ) F5:4 ( F5:2 Eb5:2 )
-`),
+  D4:6 r:6 p Eb5:2 D5:2
+  D5:4 Eb5:2 D5:2 D5:4 Eb5:2 D5:2
+  D5:4 Bb5:3 r:5 Bb5:2 A5:2
+  G5:4 G5:2 F5:2 Eb5:4 Eb5:2 D5:2
+  C5:4 C5:3 r:5 F5:2 Eb5:2
+  Eb5:4 F5:2 Eb5:2 Eb5:4 F5:2 Eb5:2
+  Eb5:4 C6:3 r:5 C6:2 Bb5:2
+  A5:4 A5:2 G5:2 F5:4 F5:2 Eb5:2 `),
   violinTwo: line(`
   f D4:6 r:6 D4:2 D4:2
   D4:6 r:6 D4:2 D4:2
   D4:6 r:6 D4:2 D4:2
   D4:4 D4:2 D4:2 D4:4 D4:2 D4:2
-  D4:6 r:6 p ( Eb4:2 D4:2 )
-  D4:4 ( Eb4:2 D4:2 ) D4:4 ( Eb4:2 D4:2 )
-  ( D4:4 Bb4:3 ) r:5 ( Bb4:2 A4:2 )
-  G4:4 ( G4:2 F4:2 ) Eb4:4 ( Eb4:2 D4:2 )
-  ( C4:4 C4:3 ) r:5 ( F4:2 Eb4:2 )
-  Eb4:4 ( F4:2 Eb4:2 ) Eb4:4 ( F4:2 Eb4:2 )
-  ( Eb4:4 C5:3 ) r:5 ( C5:2 Bb4:2 )
-  A4:4 ( A4:2 G4:2 ) F4:4 ( F4:2 Eb4:2 )
-`),
+  D4:6 r:6 p Eb4:2 D4:2
+  D4:4 Eb4:2 D4:2 D4:4 Eb4:2 D4:2
+  D4:4 Bb4:3 r:5 Bb4:2 A4:2
+  G4:4 G4:2 F4:2 Eb4:4 Eb4:2 D4:2
+  C4:4 C4:3 r:5 F4:2 Eb4:2
+  Eb4:4 F4:2 Eb4:2 Eb4:4 F4:2 Eb4:2
+  Eb4:4 C5:3 r:5 C5:2 Bb4:2
+  A4:4 A4:2 G4:2 F4:4 F4:2 Eb4:2 `),
   viola: line(`
   f A3:6 r:6 D4:2 D4:2
   D4:6 r:6 D4:2 D4:2
@@ -216,13 +212,13 @@ const TUTTI = {
   f F#5:3 r:5 C#6:8
   D6:4 r:4 C#6:8
   D6:4 r:4 C#6:8
-  D6:4.  C#6:4.  D6:4.  C#6:4.  D6:6
+  D6:2 r:2  C#6:2 r:2  D6:2 r:2  C#6:2 r:2  D6:6
 `),
   oboe: line(`
   f r:8 Bb5:8
   A5:4 r:4 Bb5:8
   A5:4 r:4 Bb5:8
-  A5:4.  Bb5:4.  A5:4.  Bb5:4.  A5:6
+  A5:2 r:2  Bb5:2 r:2  A5:2 r:2  Bb5:2 r:2  A5:6
   r:26 p Bb5:32
   
   
@@ -236,7 +232,7 @@ const TUTTI = {
   f r:8 G5:8
   F#5:4 r:4 G5:8
   F#5:4 r:4 G5:8
-  F#5:4.  G5:4.  F#5:4.  G5:4.  F#5:6
+  F#5:2 r:2  G5:2 r:2  F#5:2 r:2  G5:2 r:2  F#5:6
   r:26 p D5:32
   
   
@@ -250,19 +246,19 @@ const TUTTI = {
   f F#4:3 r:5 E5:8
   F#5:4 r:4 E5:8
   F#5:4 r:4 E5:8
-  F#5:4.  E5:4.  F#5:4.  E5:4.  F#5:6
+  F#5:2 r:2  E5:2 r:2  F#5:2 r:2  E5:2 r:2  F#5:6
 `),
   clarinetLow: line(`
   f r:8 C#5:8
   D5:4 r:4 C#5:8
   D5:4 r:4 C#5:8
-  D5:4.  C#5:4.  D5:4.  C#5:4.  D5:6
+  D5:2 r:2  C#5:2 r:2  D5:2 r:2  C#5:2 r:2  D5:6
 `),
   bassoon: line(`
   f F#3:3 r:5 E4:8
   F#4:4 r:4 E4:8
   F#4:4 r:4 E4:8
-  F#4:4.  E4:4.  F#4:4.  E4:4.  p F#4:8
+  F#4:2 r:2  E4:2 r:2  F#4:2 r:2  E4:2 r:2  p F#4:8
   C4:8
   Bb3:8 A3:8
   Bb3:4 r:28 G4:32
@@ -276,7 +272,7 @@ const TUTTI = {
   f r:8 Bb3:8
   A3:4 r:4 Bb3:8
   A3:4 r:4 Bb3:8
-  A3:4.  Bb3:4.  A3:4.  Bb3:4.  p A3:16
+  A3:2 r:2  Bb3:2 r:2  A3:2 r:2  Bb3:2 r:2  p A3:16
   
   G3:8 F#3:8
   G3:4 r:28 Eb4:32
@@ -290,13 +286,13 @@ const TUTTI = {
   f r:8 Bb4:8
   D5:4 r:4 Bb4:8
   D5:4 r:4 Bb4:8
-  D5:4.  Bb4:4.  D5:4.  Bb4:4.  D5:6
+  D5:2 r:2  Bb4:2 r:2  D5:2 r:2  Bb4:2 r:2  D5:6
 `),
   hornG: line(`
   f r:8 G4:8
   A4:4 r:4 G4:8
   A4:4 r:4 G4:8
-  A4:4.  G4:4.  A4:4.  G4:4.  A4:6
+  A4:2 r:2  G4:2 r:2  A4:2 r:2  G4:2 r:2  A4:6
 `),
 }
 
@@ -304,10 +300,10 @@ const STORM = {
   violinOne: line(`
   f Bb5:16
   F5:14 F5:2
-  Eb5:4.  G5:4.  Bb5:4. r:4 D5:4.
-   F5:4.  Bb5:4. r:2 D5:2
-  C5:4.  Eb5:4.  G5:4.  C5:4.  Bb4:4.
-   D5:4.  F5:4. r:2 F5:2
+  Eb5:2 r:2  G5:2 r:2  Bb5:2 r:6 D5:2 r:2
+   F5:2 r:2  Bb5:2 r:4 D5:2
+  C5:2 r:2  Eb5:2 r:2  G5:2 r:2  C5:2 r:2  Bb4:2 r:2
+   D5:2 r:2  F5:2 r:4 F5:2
   E5:2 F5:2 G5:2 A5:2 Bb5:2 C6:2 C#6:2 F5:2
   E5:2 F5:2 G5:2 A5:2 Bb5:2 C6:2 C#6:2 F5:2
   E5:2 F5:2 G5:2 A5:2 Bb5:2 C6:2 C#6:2 F5:2
@@ -320,10 +316,10 @@ const STORM = {
   violinTwo: line(`
   f Bb4:16
   F5:14 F5:2
-  Eb5:4.  G5:4.  Bb5:4. r:4 D5:4.
-   F5:4.  Bb5:4. r:2 D5:2
-  C5:4.  Eb5:4.  G5:4.  C5:4.  Bb4:4.
-   D5:4.  F5:4. r:2 F4:2
+  Eb5:2 r:2  G5:2 r:2  Bb5:2 r:6 D5:2 r:2
+   F5:2 r:2  Bb5:2 r:4 D5:2
+  C5:2 r:2  Eb5:2 r:2  G5:2 r:2  C5:2 r:2  Bb4:2 r:2
+   D5:2 r:2  F5:2 r:4 F4:2
   E4:1 r:1 F4:1 r:1 G4:1 r:1 A4:1 r:1 Bb4:1 r:1 C5:1 r:1 C#5:1 r:1 F4:1 r:1 E4:1
   r:1 F4:1 r:1 G4:1 r:1 A4:1 r:1 Bb4:1 r:1 C5:1 r:1 C#5:1 r:1 F4:1 r:1 E4:1
   r:1 F4:1 r:1 G4:1 r:1 A4:1 r:1 Bb4:1 r:1 C5:1 r:1 C#5:1 r:1 F4:1 r:1 E4:1
@@ -509,41 +505,41 @@ const STORM = {
 
 const SECOND = {
   violinOne: line(`
-  p ( F5:12 E5:4
-  Eb5:6 ) r:14 Bb4:2
+  p F5:12 E5:4
+  Eb5:6 r:14 Bb4:2
   r:2 Bb4:4 C5:4
-  D5:6 Eb5:2 C5:5 r:3 ( G5:12
+  D5:6 Eb5:2 C5:5 r:3 G5:12
   F#5:4
-  F5:4 E5:4 Eb5:4 D5:4 )
-  ( C5:4 Eb5:8 A4:4 )
+  F5:4 E5:4 Eb5:4 D5:4
+  C5:4 Eb5:8 A4:4
   Bb4:6
 `),
   violinTwo: line(`
-  p ( F4:12 E4:4
-  Eb4:6 ) r:14 Bb3:2
+  p F4:12 E4:4
+  Eb4:6 r:14 Bb3:2
   r:2 Bb3:4 Bb3:4
-  Bb3:6 C4:2 A3:5 r:3 ( G4:12
+  Bb3:6 C4:2 A3:5 r:3 G4:12
   F#4:4
-  F4:4 E4:4 Eb4:4 D4:4 )
-  ( C4:4 Eb4:8 A3:4 )
+  F4:4 E4:4 Eb4:4 D4:4
+  C4:4 Eb4:8 A3:4
   Bb3:6
 `),
   viola: line(`
-  p ( D4:12 C4:4
-  A3:6 ) r:14 D4:2
+  p D4:12 C4:4
+  A3:6 r:14 D4:2
   r:2 D4:4 G4:4
-  F4:6 r:10 ( G3:12
+  F4:6 r:10 G3:12
   A3:4
-  B3:4 C4:4 A3:4 Bb3:4 )
+  B3:4 C4:4 A3:4 Bb3:4
   G3:4 r:4 C3:4 r:4 D3:6
 `),
   cello: line(`
-  p ( D4:12 C4:4
-  F3:6 ) r:14 G3:2
+  p D4:12 C4:4
+  F3:6 r:14 G3:2
   r:2 G3:4 E3:4
-  F3:6 r:10 ( Eb3:12
+  F3:6 r:10 Eb3:12
   D3:4
-  G3:4 C3:4 F3:4 Bb2:4 )
+  G3:4 C3:4 F3:4 Bb2:4
   Eb3:4 r:4 F3:4 r:4 Bb2:6
 `),
   clarinet: line(`

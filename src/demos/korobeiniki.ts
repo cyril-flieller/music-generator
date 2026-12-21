@@ -3,7 +3,7 @@ import { demoSong, line, type FxEntry, type SceneSpec } from './build'
 // Korobeiniki, the Russian folk song known as the Tetris theme. Melody from The Session, https://thesession.org/tunes/13747
 // (its D minor setting for the tune, its E minor one for the slow part, both moved to A). The tabs have no chords, those
 // are ours: A harmonic minor gives the E major of bar 1.
-// The tabs mark no dynamic, slur or articulation, so the lines carry none.
+// The tabs mark no dynamic, slur or staccato, so the lines carry none.
 const THEME = line(`
   E5:4 B4:2 C5:2 D5:4 C5:2 B4:2   A4:4 A4:2 C5:2 E5:4 D5:2 C5:2
   B4:6 C5:2 D5:4 E5:4             C5:4 A4:4 A4:4 r:4

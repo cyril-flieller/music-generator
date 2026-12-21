@@ -10,7 +10,8 @@ import { RHYTHMS } from '../theory/bass'
 import { CHANGE_PATTERNS, CHORD_RHYTHMS } from '../theory/comping'
 import { DRUM_PATTERNS } from '../theory/drums'
 import { fitsMeter } from '../theory/time'
-import { at, DYNAMICS, doubleTime, line } from './build'
+import { DYNAMICS } from '../theory/expression'
+import { at, doubleTime, line } from './build'
 import { fourSeasons } from './fourSeasons'
 import { greensleeves } from './greensleeves'
 import { gymnopedie } from './gymnopedie'
@@ -21,14 +22,26 @@ import { promenade } from './promenade'
 import { symphony40 } from './symphony40'
 
 describe('line', () => {
-  it('reads pitches, lengths and rests', () => {
+  it('reads pitches, lengths in sixteenths and rests, and stores them in 32nds', () => {
     expect(line('C4:4 r:2 F#4:2 Bb3:1 E#4:1 B#3:1')).toEqual([
-      { step: 0, length: 4, midi: 60 },
-      { step: 6, length: 2, midi: 66 },
-      { step: 8, length: 1, midi: 58 },
-      { step: 9, length: 1, midi: 65 },
-      { step: 10, length: 1, midi: 60 },
+      { step: 0, length: 8, midi: 60 },
+      { step: 12, length: 4, midi: 66 },
+      { step: 16, length: 2, midi: 58 },
+      { step: 18, length: 2, midi: 65 },
+      { step: 20, length: 2, midi: 60 },
     ])
+  })
+
+  it('reads half a sixteenth as a 32nd', () => {
+    expect(line('C4:0.5 D4:1.5 r:0.5 E4:1')).toEqual([
+      { step: 0, length: 1, midi: 60 },
+      { step: 1, length: 3, midi: 62 },
+      { step: 5, length: 2, midi: 64 },
+    ])
+  })
+
+  it('starts the line at a number of sixteenths', () => {
+    expect(line('C4:4', 2)).toEqual([{ step: 4, length: 8, midi: 60 }])
   })
 
   it('rejects a bad token', () => {
@@ -36,33 +49,52 @@ describe('line', () => {
     expect(() => line('H4:2')).toThrow('Bad pitch')
   })
 
-  it('reads a velocity and an articulation after the length', () => {
-    expect(line('C4:4@0.7 D4:2~ E4:2. F4:4@0.6~ G4:4@0.5. A4:2@1')).toEqual([
-      { step: 0, length: 4, midi: 60, velocity: 0.7 },
-      { step: 4, length: 2, midi: 62, articulation: 'legato' },
-      { step: 6, length: 2, midi: 64, articulation: 'staccato' },
-      { step: 8, length: 4, midi: 65, velocity: 0.6, articulation: 'legato' },
-      { step: 12, length: 4, midi: 67, velocity: 0.5, articulation: 'staccato' },
-      { step: 16, length: 2, midi: 69 },
+  it('rejects a length that is not a whole or a half sixteenth', () => {
+    for (const token of ['C4:0', 'C4:0.25', 'C4:1.3', 'C4:.5', 'C4:-1', 'C4:1e1', 'C4:4.']) {
+      expect(() => line(token), token).toThrow('Bad note length')
+    }
+  })
+
+  it('reads a velocity and an accent after the length', () => {
+    expect(line('C4:4@0.7 D4:2 F4:4@0.6^ G4:4@0.5 A4:2@1')).toEqual([
+      { step: 0, length: 8, midi: 60, velocity: 0.7 },
+      { step: 8, length: 4, midi: 62 },
+      { step: 12, length: 8, midi: 65, velocity: 0.75 },
+      { step: 20, length: 8, midi: 67, velocity: 0.5 },
+      { step: 28, length: 4, midi: 69 },
     ])
   })
 
-  it('rejects a malformed velocity or articulation', () => {
+  it('writes a staccato note as a shorter note and a rest', () => {
+    expect(line('C4:1 r:1 D4:0.5 r:0.5 E4:2')).toEqual([
+      { step: 0, length: 2, midi: 60 },
+      { step: 4, length: 1, midi: 62 },
+      { step: 6, length: 4, midi: 64 },
+    ])
+  })
+
+  it('rejects the marks a note does not have: legato, staccato, tenuto and slurs', () => {
+    for (const token of ['C4:4~', 'C4:4.', 'C4:4-', 'C4:4@0.5~', 'C4:4@0.5.', 'C4:4~^', '(', ')']) {
+      expect(() => line(`C4:4 ${token}`), token).toThrow(/Bad note/)
+    }
+  })
+
+  it('rejects a malformed velocity', () => {
     for (const token of [
       'C4:4@',
       'C4:4@0',
       'C4:4@1.5',
       'C4:4@.5',
       'C4:4@10',
-      'C4:4~@0.5',
-      'C4:4~~',
+      'C4:4^@0.5',
+      'C4:4^^',
       'C4:4@x',
       'C4:4!',
     ]) {
       expect(() => line(token), token).toThrow(/Bad note/)
     }
     expect(() => line('r:4@0.5')).toThrow('A rest has no')
-    expect(() => line('r:4~')).toThrow('A rest has no')
+    expect(() => line('r:4^')).toThrow('A rest has no')
   })
 
   it('gives the notes after a dynamic marking its velocity until the next one', () => {
@@ -87,32 +119,22 @@ describe('line', () => {
     expect(notes.map((n) => n.velocity)).toEqual([DYNAMICS.pp, 0.38, DYNAMICS.p, DYNAMICS.p, 0.38, DYNAMICS.pp])
   })
 
-  it('makes every note of a slur but the last legato', () => {
-    expect(line('( C4:4 D4:4 E4:4 ) F4:4 ( G4:4 A4:4 )').map((n) => n.articulation)).toEqual([
-      'legato',
-      'legato',
-      undefined,
-      undefined,
-      'legato',
-      undefined,
-    ])
-    expect(line('( C4:4. D4:4 )')[0].articulation).toBe('staccato')
-  })
-
-  it('rejects a hairpin, a slur or a marking that is left open or has no start', () => {
+  it('rejects a hairpin that is left open or has no start', () => {
     expect(() => line('p < C4:4')).toThrow('never ended')
     expect(() => line('< C4:4 p')).toThrow('needs a dynamic')
     expect(() => line('p < < C4:4')).toThrow('already open')
     expect(() => line('C4:4 !')).toThrow('No hairpin')
-    expect(() => line('( C4:4')).toThrow('never closed')
-    expect(() => line('C4:4 )')).toThrow('No slur')
-    expect(() => line('( ( C4:4 ) )')).toThrow('already open')
   })
 
   it('moves and speeds up a line', () => {
-    expect(at(line('C4:4'), 8)).toEqual([{ step: 8, length: 4, midi: 60 }])
-    expect(doubleTime(line('r:4 C4:2'))).toEqual([{ step: 2, length: 1, midi: 60 }])
-    expect(() => doubleTime(line('C4:1'))).toThrow('Odd step')
+    expect(at(line('C4:4'), 8)).toEqual([{ step: 8, length: 8, midi: 60 }])
+    expect(doubleTime(line('r:4 C4:2'))).toEqual([{ step: 4, length: 2, midi: 60 }])
+    expect(doubleTime(line('C4:1 r:1 D4:2'))).toEqual([
+      { step: 0, length: 1, midi: 60 },
+      { step: 2, length: 2, midi: 62 },
+    ])
+    expect(() => doubleTime(line('C4:1.5'))).toThrow('Odd step')
+    expect(() => doubleTime(line('r:0.5 C4:2'))).toThrow('Odd step')
   })
 })
 
@@ -184,6 +206,43 @@ describe('Greensleeves', () => {
   })
 })
 
+describe('written notes', () => {
+  // The onsets and pitches of every demo, as a hash of "sixteenth:midi" over all its tracks, the same whatever the grid
+  // the notes are stored on. Expressing a note by its length must not move or change any of them.
+  const FINGERPRINTS: Record<string, number> = {
+    korobeiniki: 707114557,
+    'mountain-king': 2041387002,
+    canon: 3117216674,
+    greensleeves: 722578214,
+    gymnopedie: 3862584657,
+    gnossienne: 3431278950,
+    'four-seasons': 3659025543,
+    nachtmusik: 1467076959,
+    'symphony-40': 1042999012,
+    promenade: 3566761720,
+    michao: 4189835173,
+  }
+  const fingerprint = (song: Song) => {
+    const text = Object.values(song.scenes)
+      .flatMap((s) => s.tracks.flatMap((t) => t.notes.map((n) => `${(n.step * 4) / STEPS_PER_BEAT}:${n.midi}`)))
+      .join(',')
+    let hash = 0x811c9dc5
+    for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) >>> 0
+    return hash
+  }
+
+  it('keeps the onsets and pitches of every demo', () => {
+    expect(DEMOS.map((d) => d.id).sort()).toEqual(Object.keys(FINGERPRINTS).sort())
+    for (const demo of DEMOS) expect(fingerprint(demo.build()), demo.id).toBe(FINGERPRINTS[demo.id])
+  })
+
+  it('keeps no articulation on any note', () => {
+    for (const demo of DEMOS)
+      for (const s of Object.values(demo.build().scenes))
+        for (const t of s.tracks) for (const n of t.notes) expect(Object.keys(n), demo.id).not.toContain('articulation')
+  })
+})
+
 describe('marked notes', () => {
   const notes = (song: Song) => Object.values(song.scenes).flatMap((s) => s.tracks.flatMap((t) => t.notes))
 
@@ -198,7 +257,7 @@ describe('marked notes', () => {
     for (const id of ['korobeiniki', 'michao']) {
       const song = DEMOS.find((d) => d.id === id)!.build()
       expect(
-        notes(song).filter((n) => n.velocity !== undefined || n.articulation !== undefined),
+        notes(song).filter((n) => n.velocity !== undefined),
         id,
       ).toEqual([])
     }
@@ -207,21 +266,20 @@ describe('marked notes', () => {
   it('plays the Symphony 40 theme p and slurred, then the answer f, as the score marks them', () => {
     const [theme, , tutti] = Object.values(symphony40().scenes)
     const violin = theme.tracks[0].notes
-    expect(violin[0]).toMatchObject({ velocity: DYNAMICS.p, articulation: 'legato' })
-    expect(violin.some((n) => n.articulation === 'legato')).toBe(true)
+    expect(violin[0]).toMatchObject({ velocity: DYNAMICS.p })
     expect(tutti.tracks[0].notes[0].velocity).toBe(DYNAMICS.f)
     expect(tutti.tracks[0].notes.some((n) => n.velocity === DYNAMICS.p)).toBe(true)
   })
 
   it('plays the Gymnopedie melody pp and bound, as the top staff marks it', () => {
     const first = Object.values(gymnopedie().scenes)[1].tracks[0].notes
-    expect(first[0]).toMatchObject({ midi: 78, velocity: DYNAMICS.pp, articulation: 'legato' })
-    expect(first.at(-1)?.articulation).toBeUndefined()
+    expect(first[0]).toMatchObject({ midi: 78, velocity: DYNAMICS.pp })
   })
 
   it('plays the Mountain King theme staccato with the accents the score writes', () => {
     const theme = Object.values(mountainKing().scenes)[0].tracks[0].notes
-    expect(theme.every((n) => n.articulation === 'staccato' || n.length > 2)).toBe(true)
+    expect(theme.slice(0, 7).map((n) => n.length)).toEqual([2, 2, 2, 2, 2, 2, 4])
+    expect(theme.every((n) => [2, 4, 16].includes(n.length))).toBe(true)
     expect(theme[0].velocity).toBe(DYNAMICS.pp)
     expect(theme[4].velocity).toBeGreaterThan(DYNAMICS.pp)
   })

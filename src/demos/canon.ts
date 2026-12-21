@@ -6,8 +6,8 @@ import { demoSong, line, type FxEntry, type SceneSpec, type TrackSpec } from './
 // one before. Here each note is twice as long as in the score, so the ground (two bars in the score) is four bars with
 // one chord per half bar, and the 32nd notes of the score land on the 16th grid. The score is 28 grounds long: the
 // cello alone, then the violins one after the other, and a last chord.
-// The edition marks no dynamic and no slur. Its one staccato dot, on the last sixteenth of bar 44, is kept, so every
-// violin plays it.
+// The edition marks no dynamic and no slur. Its one staccato dot, on the last sixteenth of bar 44, is written as a note
+// of half the length followed by a rest, so every violin plays it.
 
 // The first violin, one entry per ground from the second one. The second violin plays line n on ground n + 1, the
 // third on ground n + 2.
@@ -53,7 +53,7 @@ const LINES = [
   // 20
   'D4:4 D5:4 C#5:8 B4:8 A4:8 D4:6 E4:2 F#4:8 B4:8 E4:6 E4:2',
   // 21
-  'F#4:6 F#5:2 F#5:2 G5:2 F#5:2 E5:2 D5:6 D5:2 D5:2 E5:2 D5:2 C#5:2 B4:8 D5:8 D5:2 C5:2 B4:2 C5:2 A4:6 A4:2.',
+  'F#4:6 F#5:2 F#5:2 G5:2 F#5:2 E5:2 D5:6 D5:2 D5:2 E5:2 D5:2 C#5:2 B4:8 D5:8 D5:2 C5:2 B4:2 C5:2 A4:6 A4:1 r:1',
   // 22
   'A4:6 A5:2 A5:2 B5:2 A5:2 G5:2 F#5:6 F#5:2 F#5:2 G5:2 F#5:2 E5:2 D5:2 C5:2 B4:2 C5:2 A4:6 A4:2 G4:4 D5:4 C#5:6 C#5:2',
   // 23

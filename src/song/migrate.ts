@@ -8,12 +8,43 @@ export type Migration = (raw: Record<string, unknown>) => Record<string, unknown
 // validator fills in the drone channel, so that file goes through unchanged too. Version 3 to 4 added the scene meter:
 // a scene without one reads as 4/4, which the validator fills in, so that file goes through unchanged as well.
 // Version 4 to 5 added the optional tempo of a part: a part without one plays at the song tempo, so that file goes
-// through unchanged too.
+// through unchanged too. Version 5 to 6 moved the notes of a track from a grid of sixteenths to one of 32nds, so
+// steps and lengths are doubled, and dropped their articulation: a note plays for exactly its length, so a staccato note
+// becomes a note of half the length (at least one step) and a legato note keeps the one it has.
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
+
+function toThirtySeconds(note: unknown): unknown {
+  if (!isObject(note)) return note
+  const { articulation, ...rest } = note
+  if (typeof rest.step !== 'number' || typeof rest.length !== 'number') return rest
+  const length = rest.length * 2
+  return {
+    ...rest,
+    step: rest.step * 2,
+    length: articulation === 'staccato' ? Math.max(1, Math.round(length / 2)) : length,
+  }
+}
+
+const noteGrid: Migration = (raw) => {
+  if (!isObject(raw.scenes)) return raw
+  const scenes = Object.fromEntries(
+    Object.entries(raw.scenes).map(([id, scene]) => {
+      if (!isObject(scene) || !Array.isArray(scene.tracks)) return [id, scene]
+      const tracks = scene.tracks.map((track) =>
+        isObject(track) && Array.isArray(track.notes) ? { ...track, notes: track.notes.map(toThirtySeconds) } : track,
+      )
+      return [id, { ...scene, tracks }]
+    }),
+  )
+  return { ...raw, scenes }
+}
+
 export const migrations: Record<number, Migration> = {
   1: (raw) => raw,
   2: (raw) => raw,
   3: (raw) => raw,
   4: (raw) => raw,
+  5: noteGrid,
 }
 
 export type MigrateResult = { ok: true; data: Record<string, unknown> } | { ok: false; error: string }

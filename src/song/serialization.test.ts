@@ -233,11 +233,10 @@ describe('bounds and fallbacks', () => {
     expect(song.mix.channels.bass.pan).toBe(-1)
   })
 
-  it('keeps the velocity and articulation of a note through a round trip', () => {
+  it('keeps the velocity of a note through a round trip', () => {
     const song = songWith([[1]])
     const notes = song.scenes[song.parts[0].sceneId].tracks[0].notes
-    notes[0] = { ...notes[0], velocity: 0.35, articulation: 'staccato' }
-    notes[1] = { ...notes[1], articulation: 'legato' }
+    notes[0] = { ...notes[0], velocity: 0.35 }
     expect(parsed(serializeSong(song))).toEqual(song)
   })
 
@@ -248,15 +247,15 @@ describe('bounds and fallbacks', () => {
     expect(parsed(JSON.stringify(json))).toEqual(song)
   })
 
-  it('clamps a velocity and drops an unknown articulation or a full velocity', () => {
+  it('clamps a velocity and drops an articulation or a full velocity', () => {
     const song = edit((_, scene) => {
-      scene.tracks[0].notes[0] = { step: 0, length: 1, midi: 60, velocity: 4, articulation: 'marcato' as never }
-      scene.tracks[0].notes[1] = { step: 1, length: 1, midi: 60, velocity: -2, articulation: 'legato' }
+      scene.tracks[0].notes[0] = { step: 0, length: 1, midi: 60, velocity: 4, articulation: 'marcato' } as never
+      scene.tracks[0].notes[1] = { step: 1, length: 1, midi: 60, velocity: -2, articulation: 'legato' } as never
       scene.tracks[0].notes[2] = { step: 2, length: 1, midi: 60, velocity: 'loud' as never }
     })
     expect(Object.values(song.scenes)[0].tracks[0].notes.slice(0, 3)).toEqual([
       { step: 0, length: 1, midi: 60 },
-      { step: 1, length: 1, midi: 60, velocity: 0, articulation: 'legato' },
+      { step: 1, length: 1, midi: 60, velocity: 0.01 },
       { step: 2, length: 1, midi: 60 },
     ])
   })
@@ -273,23 +272,12 @@ describe('bounds and fallbacks', () => {
     expect(Object.keys(json.scenes[song.parts[0].sceneId].chords.slots[0])).not.toContain('dynamic')
   })
 
-  it('keeps the tie of a chord through a round trip and drops one that is not true', () => {
+  it('drops the tie an older file kept on a chord', () => {
     const song = songWith([[1]])
-    const slots = song.scenes[song.parts[0].sceneId].chords.slots
-    slots[0] = { ...slots[0], tie: true }
-    expect(parsed(serializeSong(song))).toEqual(song)
-    const json = JSON.parse(serializeSong(song))
-    const written = json.scenes[song.parts[0].sceneId].chords.slots
-    expect(written[0].tie).toBe(true)
-    expect(Object.keys(written[1])).not.toContain('tie')
-    const read = edit((_, scene) => {
-      const { slots: list } = scene.chords
-      list[0] = { ...list[0], tie: false }
-      list[1] = { ...list[1], tie: 'yes' as never }
-      list[2] = { ...list[2], tie: true }
-    })
-    const tied = Object.values(read.scenes)[0].chords.slots.map((s) => s.tie)
-    expect(tied.slice(0, 3)).toEqual([undefined, undefined, true])
+    const raw = JSON.parse(serializeSong(song))
+    raw.scenes[song.parts[0].sceneId].chords.slots[0].tie = true
+    const read = parsed(JSON.stringify(raw))
+    expect(Object.keys(Object.values(read.scenes)[0].chords.slots[0])).not.toContain('tie')
   })
 
   it('clamps the dynamic of a chord and drops a full or unreadable one', () => {
@@ -300,7 +288,7 @@ describe('bounds and fallbacks', () => {
       slots[2] = { ...slots[2], dynamic: 'loud' as never }
       slots[3] = { ...slots[3], dynamic: 0.5 }
     })
-    expect(Object.values(song.scenes)[0].chords.slots.map((s) => s.dynamic)).toEqual([0, undefined, undefined, 0.5])
+    expect(Object.values(song.scenes)[0].chords.slots.map((s) => s.dynamic)).toEqual([0.01, undefined, undefined, 0.5])
   })
 
   it('falls back to defaults for unknown catalog ids', () => {
@@ -465,7 +453,7 @@ describe('mix channels', () => {
       c.compression = 0.2
     }
     const read = parsed(JSON.stringify(song))
-    expect(read.version).toBe(5)
+    expect(read.version).toBe(6)
     expect(read.mix.channels.chords).toEqual(DEFAULT_MIX.channels.chords)
   })
 

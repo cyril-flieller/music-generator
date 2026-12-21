@@ -5,24 +5,24 @@ import { demoSong, line, type FxEntry, type SceneSpec, type TrackSpec } from './
 // pedal D stays under the chords of the third phrase. The piece is played twice, with its two endings.
 const ROCK = '4:7 1:7 4:7 1:7 f 4:7 1:7 4:7 1:7'
 
-// The melody carries the markings of the top staff: pp, the hairpins and the slurs. The staff marks no dynamic at the
+// The melody carries the markings of the top staff: pp and the hairpins, not the slurs. The staff marks no dynamic at the
 // start of the second phrase and after it, so pp stays in force and is restated there. The chords carry those of the
 // inner voice: f at bar 9, pp at bar 13 and p at bar 22 of the score, the last holding through the endings. The bars
 // before the f are unmarked. The bass staff has no markings.
-const FIRST = line('r:4 pp ( < F#5:4 A5:4 G5:4 F#5:4 C#5:4 B4:4 ! C#5:4 > D5:4 A4:12 ! F#4:48 )')
+const FIRST = line('r:4 pp < F#5:4 A5:4 G5:4 F#5:4 C#5:4 B4:4 ! C#5:4 > D5:4 A4:12 ! F#4:48')
 
-const SECOND = line('r:4 pp ( < F#5:4 A5:4 G5:4 F#5:4 C#5:4 B4:4 C#5:4 ! D5:4 > A4:12 C#5:12 F#5:12 ! E4:36 )')
+const SECOND = line('r:4 pp < F#5:4 A5:4 G5:4 F#5:4 C#5:4 B4:4 C#5:4 ! D5:4 > A4:12 C#5:12 F#5:12 ! E4:36')
 
 const THIRD = line(`
-  pp ( < A4:4 B4:4 C5:4   E5:4 D5:4 B4:4   D5:4 C5:4 ! B4:4   > D5:20 ! ) ( < D5:4
-  E5:4 F5:4 G5:4   A5:4 C5:4 ! D5:4   > E5:4 D5:4 B4:4   ! D5:20 ) D5:4
+  pp < A4:4 B4:4 C5:4   E5:4 D5:4 B4:4   D5:4 C5:4 ! B4:4   > D5:20 ! < D5:4
+  E5:4 F5:4 G5:4   A5:4 C5:4 ! D5:4   > E5:4 D5:4 B4:4   ! D5:20 D5:4
 `)
 
 const END_ONE = line(
-  'pp ( < G5:12 ! F#5:12   B4:4 A4:4 B4:4   C#5:4 D5:4 E5:4   C#5:4 > D5:4 E5:4   F#4:12   ! C5:12 )   D5:12',
+  'pp < G5:12 ! F#5:12   B4:4 A4:4 B4:4   C#5:4 D5:4 E5:4   C#5:4 > D5:4 E5:4   F#4:12   ! C5:12   D5:12',
 )
 const END_TWO = line(
-  'pp ( < G5:12 ! F5:12   B4:4 C5:4 F5:4   E5:4 D5:4 C5:4   E5:4 D5:4 > C5:4   F4:12   C5:12   ! D5:12 )',
+  'pp < G5:12 ! F5:12   B4:4 C5:4 F5:4   E5:4 D5:4 C5:4   E5:4 D5:4 > C5:4   F4:12   C5:12   ! D5:12',
 )
 
 const bars = (pitches: string) =>

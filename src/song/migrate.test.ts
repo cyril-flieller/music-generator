@@ -4,12 +4,56 @@ import { migrate, migrations, type Migration } from './migrate'
 import { parseSong, serializeSong } from './serialization'
 
 describe('migrate', () => {
-  it('migrates versions 1 to 4 to 5 without touching the data', () => {
-    expect(Object.keys(migrations)).toEqual(['1', '2', '3', '4'])
+  it('migrates versions 1 to 5 to 6 without touching a song that has no notes', () => {
+    expect(Object.keys(migrations)).toEqual(['1', '2', '3', '4', '5'])
     const raw = { version: 1, name: 'x' }
-    for (const version of [1, 2, 3, 4]) {
-      expect(migrate({ ...raw, version })).toEqual({ ok: true, data: { ...raw, version: 5 } })
+    for (const version of [1, 2, 3, 4, 5]) {
+      expect(migrate({ ...raw, version })).toEqual({ ok: true, data: { ...raw, version: 6 } })
     }
+  })
+
+  it('moves the notes of a version 5 song to 32nds, shortens a staccato one and drops every articulation', () => {
+    const note = (step: number, length: number, extra: Record<string, unknown> = {}) => ({
+      step,
+      length,
+      midi: 60,
+      ...extra,
+    })
+    const raw = {
+      version: 5,
+      scenes: {
+        a: {
+          id: 'a',
+          tracks: [
+            {
+              id: 1,
+              notes: [
+                note(0, 4, { articulation: 'staccato', velocity: 0.5 }),
+                note(4, 1, { articulation: 'staccato' }),
+                note(5, 3, { articulation: 'staccato' }),
+                note(8, 4, { articulation: 'legato' }),
+                note(12, 2),
+              ],
+            },
+          ],
+        },
+      },
+    }
+    const copy = structuredClone(raw)
+    const result = migrate(raw)
+    expect(raw).toEqual(copy)
+    expect(result.ok && (result.data.scenes as typeof raw.scenes).a.tracks[0].notes).toEqual([
+      note(0, 4, { velocity: 0.5 }),
+      note(8, 1),
+      note(10, 3),
+      note(16, 8),
+      note(24, 4),
+    ])
+  })
+
+  it('leaves a scene or track it cannot read as it is', () => {
+    const raw = { version: 5, scenes: { a: 1, b: { tracks: 'x' }, c: { tracks: [null, { notes: 3 }] } } }
+    expect(migrate(raw)).toEqual({ ok: true, data: { ...raw, version: 6 } })
   })
 
   it('reads a version 4 song with every part at the song tempo', () => {
@@ -17,7 +61,7 @@ describe('migrate', () => {
     const raw = JSON.parse(serializeSong(song))
     raw.version = 4
     const result = parseSong(JSON.stringify(raw))
-    expect(result.ok && result.song.version).toBe(5)
+    expect(result.ok && result.song.version).toBe(6)
     expect(result.ok && result.song.parts.map((p) => 'bpm' in p)).toEqual([false, false])
   })
 
@@ -28,7 +72,7 @@ describe('migrate', () => {
     for (const scene of Object.values<Record<string, unknown>>(raw.scenes)) delete scene.meter
     const result = parseSong(JSON.stringify(raw))
     expect(result.ok && Object.values(result.song.scenes).map((s) => s.meter)).toEqual(['4/4'])
-    expect(result.ok && result.song.version).toBe(5)
+    expect(result.ok && result.song.version).toBe(6)
   })
 
   it('runs every step in order and stamps the version', () => {

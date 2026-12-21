@@ -4,13 +4,14 @@ import { demoSong, doubleTime, line, type SceneSpec } from './build'
 // https://www.mutopiaproject.org/ftp/GriegE/O46/Dans_l_antre_du_roi_de_la_montagne/
 // The theme in B minor, then on F#, two octaves above the score. The score has only bass octaves there, the chords are read off the
 // melody. B harmonic minor holds both the minor tonic and the major dominant.
-// The edition marks pp and staccato (sempre staccato) on every note, and an accent on the notes it accents, all kept here.
+// The edition marks pp and staccato (sempre staccato) on every note, and an accent on the notes it accents, all kept
+// here: the staccato is written as notes of half the length followed by a rest.
 // The left hand of the edition marks pp at the same bar, which the chords take. Its staccato dots are not kept.
 const THEME = line(`
-  pp B3:2. C#4:2. D4:2. E4:2. F#4:2.^ D4:2. F#4:4.      E#4:2.^ C#4:2. E#4:4. E4:2.^ C4:2. E4:4.
-  B3:2. C#4:2. D4:2. E4:2. F#4:2.^ D4:2. F#4:2. B4:2.   A4:2. F#4:2. D4:2. F#4:2. A4:8^
-  F#4:2. G#4:2. A#4:2. B4:2. C#5:2.^ A#4:2. C#5:4.      D5:2.^ A#4:2. D5:4. C#5:2.^ A#4:2. C#5:4.
-  F#4:2. G#4:2. A#4:2. B4:2. C#5:2.^ A#4:2. C#5:4.      D5:2.^ A#4:2. D5:4. C#5:8^
+  pp B3:1 r:1 C#4:1 r:1 D4:1 r:1 E4:1 r:1 F#4:1^ r:1 D4:1 r:1 F#4:2 r:2      E#4:1^ r:1 C#4:1 r:1 E#4:2 r:2 E4:1^ r:1 C4:1 r:1 E4:2 r:2
+  B3:1 r:1 C#4:1 r:1 D4:1 r:1 E4:1 r:1 F#4:1^ r:1 D4:1 r:1 F#4:1 r:1 B4:1 r:1   A4:1 r:1 F#4:1 r:1 D4:1 r:1 F#4:1 r:1 A4:8^
+  F#4:1 r:1 G#4:1 r:1 A#4:1 r:1 B4:1 r:1 C#5:1^ r:1 A#4:1 r:1 C#5:2 r:2      D5:1^ r:1 A#4:1 r:1 D5:2 r:2 C#5:1^ r:1 A#4:1 r:1 C#5:2 r:2
+  F#4:1 r:1 G#4:1 r:1 A#4:1 r:1 B4:1 r:1 C#5:1^ r:1 A#4:1 r:1 C#5:2 r:2      D5:1^ r:1 A#4:1 r:1 D5:2 r:2 C#5:8^
 `)
 
 // The tempo of a song is fixed, so the chase speeds up by playing the theme twice as fast.

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.9.0](https://github.com/cyril-flieller/music-generator/compare/v0.8.1...v0.9.0) (2026-12-21)
+
+
+### Features
+
+* pause playback and resume from the same spot, with icon play, pause and stop buttons ([f6a320e](https://github.com/cyril-flieller/music-generator/commit/f6a320e561221ec9e9f58b62c460d59dc35b6d9b))
+
+
+### Bug Fixes
+
+* **e2e:** wait for the route slider to settle before dragging it ([6acbc56](https://github.com/cyril-flieller/music-generator/commit/6acbc56548f315e749d6572ec08e98d3c3e1e877))
+
 ## [0.8.1](https://github.com/cyril-flieller/music-generator/compare/v0.8.0...v0.8.1) (2026-12-21)
 
 

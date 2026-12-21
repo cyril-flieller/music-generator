@@ -821,11 +821,11 @@ describe('the dynamic of a chord', () => {
     expect(chordsState(next).slots.slice(1)).toEqual(chordsState(s).slots.slice(1))
   })
 
-  it('keeps the level through the edits of the chord and a swap', () => {
+  it('keeps the level through the edits of the chord and stays on its position in a swap', () => {
     const s = act(start(), { type: 'chords/dynamicAt', index: 0, dynamic: 0.3 })
     expect(levels(reducer(s, { type: 'progression/setType', index: 0, chordType: '7' }))[0]).toBe(0.3)
     expect(levels(reducer(s, { type: 'progression/setType', index: 1, chordType: '7' }))[0]).toBe(0.3)
-    expect(levels(reducer(s, { type: 'progression/swap', from: 0, to: 1 })).slice(0, 2)).toEqual([undefined, 0.3])
+    expect(levels(reducer(s, { type: 'progression/swap', from: 0, to: 1 })).slice(0, 2)).toEqual([0.3, undefined])
   })
 
   it('is one undoable step with a label of its own', () => {
@@ -856,11 +856,11 @@ describe('the tie of a chord', () => {
     expect(chordsState(next).slots.slice(1)).toEqual(chordsState(s).slots.slice(1))
   })
 
-  it('keeps the tie through the edits of the chord and a swap', () => {
+  it('keeps the tie through the edits of the chord and stays on its position in a swap', () => {
     const s = act(start(), { type: 'chords/tieAt', index: 0, tie: true })
     expect(ties(reducer(s, { type: 'progression/setType', index: 0, chordType: '7' }))[0]).toBe(true)
     expect(ties(reducer(s, { type: 'progression/setType', index: 1, chordType: '7' }))[0]).toBe(true)
-    expect(ties(reducer(s, { type: 'progression/swap', from: 0, to: 1 })).slice(0, 2)).toEqual([undefined, true])
+    expect(ties(reducer(s, { type: 'progression/swap', from: 0, to: 1 })).slice(0, 2)).toEqual([true, undefined])
   })
 
   it('is one undoable step with a label of its own', () => {
@@ -872,5 +872,129 @@ describe('the tie of a chord', () => {
       kind: 'record',
       label: 'Untie chord',
     })
+  })
+})
+
+describe('the expression of a position', () => {
+  const levels = (s: EditorState) => chordsState(s).slots.map((slot) => slot.dynamic)
+  const ties = (s: EditorState) => chordsState(s).slots.map((slot) => slot.tie)
+  const chordsAt = (s: EditorState) => chordsState(s).slots.map(({ degree, type }) => `${degree}:${type}`)
+
+  const expressive = (source = 'Pop axis add9') =>
+    act(
+      start(source),
+      { type: 'chords/dynamicAt', index: 0, dynamic: 0.3 },
+      { type: 'chords/dynamicAt', index: 2, dynamic: 0.6 },
+      { type: 'chords/tieAt', index: 1, tie: true },
+      { type: 'chords/tieAt', index: 2, tie: true },
+    )
+  const LEVELS = [0.3, undefined, 0.6, undefined]
+  const TIES = [undefined, true, true, undefined]
+
+  const kept = (s: EditorState) => {
+    expect(levels(s)).toEqual(LEVELS)
+    expect(ties(s)).toEqual(TIES)
+  }
+
+  it.each([1, 2, 3, 4, 5])('survives a regenerate and the dice (seed %i)', (seed) => {
+    const s = expressive()
+    kept(reducer(s, { type: 'progression/regenerate', seed, groove: false }))
+    kept(reducer(s, { type: 'progression/regenerate', seed, groove: true }))
+    const random = act(s, { type: 'progression/choose', source: RANDOM, seed, groove: false })
+    kept(random)
+    kept(reducer(random, { type: 'progression/regenerate', seed: seed + 10, groove: false }))
+  })
+
+  it('survives the choice of a preset, and the preset still reads as that preset', () => {
+    const next = reducer(expressive(), { type: 'progression/choose', source: 'Pop axis', seed: 1, groove: false })
+    expect(chordsState(next).source).toBe('Pop axis')
+    expect(chordsState(next).modified).toBe(false)
+    kept(next)
+  })
+
+  it('does not count the expression as a change of the preset', () => {
+    const s = expressive()
+    expect(chordsState(s).modified).toBe(false)
+    const same = reducer(s, { type: 'progression/choose', source: 'Pop axis add9', seed: 1, groove: false })
+    expect(same).toBe(s)
+    kept(same)
+  })
+
+  it('survives a vary and the reroll of one chord', () => {
+    const s = expressive()
+    const varied = reducer(s, { type: 'progression/vary', seed: 3 })
+    kept(varied)
+    expect(chordsAt(varied)).not.toEqual(chordsAt(s))
+    for (const index of [0, 1, 2, 3]) kept(reducer(s, { type: 'progression/reroll', index, seed: 5 }))
+    const random = act(s, { type: 'progression/choose', source: RANDOM, seed: 2, groove: false })
+    kept(reducer(random, { type: 'progression/vary', seed: 4 }))
+    kept(reducer(random, { type: 'progression/reroll', index: 1, seed: 4 }))
+  })
+
+  it('survives the edits of a chord', () => {
+    const s = expressive()
+    for (const index of [0, 1, 2]) {
+      kept(reducer(s, { type: 'progression/setDegree', index, degree: 4 }))
+      kept(reducer(s, { type: 'progression/setType', index, chordType: '7' }))
+      kept(reducer(s, { type: 'progression/setQuality', index, quality: 'minor' }))
+      kept(reducer(s, { type: 'progression/setAlter', index, alter: -1 }))
+      kept(reducer(s, { type: 'progression/setSeventh', index, seventh: 'minor' }))
+    }
+  })
+
+  it('survives a change of key and mode', () => {
+    const s = expressive()
+    kept(reducer(s, { type: 'progression/key', key: 'D' }))
+    kept(reducer(s, { type: 'progression/mode', mode: 'major-1' }))
+    kept(reducer(s, { type: 'progression/newKey', seed: 3 }))
+  })
+
+  it('stays on its position in a swap while the chords and their locks move', () => {
+    const s = act(expressive(), { type: 'progression/toggleLock', index: 0 })
+    const next = reducer(s, { type: 'progression/swap', from: 0, to: 2 })
+    expect(chordsAt(next)).toEqual([chordsAt(s)[2], chordsAt(s)[1], chordsAt(s)[0], chordsAt(s)[3]])
+    expect(chordsState(next).slots[2].locked).toBe(true)
+    kept(next)
+  })
+
+  it('leaves a locked chord as it is and keeps the expression of the others', () => {
+    const s = act(expressive(), { type: 'progression/toggleLock', index: 2 })
+    const next = reducer(s, { type: 'progression/regenerate', seed: 8, groove: false })
+    expect(chordsState(next).slots[2]).toEqual(chordsState(s).slots[2])
+    kept(next)
+  })
+
+  it('keeps the expression of the positions that stay when the length shrinks and drops the tie of the new last one', () => {
+    const next = reducer(expressive(), { type: 'progression/length', length: 3, seed: 2, groove: false })
+    expect(chordsState(next).slots).toHaveLength(3)
+    expect(levels(next)).toEqual([0.3, undefined, 0.6])
+    expect(ties(next)).toEqual([undefined, true, undefined])
+  })
+
+  it('keeps the expression when the length shrinks with a random progression', () => {
+    const random = act(expressive(), { type: 'progression/choose', source: RANDOM, seed: 2, groove: false })
+    const next = reducer(random, { type: 'progression/length', length: 3, seed: 2, groove: false })
+    expect(levels(next)).toEqual([0.3, undefined, 0.6])
+    expect(ties(next)).toEqual([undefined, true, undefined])
+    expect(chordsState(next).slots.at(-1)).not.toHaveProperty('tie')
+  })
+
+  it('gives no expression to the positions a longer progression adds', () => {
+    const s = expressive()
+    const next = reducer(s, { type: 'progression/length', length: 6, seed: 2, groove: false })
+    expect(levels(next)).toEqual([...LEVELS, undefined, undefined])
+    expect(ties(next)).toEqual([...TIES, undefined, undefined])
+    const random = act(s, { type: 'progression/choose', source: RANDOM, seed: 2, groove: false })
+    const longer = reducer(random, { type: 'progression/length', length: 6, seed: 2, groove: false })
+    expect(levels(longer)).toEqual([...LEVELS, undefined, undefined])
+    expect(ties(longer)).toEqual([...TIES, undefined, undefined])
+  })
+
+  it('never ties the last chord out when a shorter preset lands', () => {
+    const short = reducer(expressive(), { type: 'progression/choose', source: 'Plagal bounce', seed: 1, groove: false })
+    expect(chordsState(short).slots).toHaveLength(3)
+    expect(levels(short)).toEqual([0.3, undefined, 0.6])
+    expect(ties(short)).toEqual([undefined, true, undefined])
+    expect(chordsState(short).modified).toBe(false)
   })
 })

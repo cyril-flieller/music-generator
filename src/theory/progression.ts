@@ -36,13 +36,29 @@ export interface Progression {
 let lastId = 0
 const newId = () => ++lastId
 
-// A fresh slot takes over the id of the slot it replaces at the same index, so a regenerate keeps the card.
+// Dynamic and tie belong to the position in the progression, not to the chord that stands there.
+const withExpressionOf = <T extends Slot>(target: T, source?: Slot): T => {
+  if (target.dynamic === source?.dynamic && Boolean(target.tie) === Boolean(source?.tie)) return target
+  const { dynamic: _dynamic, tie: _tie, ...slot } = target
+  const { dynamic, tie } = source ?? {}
+  return { ...slot, ...(dynamic !== undefined ? { dynamic } : {}), ...(tie ? { tie } : {}) } as T
+}
+
+// The last chord has nothing to tie into.
+const untiedEnd = (slots: KeyedSlot[]): KeyedSlot[] =>
+  slots.map((slot, i) => {
+    if (i < slots.length - 1 || !slot.tie) return slot
+    const { tie: _tie, ...rest } = slot
+    return rest
+  })
+
+// A fresh slot takes over the id and the expression of the slot it replaces at the same index, so a regenerate keeps the card.
 const keyed = (slot: Slot, previous: KeyedSlot[], i: number): KeyedSlot =>
-  previous[i]?.locked ? previous[i] : { ...slot, id: previous[i]?.id ?? newId() }
+  previous[i]?.locked ? previous[i] : { ...withExpressionOf(slot, previous[i]), id: previous[i]?.id ?? newId() }
 
 export function swapSlots(slots: KeyedSlot[], from: number, to: number): KeyedSlot[] {
   const next = [...slots]
-  ;[next[from], next[to]] = [next[to], next[from]]
+  ;[next[from], next[to]] = [withExpressionOf(slots[to], slots[from]), withExpressionOf(slots[from], slots[to])]
   return next
 }
 
@@ -59,7 +75,7 @@ export function categoryOf(scale: SpelledNote[]): TonicCategory {
 
 export function applyPreset(preset: Preset, previous: KeyedSlot[]): Progression {
   const target = presetChords(preset)
-  const slots = target.map((c, i) => keyed({ ...c, locked: false }, previous, i))
+  const slots = untiedEnd(target.map((c, i) => keyed({ ...c, locked: false }, previous, i)))
   const modified = slots.some((s, i) => s.degree !== target[i].degree || s.type !== target[i].type || isBorrowed(s))
   return { source: preset.name, modified, slots }
 }
@@ -72,7 +88,7 @@ export const randomProgression = (
 ): Progression => ({
   source: RANDOM,
   modified: false,
-  slots: randomSlots(previous, length, scale, rng).map((slot, i) => keyed(slot, previous, i)),
+  slots: untiedEnd(randomSlots(previous, length, scale, rng).map((slot, i) => keyed(slot, previous, i))),
 })
 
 export function anotherPreset(

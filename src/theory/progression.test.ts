@@ -60,6 +60,34 @@ describe('applyPreset', () => {
     expect(result.slots.map(bare)).toEqual(target.map((c) => ({ ...c, locked: false })))
   })
 
+  it('keeps the dynamic and the tie of each position and reads as the preset', () => {
+    const previous = [
+      { ...free(2, '7'), dynamic: 0.4, tie: true },
+      free(1),
+      { ...free(3), tie: true },
+      { ...free(5), dynamic: 0.7, tie: true },
+    ]
+    const result = applyPreset(preset, previous)
+    expect(result.modified).toBe(false)
+    expect(result.slots.map((s) => s.dynamic)).toEqual([0.4, undefined, undefined, 0.7])
+    expect(result.slots.map((s) => s.tie)).toEqual([true, undefined, true, undefined])
+    expect(result.slots.at(-1)).not.toHaveProperty('tie')
+  })
+
+  it('gives no expression to the positions it adds and drops the one it removes', () => {
+    const longer = applyPreset(presetByName('Pop axis'), [{ ...free(0), dynamic: 0.5 }])
+    expect(longer.slots.map((s) => s.dynamic)).toEqual([0.5, undefined, undefined, undefined])
+    const shorter = applyPreset(presetByName('Plagal vamp'), [
+      free(0),
+      { ...free(1), tie: true, dynamic: 0.5 },
+      free(2),
+    ])
+    expect(shorter.slots.map((s) => [s.dynamic, s.tie])).toEqual([
+      [undefined, undefined],
+      [0.5, undefined],
+    ])
+  })
+
   it('keeps a locked slot and flags the progression as modified when it differs', () => {
     const lockedSlot = locked(3, '9')
     const result = applyPreset(preset, [free(0), lockedSlot])
@@ -117,6 +145,14 @@ describe('slot ids', () => {
     expect(swapped[0]).toBe(slots[2])
   })
 
+  it('keeps the expression of a position through a swap', () => {
+    const slots = [{ ...free(0), dynamic: 0.3 }, { ...free(1), tie: true }, free(2)]
+    const swapped = swapSlots(slots, 0, 1)
+    expect(swapped.map((s) => s.degree)).toEqual([1, 0, 2])
+    expect(swapped.map((s) => s.dynamic)).toEqual([0.3, undefined, undefined])
+    expect(swapped.map((s) => s.tie)).toEqual([undefined, true, undefined])
+  })
+
   it('does not change the chords or consume extra randomness', () => {
     const run = () => {
       vi.spyOn(Math, 'random').mockImplementation(seededRng(7))
@@ -140,6 +176,20 @@ describe('randomProgression', () => {
     const keep = locked(5, '7')
     const result = randomProgression([free(0), keep], 4, scale)
     expect(result.slots[1]).toBe(keep)
+  })
+
+  it('keeps the expression of each position and never ties the last chord', () => {
+    const previous = [{ ...free(0), dynamic: 0.4, tie: true }, free(1), { ...free(2), tie: true }]
+    const result = randomProgression(previous, 2, scale, seededRng(4))
+    expect(result.slots.map((s) => s.dynamic)).toEqual([0.4, undefined])
+    expect(result.slots.map((s) => s.tie)).toEqual([true, undefined])
+    expect(randomProgression(previous, 5, scale, seededRng(4)).slots.map((s) => s.tie)).toEqual([
+      true,
+      undefined,
+      true,
+      undefined,
+      undefined,
+    ])
   })
 })
 
@@ -178,6 +228,13 @@ describe('rerolled', () => {
     const slot = locked(0, '7')
     expect(rerolled(slot, true, scale)).toBe(slot)
     expect(rerolled(slot, false, scale)).toBe(slot)
+  })
+
+  it('keeps the dynamic and the tie of the slot', () => {
+    const slot = { ...free(0, '7'), dynamic: 0.4, tie: true }
+    for (const random of [true, false]) {
+      expect(rerolled(slot, random, scale)).toMatchObject({ dynamic: 0.4, tie: true })
+    }
   })
 
   it('preset mode keeps the type and swaps the degree within the same harmonic function', () => {

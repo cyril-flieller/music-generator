@@ -19,6 +19,10 @@ const ARRANGEMENT_STEP = 3
 // this margin for the arrangement, and it has to go the way the markings go.
 const MARKED_MARGIN = 2
 
+// No part may sit more than this above the median part of its demo, unless the score marks it louder (a contrast above
+// that goes up, p to f): a part that is a lot louder than the rest is a gain left out of balance, not an arrangement.
+const OUTLIER = 4
+
 type Dynamic = 'ppp' | 'pp' | 'p' | 'mp' | 'mf' | 'f' | 'ff'
 
 interface Contrast {
@@ -197,6 +201,21 @@ for (const id of IDS) {
         failures.push(`${where}, must go ${marked > 0 ? 'louder' : 'quieter'} (${reason})`)
     })
     expect(failures, 'loudness steps between consecutive parts').toEqual([])
+
+    const sorted = parts.map((p) => p.lufs).sort((a, b) => a - b)
+    const middle = sorted.length >> 1
+    const median = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+    const outliers = parts
+      .filter((p) => {
+        const contrast = contrasts.find((c) => c.into === p.name)
+        const markedLouder = contrast !== undefined && dynamics[contrast.to] > dynamics[contrast.from]
+        return !markedLouder && p.lufs - median > OUTLIER
+      })
+      .map(
+        (p) =>
+          `${id}: ${p.name} is ${(p.lufs - median).toFixed(2)} dB above the median part (${median.toFixed(2)} LUFS), allowed ${OUTLIER.toFixed(2)} dB (the score marks it no louder than the others)`,
+      )
+    expect(outliers, 'parts louder than the rest of their demo').toEqual([])
 
     if (id === 'promenade') {
       // A build: each part is at least as loud as the one before, give or take the measure, and the finale tops it.

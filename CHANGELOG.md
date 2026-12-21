@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.1](https://github.com/cyril-flieller/music-generator/compare/v0.8.0...v0.8.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* a click on a compact chord not played yet opens the module like the rest of the strip ([fec5591](https://github.com/cyril-flieller/music-generator/commit/fec5591a7fc533126dd7e4d84feea565248534dc))
+* catch a demo part far louder than the rest of its demo ([1d6f0ef](https://github.com/cyril-flieller/music-generator/commit/1d6f0efb7ad189481f872e5fe047df977b65d916))
+* **e2e:** make the collapsed drone and pad animation tests deterministic ([84f5070](https://github.com/cyril-flieller/music-generator/commit/84f5070a9a2188af8be7d8adbc74b65be92e6021))
+* **e2e:** run two browsers at a time locally so the machine stays usable ([ba70112](https://github.com/cyril-flieller/music-generator/commit/ba701129ebf4887c7113392f5b39f9fa9e64f48c))
+* keep chord ties and dynamics at their position when the chords change ([c6dd612](https://github.com/cyril-flieller/music-generator/commit/c6dd612ca93b022628834a92fd2a1def958fa957))
+* keep the Symphony 40 storm within 4 dB of the rest of the demo ([00eb856](https://github.com/cyril-flieller/music-generator/commit/00eb8562d3cca190da9908b50e5c22fdcbf6adf8))
+* remove the Danse macabre demo ([af1c808](https://github.com/cyril-flieller/music-generator/commit/af1c8089bc2730739d9a335829fd6f905a922d4b))
+
 ## [0.8.0](https://github.com/cyril-flieller/music-generator/compare/v0.7.0...v0.8.0) (2026-12-21)
 
 

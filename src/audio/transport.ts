@@ -1,6 +1,6 @@
 import type { BassNote } from '../theory/bass'
 import type { Chord } from '../theory/chords'
-import { CHORD_RHYTHMS, compHits, compNotes, fitToLength, type ChordSpan, type Stroke } from '../theory/comping'
+import { CHORD_RHYTHMS, compHits, compNotes, fitToLength, type Stroke } from '../theory/comping'
 import { DRUM_VOICES, velocity, type DrumVoice, type Hit } from '../theory/drums'
 import {
   DEFAULT_IMPROV_RHYTHM,
@@ -9,8 +9,8 @@ import {
   type ImprovRhythm,
   type LineNote,
 } from '../theory/improvLine'
-import { noteGate, STEPS_PER_BEAT, untilSamePitch, type MelodyNote, type NextNote } from '../theory/melody'
-import { EPS, LEGATO_IMPROV, LEGATO_WRITTEN, barBeats, type Meter } from '../theory/time'
+import { IMPROV_OFFBEAT_LEVEL, noteGate, STEPS_PER_BEAT, type MelodyNote, type NextNote } from '../theory/melody'
+import { EPS, IMPROV_GATE, DEFAULT_GATE, barBeats, type Meter } from '../theory/time'
 import { isOnBeat, isStrongOnset, timelineOf, type ChordTimeline } from '../theory/timeline'
 import type { SceneDrone } from '../theory/droneTypes'
 import type { Bus } from './fx'
@@ -37,7 +37,7 @@ export interface HeardNote {
   // note when a rest follows. Without it, the note's own length.
   room?: number
   // How the note is played when it is not a plain one: a quiet ghost note, or a passing approach note.
-  articulation?: 'ghost' | 'approach'
+  role?: 'ghost' | 'approach'
 }
 
 export type ImprovNote = LineNote & HeardNote
@@ -52,6 +52,12 @@ export interface ImprovLayer {
 export const COMPACT_VIEWS = ['roll', 'notes'] as const
 export type CompactView = (typeof COMPACT_VIEWS)[number]
 
+// The grids of a track's piano roll, in beats: a quarter, an eighth, a sixteenth and a thirty-second note. The grid is a
+// view setting of the track, and absent means the sixteenth.
+export const ROLL_GRIDS = [1, 1 / 2, 1 / 4, 1 / 8] as const
+export type RollGrid = (typeof ROLL_GRIDS)[number]
+export const DEFAULT_ROLL_GRID: RollGrid = 1 / 4
+
 // Tracks added on top of the progression. Only piano rolls exist for now.
 export interface MelodyTrack {
   kind: 'pianoRoll'
@@ -63,6 +69,8 @@ export interface MelodyTrack {
   transpose: number
   // Absent follows the display preference.
   compactView?: CompactView
+  // Absent is DEFAULT_ROLL_GRID.
+  grid?: RollGrid
 }
 
 // The drone patch of a scene and the notes of its four voices on every chord, voice 1 first.
@@ -85,8 +93,6 @@ export interface PlaybackInputs {
   chordRhythms?: string[]
   // The level of each chord, a factor on the velocity of its hits. Absent plays at full level.
   chordLevels?: (number | undefined)[]
-  // Whether each chord is tied into the next one. Absent, or false, re-strikes every chord.
-  chordTies?: (boolean | undefined)[]
   changes?: string
   meter?: Meter
   chords: Chord[]
@@ -175,43 +181,11 @@ function carrier(notes: BassNote[], length: number, cycle: number): Carrier | un
   }
 }
 
-// A note a tie keeps ringing across a chord change: how long, in beats from the start of the chord it rings from, to
-// the end of the first hit of the next chord (or of the chord after it, when that one holds the note on as well).
-export interface HeldNote {
-  midi: number
-  through: number
-}
-
 // How far into a note that started at `at` the run starts, in beats: zero for a note that has not started yet.
 const cutOf = (at: number, from: number) => (from - at > EPS ? from - at : 0)
 
 const compOf = (inputs: PlaybackInputs, index: number) =>
   CHORD_RHYTHMS[inputs.chordRhythms?.[index] ?? inputs.chordRhythm] ?? CHORD_RHYTHMS.sustain
-
-function hitsOf(inputs: PlaybackInputs, index: number, span: ChordSpan) {
-  const comp = compOf(inputs, index)
-  const hits = compHits(comp, span.start, span.length, barBeats(inputs.meter))
-  return { hits, voiced: compNotes(hits, inputs.voicingFor(index).midi, comp.arpeggio) }
-}
-
-// The notes the last hit of a tied chord shares with the chord after it. Those the next chord holds on as well, because
-// it is tied too and strikes once, ring through its own tie.
-export function chordTie(inputs: PlaybackInputs, index: number, spans: ChordSpan[]): HeldNote[] {
-  if (inputs.chordTies?.[index] !== true || !spans[index] || !spans[index + 1] || index + 1 >= inputs.chords.length)
-    return []
-  const { hits, voiced } = hitsOf(inputs, index, spans[index])
-  const next = hitsOf(inputs, index + 1, spans[index + 1])
-  if (hits.length === 0 || next.hits.length === 0) return []
-  const nextMidi = inputs.voicingFor(index + 1).midi
-  const shift = spans[index + 1].start - spans[index].start
-  const onward = next.hits.length === 1 ? chordTie(inputs, index + 1, spans) : []
-  return voiced[hits.length - 1]
-    .filter((n) => nextMidi.includes(n))
-    .map((midi) => ({
-      midi,
-      through: shift + (onward.find((o) => o.midi === midi)?.through ?? next.hits[0].beat + next.hits[0].beats),
-    }))
-}
 
 export const tiesIntoNext = (inputs: PlaybackInputs, index: number, length: number) =>
   inputs.withBass &&
@@ -229,7 +203,6 @@ export function scheduleChord(
   offset = index * barBeats(inputs.meter),
   link: BassLink = { tiedIn: true, tieOut: false },
   heard?: (note: Omit<HeardNote, 'loop'> & { delay: number }) => void,
-  tie: { held?: HeldNote[]; out?: HeldNote[] } = {},
   from = 0,
 ) {
   const comp = compOf(inputs, index)
@@ -238,30 +211,16 @@ export function scheduleChord(
   const level = inputs.chordLevels?.[index] ?? 1
   hits.forEach((h, k) => {
     const stroke = h.kind === 'down' || h.kind === 'up' ? h.kind : undefined
-    const play = (midis: number[], beats: number) => {
-      const cut = cutOf(h.beat, from)
-      if (midis.length > 0 && (cut === 0 || beats - cut > EPS))
-        sink.playChord(
-          midis,
-          (beats - cut) * beat,
-          delay + (h.beat + cut) * beat,
-          inputs.chordSound,
-          h.velocity * level,
-          stroke,
-        )
-    }
-    const struck = k === 0 ? voiced[k].filter((n) => !tie.held?.some((t) => t.midi === n)) : voiced[k]
-    const out = k === hits.length - 1 ? (tie.out ?? []) : []
-    play(
-      struck.filter((n) => !out.some((t) => t.midi === n)),
-      h.beats,
-    )
-    for (const through of new Set(out.map((t) => t.through))) {
-      play(
-        struck.filter((n) => out.some((t) => t.midi === n && t.through === through)),
-        Math.max(h.beats, through - h.beat),
+    const cut = cutOf(h.beat, from)
+    if (cut === 0 || h.beats - cut > EPS)
+      sink.playChord(
+        voiced[k],
+        (h.beats - cut) * beat,
+        delay + (h.beat + cut) * beat,
+        inputs.chordSound,
+        h.velocity * level,
+        stroke,
       )
-    }
   })
   if (inputs.withBass) {
     const bass = inputs.bass[index] ?? []
@@ -272,14 +231,9 @@ export function scheduleChord(
       if (n.tied && link.tiedIn) continue
       const hold = carry && n.beat === carry.beat && n.midi === carry.midi ? carry.hold : n.hold
       const cut = cutOf(n.beat, from)
-      if (cut > 0 && (hold ?? n.beats) - cut <= EPS) continue
-      sink.playBass(
-        n.midi,
-        ((hold ?? n.beats) - cut) * beat * LEGATO_WRITTEN,
-        delay + (n.beat + cut) * beat,
-        inputs.bassSound,
-        n.velocity,
-      )
+      const sounds = (hold ?? n.beats) * beat * DEFAULT_GATE - cut * beat
+      if (cut > 0 && sounds <= EPS * beat) continue
+      sink.playBass(n.midi, sounds, delay + (n.beat + cut) * beat, inputs.bassSound, n.velocity)
       if (cut === 0)
         heard?.({
           midi: n.midi,
@@ -287,7 +241,7 @@ export function scheduleChord(
           beat: offset + n.beat,
           beats: hold ?? n.beats,
           room: Math.min(...line.filter((m) => m.beat > n.beat + EPS).map((m) => m.beat), length) - n.beat,
-          articulation: n.role === 'ghost' || n.role === 'approach' ? n.role : undefined,
+          role: n.role === 'ghost' || n.role === 'approach' ? n.role : undefined,
         })
     }
   }
@@ -312,11 +266,11 @@ function scheduleMelodies(
       if ((at < -EPS && from === undefined) || at >= window - EPS) continue
       const beats = Math.min(n.length / STEPS_PER_BEAT, end - onset)
       const cut = from === undefined ? 0 : cutOf(at, from)
-      const until = n.articulation === 'legato' ? untilSamePitch(track.notes, n) : Infinity
-      if (cut > 0 && (beats - cut <= EPS || until - cut <= EPS)) continue
+      const sounds = noteGate(track.notes, n, beats, beat) - cut * beat
+      if (cut > 0 && sounds <= EPS * beat) continue
       sink.playMelody(
         n.midi + track.transpose,
-        noteGate(n, beats - cut, beat, LEGATO_WRITTEN, until - cut),
+        sounds,
         delay + (at + cut) * beat,
         track.sound,
         n.velocity ?? 1,
@@ -492,7 +446,7 @@ interface Run {
   current: PlaybackInputs
   lay: Layout
   chordIndex: number
-  // The chord the first pass began at, whose tie from the one before it was never heard.
+  // The chord the first pass began at, whose bass tie from the one before it was never heard.
   firstIndex: number
   chordTime: number
   drumTime: number
@@ -759,7 +713,6 @@ export function createTransport({
           tieOut: tiesIntoNext(current, i, span.length),
         }
         const loop = pass
-        const held = i > 0 && i !== r.firstIndex ? chordTie(current, i - 1, spans) : undefined
         const first = r.resumed && i === r.firstIndex
         const heard = (n: Omit<HeardNote, 'loop'> & { delay: number }) => {
           if (late(n.delay)) return
@@ -770,7 +723,7 @@ export function createTransport({
               beat: n.beat,
               beats: n.beats,
               room: n.room,
-              articulation: n.articulation,
+              role: n.role,
             }),
           )
         }
@@ -784,7 +737,6 @@ export function createTransport({
           span.start,
           link,
           heard,
-          { held, out: chordTie(current, i, spans) },
           first ? r.skip + span.length - nominal : 0,
         )
         scheduleMelodies(
@@ -869,7 +821,13 @@ export function createTransport({
           const beats = rhythmLength(rhythm, c.index, bar)
           c.prev = n
           c.dir = result.dir
-          player.playMelody(n.midi, beats * beat * LEGATO_IMPROV, time - now, layer.sound, isOnBeat(onset) ? 1 : 0.8)
+          player.playMelody(
+            n.midi,
+            beats * beat * IMPROV_GATE,
+            time - now,
+            layer.sound,
+            isOnBeat(onset) ? 1 : IMPROV_OFFBEAT_LEVEL,
+          )
           if (head && !late(time - now)) {
             const signalled: ImprovNote = {
               ...n,

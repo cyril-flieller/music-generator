@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RHYTHMS, bassLine, type BassNote } from '../theory/bass'
-import { CHORD_RHYTHMS, CHANGE_PATTERNS, chordSpans } from '../theory/comping'
+import { CHORD_RHYTHMS } from '../theory/comping'
 import { DRUM_PATTERNS, DRUM_VOICES, patternRows, type DrumVoice, type Hit } from '../theory/drums'
 import {
   CMAJ,
@@ -19,7 +19,6 @@ import {
 import { IMPROV_RHYTHMS } from '../theory/improvLine'
 import type { MelodyNote, NextNote } from '../theory/melody'
 import {
-  chordTie,
   createTransport,
   scheduleChord,
   scheduleDrums,
@@ -64,6 +63,18 @@ describe('scheduleBar chords', () => {
     scheduleBar(inputs({ chordRhythm: 'halves', chordLevels: [0.5] }), 0, DELAY, 2)
     expect(playChord).toHaveBeenNthCalledWith(1, CMAJ, 1, DELAY, 'keys', 0.5, undefined)
     expect(playChord).toHaveBeenNthCalledWith(2, CMAJ, 1, DELAY + 1, 'keys', 0.425, undefined)
+  })
+
+  it('leaves the bass and the drums at their own level whatever the level of the chord', () => {
+    const base = { withBass: true, withDrums: true, bass: [[bassNote(0, 2, 36), bassNote(2, 2, 43)], []] }
+    const calls = () => [vi.mocked(playBass).mock.calls, vi.mocked(playDrum).mock.calls]
+    scheduleBar(inputs(base), 0, DELAY, BAR)
+    const plain = calls()
+    resetPlayback()
+    scheduleBar(inputs({ ...base, chordLevels: [0.2, 0.2] }), 0, DELAY, BAR)
+    expect(plain[0].length).toBeGreaterThan(0)
+    expect(plain[1].length).toBeGreaterThan(0)
+    expect(calls()).toEqual(plain)
   })
 
   it('plays a chord without a level exactly as before', () => {
@@ -194,100 +205,6 @@ describe('shortened chords', () => {
   })
 })
 
-describe('tied chords', () => {
-  const C = [60, 64, 67]
-  const F = [60, 65, 69]
-  const spans = chordSpans(3, CHANGE_PATTERNS.bar)
-  const three = (over: Partial<PlaybackInputs> = {}, voicings: number[][] = [C, F, C]) =>
-    inputs({
-      chords: [...chords, ...chords.slice(0, 1)],
-      bass: [[], [], []],
-      voicingFor: (i) => ({ midi: voicings[i] }),
-      ...over,
-    })
-  const chordAt = (i: PlaybackInputs, index: number) => {
-    vi.mocked(playChord).mockClear()
-    scheduleChord(sink, i, index, 0, 1, 4, index * 4, undefined, undefined, {
-      held: index > 0 ? chordTie(i, index - 1, spans) : undefined,
-      out: chordTie(i, index, spans),
-    })
-    return vi.mocked(playChord).mock.calls.map(([midis, duration, delay]) => [midis, duration, delay])
-  }
-
-  it('keeps the shared notes ringing through the first hit of the next chord and strikes the others as usual', () => {
-    const i = three({ chordTies: [true, false, false] })
-    expect(chordAt(i, 0)).toEqual([
-      [[64, 67], 4, 0],
-      [[60], 8, 0],
-    ])
-    expect(chordAt(i, 1)).toEqual([[[65, 69], 4, 0]])
-  })
-
-  it('plays two identical chords tied as one held chord', () => {
-    const i = three({ chordTies: [true, false, false] }, [C, C, C])
-    expect(chordAt(i, 0)).toEqual([[C, 8, 0]])
-    expect(chordAt(i, 1)).toEqual([])
-  })
-
-  it('carries a hold through a run of tied chords, striking once', () => {
-    const i = three({ chordTies: [true, true, false] }, [C, C, C])
-    expect(chordAt(i, 0)).toEqual([[C, 12, 0]])
-    expect(chordAt(i, 1)).toEqual([])
-    expect(chordAt(i, 2)).toEqual([])
-  })
-
-  it('strikes the next chord in full when no note is shared', () => {
-    const i = three({ chordTies: [true, false, false] }, [C, [62, 65, 71], C])
-    expect(chordAt(i, 0)).toEqual([[C, 4, 0]])
-    expect(chordAt(i, 1)).toEqual([[[62, 65, 71], 4, 0]])
-  })
-
-  it('plays an untied chord exactly as before', () => {
-    const tied = three({ chordTies: [false, undefined, false] })
-    const plain = three()
-    expect(chordAt(tied, 0)).toEqual(chordAt(plain, 0))
-    expect(chordAt(tied, 1)).toEqual(chordAt(plain, 1))
-    expect(chordAt(plain, 0)).toEqual([[C, 4, 0]])
-  })
-
-  it('cannot tie the last chord out', () => {
-    const i = three({ chordTies: [false, false, true] })
-    expect(chordTie(i, 2, spans)).toEqual([])
-    expect(chordAt(i, 2)).toEqual([[C, 4, 0]])
-  })
-
-  it('extends only the last hit of a chord and spares the first hit of the next one', () => {
-    const i = three({ chordTies: [true, false, false], chordRhythm: 'halves' }, [C, F, C])
-    const first = chordAt(i, 0)
-    expect(first[0]).toEqual([C, 2, 0])
-    expect(first.slice(1)).toEqual([
-      [[64, 67], 2, 2],
-      [[60], 4, 2],
-    ])
-    expect(chordAt(i, 1)).toEqual([
-      [[65, 69], 2, 0],
-      [F, 2, 2],
-    ])
-  })
-
-  it('holds a shared arpeggio note over the change and does not strike it again', () => {
-    const next = [64, 67, 72]
-    const i = three({ chordTies: [true, false, false], chordRhythm: 'arpUp' }, [C, next, C])
-    const calls = chordAt(i, 0)
-    expect(calls).toHaveLength(8)
-    expect(calls[7]).toEqual([[64], 1, 3.5])
-    expect(chordAt(i, 1)[0]).toEqual([[67], 0.5, 0.5])
-    expect(chordTie(three({ chordTies: [true, false, false], chordRhythm: 'arpUp' }, [C, F, C]), 0, spans)).toEqual([])
-  })
-
-  it('plays nothing for the first hit of the next chord when it only holds shared notes, whatever the rhythm', () => {
-    const i = three({ chordTies: [true, false, false], chordRhythm: 'quarters' }, [C, C, C])
-    const next = chordAt(i, 1)
-    expect(next.every(([, , delay]) => (delay as number) > 0)).toBe(true)
-    expect(next).toHaveLength(3)
-  })
-})
-
 describe('transport', () => {
   const start = (overrides: Partial<PlaybackInputs> = {}) => {
     const live = { current: inputs({ bpm: 120, ...overrides }) }
@@ -312,30 +229,6 @@ describe('transport', () => {
     vi.useRealTimers()
   })
 
-  it('holds the shared notes of a tied chord across the change when it plays', () => {
-    const { transport } = start({
-      chordTies: [true, false],
-      voicingFor: (i) => ({ midi: i === 0 ? [60, 64, 67] : [60, 65, 69] }),
-    })
-    transport.play()
-    advance(5)
-    expect(only('chord').map((e) => [e.args[0], e.args[1], round(e.at - 0.08)])).toEqual([
-      [[64, 67], 4 * 0.5, 0],
-      [[60], 8 * 0.5, 0],
-      [[65, 69], 4 * 0.5, 2],
-    ])
-  })
-
-  it('strikes every note of a tied chord when the run starts on the chord it is tied into', () => {
-    const { transport } = start({
-      chordTies: [true, false],
-      voicingFor: (i) => ({ midi: i === 0 ? [60, 64, 67] : [60, 65, 69] }),
-    })
-    transport.play({ startAt: 4 })
-    advance(3)
-    expect(only('chord').map((e) => e.args[0])).toEqual([[60, 65, 69]])
-  })
-
   it('keeps its pending timer set bounded across many loops', () => {
     const { transport } = start({ loop: true, withDrums: true })
     transport.play()
@@ -352,10 +245,10 @@ describe('transport', () => {
         id: 3,
         name: 'Roll',
         notes: [
-          { midi: 72, step: 0, length: 2 },
-          { midi: 74, step: 6, length: 2 },
-          { midi: 76, step: 10, length: 2 },
-          { midi: 77, step: 12, length: 6 },
+          { midi: 72, step: 0, length: 4 },
+          { midi: 74, step: 12, length: 4 },
+          { midi: 76, step: 20, length: 4 },
+          { midi: 77, step: 24, length: 12 },
         ],
         sound: 'lead',
         on: true,
@@ -427,9 +320,9 @@ describe('transport', () => {
         id: 3,
         name: 'Roll',
         notes: [
-          { midi: 72, step: 0, length: 4 },
-          { midi: 74, step: 8, length: 4 },
-          { midi: 76, step: 12, length: 12 },
+          { midi: 72, step: 0, length: 8 },
+          { midi: 74, step: 16, length: 8 },
+          { midi: 76, step: 24, length: 24 },
         ],
         sound: 'lead',
         on: true,
@@ -678,7 +571,7 @@ describe('transport', () => {
       const { transport } = start({ withBass: true, bass, onBassNote })
       transport.play()
       advance(4)
-      expect(onBassNote.mock.calls.map(([n]) => n.articulation)).toEqual([undefined, 'ghost', 'approach'])
+      expect(onBassNote.mock.calls.map(([n]) => n.role)).toEqual([undefined, 'ghost', 'approach'])
     })
 
     it('does not signal a note that continues a tied one, nor anything without bass', () => {
@@ -788,25 +681,25 @@ describe('transport', () => {
     const melody = () => only('melody').map((e) => [e.at, e.args[0], round(e.args[1] as number)])
 
     it('plays a note that spans a chord change once, at its full length', () => {
-      const { transport } = start({ melodies: [track([{ midi: 72, step: 12, length: 12 }])] })
+      const { transport } = start({ melodies: [track([{ midi: 72, step: 24, length: 24 }])] })
       transport.play()
       advance(4)
-      expect(melody()).toEqual([[round(0.08 + 3 * 0.5), 72, round(3 * 0.5 * 0.95)]])
+      expect(melody()).toEqual([[round(0.08 + 3 * 0.5), 72, 3 * 0.5]])
     })
 
     it('caps a note that crosses the end of the progression at that end', () => {
-      const { transport } = start({ melodies: [track([{ midi: 72, step: 28, length: 12 }])] })
+      const { transport } = start({ melodies: [track([{ midi: 72, step: 56, length: 24 }])] })
       transport.play()
       advance(5)
-      expect(melody()).toEqual([[round(0.08 + 7 * 0.5), 72, round(1 * 0.5 * 0.95)]])
+      expect(melody()).toEqual([[round(0.08 + 7 * 0.5), 72, 0.5]])
     })
 
-    it('plays a note without expression at full level with the usual gate', () => {
-      const { transport } = start({ melodies: [track([{ midi: 72, step: 0, length: 4 }])] })
+    it('plays a note at full level for its written length', () => {
+      const { transport } = start({ melodies: [track([{ midi: 72, step: 0, length: 8 }])] })
       transport.play()
       advance(2)
       const [event] = only('melody')
-      expect(event.args[1]).toBeCloseTo(0.5 * 0.95)
+      expect(event.args[1]).toBeCloseTo(0.5)
       expect(event.args[4]).toBe(1)
     })
 
@@ -814,8 +707,8 @@ describe('transport', () => {
       const { transport } = start({
         melodies: [
           track([
-            { midi: 72, step: 0, length: 4, velocity: 0.4 },
-            { midi: 74, step: 4, length: 4 },
+            { midi: 72, step: 0, length: 8, velocity: 0.4 },
+            { midi: 74, step: 8, length: 8 },
           ]),
         ],
       })
@@ -824,50 +717,40 @@ describe('transport', () => {
       expect(only('melody').map((e) => e.args[4])).toEqual([0.4, 1])
     })
 
-    it('holds a legato note to its full length and a staccato note to about half', () => {
+    it('sounds a note for exactly its written length, short or long', () => {
       const { transport } = start({
         melodies: [
           track([
-            { midi: 72, step: 0, length: 4, articulation: 'legato' },
-            { midi: 74, step: 4, length: 4, articulation: 'staccato' },
-            { midi: 76, step: 8, length: 4 },
+            { midi: 72, step: 0, length: 8 },
+            { midi: 74, step: 8, length: 2 },
+            { midi: 76, step: 16, length: 8 },
           ]),
         ],
       })
       transport.play()
       advance(4)
-      const gates = only('melody').map((e) => e.args[1] as number)
-      expect(gates[0]).toBeCloseTo(0.5)
-      expect(gates[1]).toBeCloseTo(0.5 * 0.95 * 0.5)
-      expect(gates[2]).toBeCloseTo(0.5 * 0.95)
+      expect(only('melody').map((e) => round(e.args[1] as number))).toEqual([0.5, 0.125, 0.5])
     })
 
-    it('does not let a legato note run into the same pitch struck again', () => {
+    it('does not let a note run into the same pitch struck again', () => {
       const { transport } = start({
         melodies: [
           track([
-            { midi: 72, step: 0, length: 8, articulation: 'legato' },
-            { midi: 72, step: 4, length: 4 },
+            { midi: 72, step: 0, length: 16 },
+            { midi: 72, step: 8, length: 8 },
           ]),
         ],
       })
       transport.play()
       advance(3)
-      expect(only('melody').map((e) => round(e.args[1] as number))).toEqual([0.5, round(0.5 * 0.95)])
-    })
-
-    it('caps a legato note at the end of the progression', () => {
-      const { transport } = start({ melodies: [track([{ midi: 72, step: 28, length: 12, articulation: 'legato' }])] })
-      transport.play()
-      advance(5)
-      expect(melody()).toEqual([[round(0.08 + 7 * 0.5), 72, round(1 * 0.5)]])
+      expect(only('melody').map((e) => round(e.args[1] as number))).toEqual([0.5, 0.5])
     })
 
     it('plays a note on the chord boundary from the chord it starts in', () => {
-      const { transport } = start({ melodies: [track([{ midi: 72, step: 16, length: 4 }])] })
+      const { transport } = start({ melodies: [track([{ midi: 72, step: 32, length: 8 }])] })
       transport.play()
       advance(4)
-      expect(melody()).toEqual([[round(0.08 + 4 * 0.5), 72, round(0.5 * 0.95)]])
+      expect(melody()).toEqual([[round(0.08 + 4 * 0.5), 72, 0.5]])
     })
   })
 
@@ -1006,16 +889,14 @@ describe('transport', () => {
         kind: 'pianoRoll',
         id: 3,
         name: 'Roll',
-        notes: [{ midi: 72, step: 28, length: 12 }],
+        notes: [{ midi: 72, step: 56, length: 24 }],
         sound: 'lead',
         on: true,
         transpose: 0,
       }
       song(() => [seg('a', { melodies: [track] }), seg('b')])
       advance(5)
-      expect(only('melody').map((e) => [e.at, round(e.args[1] as number)])).toEqual([
-        [round(0.08 + 7 * 0.5), round(1 * 0.5 * 0.95)],
-      ])
+      expect(only('melody').map((e) => [e.at, round(e.args[1] as number)])).toEqual([[round(0.08 + 7 * 0.5), 0.5]])
     })
 
     it('ignores the improv layer', () => {
@@ -1107,14 +988,14 @@ describe('transport', () => {
           kind: 'pianoRoll',
           id: 3,
           name: 'Roll',
-          notes: [{ midi: 72, step: 0, length: 4 }],
+          notes: [{ midi: 72, step: 0, length: 8 }],
           sound: 'lead',
           on: true,
           transpose: 0,
         }
         song(() => [seg('a'), slow('b', { melodies: [track] })])
         advance(10)
-        expect(only('melody').map((e) => [e.at, round(e.args[1] as number)])).toEqual([[4.08, round(1 * 1 * 0.95)]])
+        expect(only('melody').map((e) => [e.at, round(e.args[1] as number)])).toEqual([[4.08, 1]])
       })
 
       it('keeps the tempo of a scene shared by two parts, across repeats and the loop wrap', () => {

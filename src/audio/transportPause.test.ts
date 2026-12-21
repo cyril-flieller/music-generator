@@ -3,7 +3,7 @@ import { defaultDrone } from '../song/scene'
 import { advance, bassNote, chords, clock, inputs, played, resetPlayback, round, sink, timers } from '../test/playback'
 import type { SceneDrone } from '../theory/droneTypes'
 import { DRUM_PATTERNS, patternRows } from '../theory/drums'
-import { LEGATO_WRITTEN } from '../theory/time'
+import { DEFAULT_GATE } from '../theory/time'
 import {
   createTransport,
   type DroneEvent,
@@ -225,7 +225,7 @@ describe('resume on a scene', () => {
     advance(0.2)
     const [note] = only('bass')
     expect(note.args[0]).toBe(36)
-    expect(note.args[1]).toBeCloseTo((4 - beat) * BEAT * LEGATO_WRITTEN, 6)
+    expect(note.args[1]).toBeCloseTo((4 * DEFAULT_GATE - beat) * BEAT, 6)
   })
 
   it('plays the drums from the paused beat, on the bars they already had', () => {
@@ -249,11 +249,11 @@ describe('resume on a scene', () => {
       on: true,
       transpose: 0,
       sound: 'lead',
-      // Steps are sixteenths: a note from beat 0 to 3, one from beat 2 to 2.5, one starting at beat 4.
+      // Steps are 32nds: a note from beat 0 to 3, one from beat 2 to 2.5, one starting at beat 4.
       notes: [
-        { midi: 72, step: 0, length: 12 },
-        { midi: 74, step: 8, length: 2 },
-        { midi: 76, step: 16, length: 4 },
+        { midi: 72, step: 0, length: 24 },
+        { midi: 74, step: 16, length: 4 },
+        { midi: 76, step: 32, length: 8 },
       ],
     }
     const t = start({ melodies: [track] })
@@ -268,10 +268,38 @@ describe('resume on a scene', () => {
     advance(3)
     const melody = only('melody').map((e) => [e.args[0], round(e.at - at), round(e.args[1] as number)])
     expect(melody).toEqual([
-      [72, 0, round((3 - beat) * BEAT * LEGATO_WRITTEN)],
-      [74, round((2 - beat) * BEAT), round(0.5 * BEAT * LEGATO_WRITTEN)],
-      [76, round((4 - beat) * BEAT), round(BEAT * LEGATO_WRITTEN)],
+      [72, 0, round((3 - beat) * BEAT)],
+      [74, round((2 - beat) * BEAT), round(0.5 * BEAT)],
+      [76, round((4 - beat) * BEAT), round(BEAT)],
     ])
+  })
+
+  it('does not replay a note that was cut short by its own pitch and already ended, only the one that still rings', () => {
+    const track = {
+      kind: 'pianoRoll' as const,
+      id: 1,
+      name: 'Lead',
+      on: true,
+      transpose: 0,
+      sound: 'lead',
+      notes: [
+        { midi: 72, step: 0, length: 16 },
+        { midi: 72, step: 8, length: 24 },
+      ],
+    }
+    const t = start({ melodies: [track] })
+    t.transport.play()
+    advance(1.2)
+    const beat = t.transport.position() as number
+    expect(beat).toBeGreaterThan(2)
+    t.transport.pause()
+    advance(1)
+    played.length = 0
+    t.transport.resume()
+    advance(2)
+    const melody = only('melody')
+    expect(melody).toHaveLength(1)
+    expect(melody[0].args[1]).toBeCloseTo((4 - beat) * BEAT, 6)
   })
 
   it('resumes on the chord that holds the beat when the progression changed meanwhile', () => {

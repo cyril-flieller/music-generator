@@ -1,5 +1,11 @@
+.transport-play {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+}
+
 .play-button {
-  min-width: 96px;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--mantine-color-teal-6) 35%, transparent);
 }
 
@@ -102,7 +108,7 @@
 @media (max-width: 48em) {
   .transport {
     padding: 6px;
-    gap: 4px;
+    gap: 4px 2px;
   }
 
   .transport-now {
@@ -115,11 +121,11 @@
   .transport-tools {
     order: 1;
     margin-left: auto;
-    gap: 4px;
+    gap: 3px;
   }
 
-  .toolbar .play-button {
-    min-width: 0;
+  .transport-play {
+    gap: 2px;
   }
 }
 

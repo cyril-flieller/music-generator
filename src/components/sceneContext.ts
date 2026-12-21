@@ -28,6 +28,8 @@ export interface SceneContext {
   playing: number | null
   // The same, only while the progression itself plays and not just the improv layer.
   mainPlaying: number | null
+  // The playback is paused: the chord under the playhead is the one it stopped at.
+  paused?: boolean
   position: Position
   // The chord picked in the Chords module: the others show it while nothing plays, and Play starts there.
   selected: number | null

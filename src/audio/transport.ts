@@ -23,6 +23,8 @@ export const LATE_TOLERANCE = 0.05
 // The longest a drone keeps ringing past the end of its scene when its fade out could not be planned before: enough to
 // avoid a click, well under a bar.
 const DRONE_TAIL = 0.25
+// The fade in of a drone that comes back after a pause, whatever the fade in of its patch: the pad was already there.
+const DRONE_RESUME_FADE = 0.3
 
 // A note as the scheduler decided it: which pass over the progression it belongs to (a new id at every wrap and every
 // start), where it starts in that pass and how long it lasts, both in beats.
@@ -115,7 +117,8 @@ export interface Segment {
   repeat: number
 }
 
-// startAt is a beat of the progression: the run begins at the chord that starts there, or the last one before it.
+// startAt is a beat of the progression: the run begins at the chord that starts there, or the last one before it. A run
+// that continues after a pause (see Transport.resume) is the only one that starts mid-chord.
 export type PlayOptions = Partial<PlaybackInputs> & { segments?: () => Segment[]; startAt?: number }
 
 export interface SongPosition {
@@ -179,6 +182,9 @@ export interface HeldNote {
   through: number
 }
 
+// How far into a note that started at `at` the run starts, in beats: zero for a note that has not started yet.
+const cutOf = (at: number, from: number) => (from - at > EPS ? from - at : 0)
+
 const compOf = (inputs: PlaybackInputs, index: number) =>
   CHORD_RHYTHMS[inputs.chordRhythms?.[index] ?? inputs.chordRhythm] ?? CHORD_RHYTHMS.sustain
 
@@ -224,6 +230,7 @@ export function scheduleChord(
   link: BassLink = { tiedIn: true, tieOut: false },
   heard?: (note: Omit<HeardNote, 'loop'> & { delay: number }) => void,
   tie: { held?: HeldNote[]; out?: HeldNote[] } = {},
+  from = 0,
 ) {
   const comp = compOf(inputs, index)
   const hits = compHits(comp, offset, length, barBeats(inputs.meter))
@@ -232,8 +239,16 @@ export function scheduleChord(
   hits.forEach((h, k) => {
     const stroke = h.kind === 'down' || h.kind === 'up' ? h.kind : undefined
     const play = (midis: number[], beats: number) => {
-      if (midis.length > 0)
-        sink.playChord(midis, beats * beat, delay + h.beat * beat, inputs.chordSound, h.velocity * level, stroke)
+      const cut = cutOf(h.beat, from)
+      if (midis.length > 0 && (cut === 0 || beats - cut > EPS))
+        sink.playChord(
+          midis,
+          (beats - cut) * beat,
+          delay + (h.beat + cut) * beat,
+          inputs.chordSound,
+          h.velocity * level,
+          stroke,
+        )
     }
     const struck = k === 0 ? voiced[k].filter((n) => !tie.held?.some((t) => t.midi === n)) : voiced[k]
     const out = k === hits.length - 1 ? (tie.out ?? []) : []
@@ -256,21 +271,24 @@ export function scheduleChord(
     for (const n of line) {
       if (n.tied && link.tiedIn) continue
       const hold = carry && n.beat === carry.beat && n.midi === carry.midi ? carry.hold : n.hold
+      const cut = cutOf(n.beat, from)
+      if (cut > 0 && (hold ?? n.beats) - cut <= EPS) continue
       sink.playBass(
         n.midi,
-        (hold ?? n.beats) * beat * LEGATO_WRITTEN,
-        delay + n.beat * beat,
+        ((hold ?? n.beats) - cut) * beat * LEGATO_WRITTEN,
+        delay + (n.beat + cut) * beat,
         inputs.bassSound,
         n.velocity,
       )
-      heard?.({
-        midi: n.midi,
-        delay: delay + n.beat * beat,
-        beat: offset + n.beat,
-        beats: hold ?? n.beats,
-        room: Math.min(...line.filter((m) => m.beat > n.beat + EPS).map((m) => m.beat), length) - n.beat,
-        articulation: n.role === 'ghost' || n.role === 'approach' ? n.role : undefined,
-      })
+      if (cut === 0)
+        heard?.({
+          midi: n.midi,
+          delay: delay + n.beat * beat,
+          beat: offset + n.beat,
+          beats: hold ?? n.beats,
+          room: Math.min(...line.filter((m) => m.beat > n.beat + EPS).map((m) => m.beat), length) - n.beat,
+          articulation: n.role === 'ghost' || n.role === 'approach' ? n.role : undefined,
+        })
     }
   }
 }
@@ -283,24 +301,23 @@ function scheduleMelodies(
   offset: number,
   window: number,
   end: number,
+  from?: number,
 ) {
   for (const track of inputs.melodies ?? []) {
     if (!track.on) continue
     for (const n of track.notes) {
       const onset = n.step / STEPS_PER_BEAT
       const at = onset - offset
-      if (at < -EPS || at >= window - EPS) continue
+      // A run that continues after a pause also takes the notes that began in an earlier chord and still ring.
+      if ((at < -EPS && from === undefined) || at >= window - EPS) continue
       const beats = Math.min(n.length / STEPS_PER_BEAT, end - onset)
+      const cut = from === undefined ? 0 : cutOf(at, from)
+      const until = n.articulation === 'legato' ? untilSamePitch(track.notes, n) : Infinity
+      if (cut > 0 && (beats - cut <= EPS || until - cut <= EPS)) continue
       sink.playMelody(
         n.midi + track.transpose,
-        noteGate(
-          n,
-          beats,
-          beat,
-          LEGATO_WRITTEN,
-          n.articulation === 'legato' ? untilSamePitch(track.notes, n) : Infinity,
-        ),
-        delay + at * beat,
+        noteGate(n, beats - cut, beat, LEGATO_WRITTEN, until - cut),
+        delay + (at + cut) * beat,
         track.sound,
         n.velocity ?? 1,
         sink.trackBus(track.id),
@@ -309,13 +326,21 @@ function scheduleMelodies(
   }
 }
 
-export function scheduleDrums(sink: Player, inputs: PlaybackInputs, delay: number, bar: number, until = Infinity) {
+export function scheduleDrums(
+  sink: Player,
+  inputs: PlaybackInputs,
+  delay: number,
+  bar: number,
+  until = Infinity,
+  from = 0,
+) {
   if (!inputs.withDrums) return
   const steps = inputs.drumRows.kick.length
   for (const voice of DRUM_VOICES) {
     inputs.drumRows[voice].forEach((hit, k) => {
       const at = (k * bar) / steps
-      if (hit !== '.' && at < until - EPS) sink.playDrum(voice, inputs.drumKit, delay + at, velocity(hit))
+      if (hit !== '.' && at < until - EPS && at >= from - EPS)
+        sink.playDrum(voice, inputs.drumKit, delay + at, velocity(hit))
     })
   }
 }
@@ -330,11 +355,19 @@ export interface TransportOptions {
   onSegment?: (partId: string | null, rep: number) => void
   // The tempo of a song segment, called when that segment becomes audible.
   onTempo?: (bpm: number) => void
+  // Called whenever the transport enters or leaves the paused state.
+  onPaused?: (paused: boolean) => void
 }
 
 export interface Transport {
   play: (overrides?: PlayOptions) => void
   stop: () => void
+  // Silences everything and keeps the place that was heard: position(), songPosition() and the chord reported by
+  // onPlaying stay there until resume() or stop(). Does nothing unless a run is playing.
+  pause: () => void
+  // Carries on from the paused place, in the same part and repeat of a song, with what the inputs hold now.
+  resume: () => void
+  paused: () => boolean
   running: () => boolean
   resumeMain: () => void
   // Where playback is in the progression, in beats from the first chord, as heard right now.
@@ -354,6 +387,29 @@ interface Head {
   pass: number
   partId?: string
   rep?: number
+}
+
+// Where a run starts: the beat of the progression (or of the part, in a song), exactly when it continues after a pause.
+interface Start {
+  beat: number
+  resumed: boolean
+  partId?: string
+  rep?: number
+  // The bars the drone clock had counted, so that it carries on from there.
+  droneBars?: number | null
+}
+
+interface Origin {
+  beat: number
+  chordIndex: number
+  partId?: string
+  rep?: number
+}
+
+interface Pause extends Origin {
+  droneBars: number | null
+  // Set for a song: how to get its parts again.
+  segments?: () => Segment[]
 }
 
 interface SegmentStart {
@@ -456,6 +512,11 @@ interface Run {
   droneClock: { time: number; bars: number; bpm: number; beats: number }[]
   improv: ImprovCursor
   seg: SongCursor
+  // When the first sound is due, and how far into its chord that is: more than zero for a run that continues after a pause.
+  t0: number
+  skip: number
+  resumed: boolean
+  origin: Origin
 }
 
 export function createTransport({
@@ -467,6 +528,7 @@ export function createTransport({
   onBarStart,
   onSegment,
   onTempo,
+  onPaused,
 }: TransportOptions): Transport {
   const player = upcoming(sink)
   let scheduler: number | null = null
@@ -476,6 +538,13 @@ export function createTransport({
   let improvEnabled = false
   let improvGeneration = 0
   let segmentShown = false
+  let suspended: Pause | null = null
+
+  const hold = (next: Pause | null) => {
+    const changed = (suspended !== null) !== (next !== null)
+    suspended = next
+    if (changed) onPaused?.(next !== null)
+  }
 
   const stopScheduler = () => {
     if (scheduler !== null) timers.clearInterval(scheduler)
@@ -527,9 +596,9 @@ export function createTransport({
     droneRelease(r, delay, r.drone ? Math.min(r.drone.notes.fadeOut * barSeconds(r.current), DRONE_TAIL) : 0)
 
   // A new patch starts with its fade in, or takes over from the one sounding with the glide time.
-  const dronePatch = (r: Run, patch: SceneDrone, delay: number) => {
+  const dronePatch = (r: Run, patch: SceneDrone, delay: number, back = false) => {
     const bars = r.drone ? Math.max(patch.notes.glide, 0.25) : patch.notes.fadeIn
-    const fade = bars * barSeconds(r.current)
+    const fade = back ? Math.min(bars * barSeconds(r.current), DRONE_RESUME_FADE) : bars * barSeconds(r.current)
     sink.drone({ type: 'patch', patch, fade }, Math.max(0, delay))
     r.drone = patch
     r.droneReady = audioNow() + Math.max(0, delay) + fade
@@ -557,22 +626,24 @@ export function createTransport({
     const first = Math.max(r.sceneStart, Math.min(r.droneReady, mid))
     const begin = Math.max(first, end - r.drone.notes.fadeOut * barSeconds(r.current))
     if (begin >= r.chordTime + lengths[i] * beat - EPS) return
-    const at = Math.max(begin, r.chordTime)
+    const at = Math.max(begin, r.chordTime, r.t0)
     droneRelease(r, at - now, end - at)
     r.droneEnding = true
   }
 
   // At the start of every chord: the notes of the chord, the clock, and a patch or a release when the drone changes.
   const droneChord = (r: Run, i: number, now: number) => {
-    const delay = r.chordTime - now
+    const delay = Math.max(r.chordTime, r.t0) - now
     const d = r.current.mainOn !== false && !r.mainDone ? r.current.drone : null
     if (!d) return droneStop(r, delay)
-    if (d.patch !== r.drone && !r.droneEnding) dronePatch(r, d.patch, delay)
+    const first = i === r.firstIndex
+    if (d.patch !== r.drone && !r.droneEnding) dronePatch(r, d.patch, delay, r.resumed && first)
     const at = Math.max(0, delay)
     const { bpm } = r.current
     const beats = r.lay.bar
-    sink.drone({ type: 'clock', bars: r.droneBars, bpm, beats }, at)
-    r.droneClock.push({ time: audioNow() + at, bars: r.droneBars, bpm, beats })
+    const bars = r.droneBars + (first ? r.skip / beats : 0)
+    sink.drone({ type: 'clock', bars, bpm, beats }, at)
+    r.droneClock.push({ time: audioNow() + at, bars, bpm, beats })
     sink.drone({ type: 'notes', voices: d.voicings[i] ?? [], glide: d.patch.notes.glide * barSeconds(r.current) }, at)
     droneFade(r, i, now)
   }
@@ -593,20 +664,25 @@ export function createTransport({
     onSegment?.(null, 0)
   }
 
-  const stop = () => {
+  const halt = () => {
     stopScheduler()
     pending.forEach((id) => timers.clearTimeout(id))
     pending.clear()
     sink.stopAll()
+  }
+
+  const stop = () => {
+    halt()
+    hold(null)
     onPlaying(null)
     clearSegment()
     live.current.onImprovNote?.(null)
   }
 
-  const enter = (r: Run, time: number, now: number): boolean => {
+  const enter = (r: Run, time: number, now: number, to?: { index: number; rep: number }): boolean => {
     const { seg } = r
     const fresh = r.segments().filter((s) => s.inputs.chords.length > 0)
-    const up = following(seg, fresh, live.current.loop === true)
+    const up = to ?? following(seg, fresh, live.current.loop === true)
     if (!up) {
       droneStop(r, time - now)
       return false
@@ -684,6 +760,7 @@ export function createTransport({
         }
         const loop = pass
         const held = i > 0 && i !== r.firstIndex ? chordTie(current, i - 1, spans) : undefined
+        const first = r.resumed && i === r.firstIndex
         const heard = (n: Omit<HeardNote, 'loop'> & { delay: number }) => {
           if (late(n.delay)) return
           later(n.delay, () =>
@@ -697,11 +774,29 @@ export function createTransport({
             }),
           )
         }
-        scheduleChord(followed(r), current, i, start - now, beat, span.length, span.start, link, heard, {
-          held,
-          out: chordTie(current, i, spans),
-        })
-        scheduleMelodies(player, current, r.chordTime - now, beat, starts[i], nominal, total)
+        scheduleChord(
+          followed(r),
+          current,
+          i,
+          start - now,
+          beat,
+          span.length,
+          span.start,
+          link,
+          heard,
+          { held, out: chordTie(current, i, spans) },
+          first ? r.skip + span.length - nominal : 0,
+        )
+        scheduleMelodies(
+          player,
+          current,
+          r.chordTime - now,
+          beat,
+          starts[i],
+          nominal,
+          total,
+          first ? r.skip : undefined,
+        )
       }
       r.droneBars += nominal / lay.bar
       r.heads.push({
@@ -734,7 +829,8 @@ export function createTransport({
       }
       const bar = (60 / source.bpm) * barBeats(source.meter)
       const until = Math.min(r.endTime, cap, r.mainDone ? r.mainEnd : Infinity) - r.drumTime
-      if (source.mainOn !== false && until > EPS) scheduleDrums(followed(r), source, r.drumTime - now, bar, until)
+      const from = r.resumed ? Math.max(0, r.t0 - r.drumTime) : 0
+      if (source.mainOn !== false && until > EPS) scheduleDrums(followed(r), source, r.drumTime - now, bar, until, from)
       const begin = r.drumTime + sink.latency
       if (r.drumTime + bar > now) later(r.drumTime - now, () => onBarStart(begin))
       r.drumTime = Math.min(r.drumTime + bar, cap)
@@ -755,6 +851,10 @@ export function createTransport({
       const onset = rhythm.onsets[c.index]
       const time = c.bar + onset * beat
       if (time >= now + SCHEDULE_AHEAD || time >= r.endTime) break
+      if (r.resumed && time < r.t0 - EPS) {
+        c.index++
+        continue
+      }
       const head = headAt(r.heads, time + EPS)
       const entry = head ?? r.heads[0]
       if (!layer || !entry) c.prev = null
@@ -828,32 +928,33 @@ export function createTransport({
     settle(r, now)
   }
 
-  const play = ({ segments, startAt = 0, ...overrides }: PlayOptions = {}) => {
-    stop()
-    pass++
-    live.current = { ...live.current, ...overrides }
+  // Where a song continues after a pause: the part and repeat it was in, if the song still has that part.
+  const aimAt = (r: Run, at: Start) => {
+    const fresh = r.segments().filter((s) => s.inputs.chords.length > 0)
+    const index = fresh.findIndex((s) => s.partId === at.partId)
+    if (index < 0) return null
+    const lay = layoutOf(fresh[index].inputs)
+    return {
+      index,
+      rep: Math.min(at.rep ?? 0, repeatsOf(fresh[index]) - 1),
+      beat: at.beat < lay.total - EPS ? Math.max(0, at.beat) : 0,
+      seconds: lay.beat,
+    }
+  }
+
+  const begin = (segments: (() => Segment[]) | undefined, at: Start) => {
     const now = audioNow()
     const t0 = now + START_DELAY
     const lay = layoutOf(live.current)
-    const from =
-      segments === undefined
-        ? Math.max(
-            0,
-            lay.starts.findLastIndex((s) => s <= startAt + EPS),
-          )
-        : 0
-    // The bars of the drums and of the melody keep their place in the progression: a chord that starts mid-bar starts
-    // the first one part of the way through.
-    const bars = t0 - (lay.starts[from] % lay.bar) * lay.beat
     const r: Run = {
       song: segments !== undefined,
       segments: segments ?? (() => []),
       current: live.current,
       lay,
-      chordIndex: from,
-      firstIndex: from,
+      chordIndex: 0,
+      firstIndex: 0,
       chordTime: t0,
-      drumTime: bars,
+      drumTime: t0,
       endTime: Infinity,
       mainDone: false,
       mainEnd: Infinity,
@@ -863,15 +964,52 @@ export function createTransport({
       droneEnding: false,
       sceneStart: t0,
       droneReady: 0,
-      droneBars: lay.starts[from] / lay.bar,
+      droneBars: 0,
       droneClock: [],
-      improv: { bar: bars, index: 0, step: 0, entry: -1, prev: null, dir: 1 },
+      improv: { bar: t0, index: 0, step: 0, entry: -1, prev: null, dir: 1 },
       seg: { active: null, rep: 0, index: 0, starts: [] },
+      t0,
+      skip: 0,
+      resumed: at.resumed,
+      origin: { beat: 0, chordIndex: 0 },
     }
     run = r
-    if (r.song && !enter(r, t0, now)) r.endTime = t0
+    let beat = at.beat
+    if (r.song) {
+      const aim = at.partId === undefined ? null : aimAt(r, at)
+      beat = aim?.beat ?? 0
+      // The part is entered at the time it would have started, had it played without the pause.
+      const started = t0 - beat * (aim?.seconds ?? 0)
+      if (!enter(r, started, now, aim ?? undefined)) r.endTime = t0
+    }
+    // startAt snaps to the chord, a continuation keeps the exact beat, falling back to the start when the part got shorter.
+    const wanted = at.resumed && beat >= r.lay.total - EPS ? 0 : Math.max(0, beat)
+    const index = Math.max(
+      0,
+      r.lay.starts.findLastIndex((s) => s <= wanted + EPS),
+    )
+    const place = at.resumed ? wanted : r.lay.starts[index]
+    // The bars of the drums and of the melody keep their place in the progression: a chord that starts mid-bar starts
+    // the first one part of the way through.
+    const bars = t0 - (place % r.lay.bar) * r.lay.beat
+    r.chordIndex = index
+    r.firstIndex = index
+    r.skip = place - r.lay.starts[index]
+    r.chordTime = t0 - r.skip * r.lay.beat
+    r.drumTime = bars
+    r.improv.bar = bars
+    r.droneBars = at.droneBars != null ? at.droneBars - r.skip / r.lay.bar : r.lay.starts[index] / r.lay.bar
+    if (!r.song && at.resumed) r.sceneStart = t0 - place * r.lay.beat
+    r.origin = { beat: place, chordIndex: index, partId: r.seg.active?.partId, rep: r.song ? r.seg.rep : undefined }
     tick(r)
     scheduler = timers.setInterval(() => tick(r), TICK_MS)
+  }
+
+  const play = ({ segments, startAt = 0, ...overrides }: PlayOptions = {}) => {
+    stop()
+    pass++
+    live.current = { ...live.current, ...overrides }
+    begin(segments, { beat: startAt, resumed: false })
   }
 
   const sounding = () => {
@@ -879,12 +1017,18 @@ export function createTransport({
     const now = audioNow() - sink.latency
     const head = headAt(run.heads, now)
     if (!head) return null
+    // A run that continues after a pause has its first chord in the past: until it is heard, it is still at the pause.
+    if (run.resumed && now < run.t0) return { head, localBeat: run.origin.beat }
     return { head, localBeat: Math.min(head.offset + (now - head.time) / head.beat, head.end - EPS) }
   }
 
-  const position = () => sounding()?.localBeat ?? null
+  const position = () => (suspended ? suspended.beat : (sounding()?.localBeat ?? null))
 
   const songPosition = (): SongPosition | null => {
+    if (suspended) {
+      const { partId, rep, chordIndex, beat: localBeat } = suspended
+      return partId !== undefined && rep !== undefined ? { partId, rep, chordIndex, localBeat } : null
+    }
     const heard = sounding()
     if (!run?.song || !heard) return null
     const { head, localBeat } = heard
@@ -892,9 +1036,47 @@ export function createTransport({
     return { partId: head.partId, rep: head.rep, chordIndex: head.index, localBeat }
   }
 
+  const droneBars = () => {
+    if (suspended) return suspended.droneBars
+    if (scheduler === null || !run?.drone) return null
+    const now = audioNow() - sink.latency
+    const c = run.droneClock.findLast((a) => a.time <= now)
+    return c ? c.bars + ((now - c.time) * c.bpm) / (60 * c.beats) : null
+  }
+
+  const pause = () => {
+    const r = run
+    if (!r || scheduler === null || suspended) return
+    const heard = sounding()
+    const at: Origin = heard
+      ? { beat: heard.localBeat, chordIndex: heard.head.index, partId: heard.head.partId, rep: heard.head.rep }
+      : r.origin
+    const bars = droneBars()
+    halt()
+    hold({ ...at, droneBars: bars, segments: r.song ? r.segments : undefined })
+    onPlaying(at.chordIndex)
+    if (at.partId !== undefined && at.rep !== undefined) onSegment?.(at.partId, at.rep)
+  }
+
+  const resume = () => {
+    const from = suspended
+    if (!from) return
+    hold(null)
+    begin(from.segments, {
+      beat: from.beat,
+      resumed: true,
+      partId: from.partId,
+      rep: from.rep,
+      droneBars: from.droneBars,
+    })
+  }
+
   return {
     play,
     stop,
+    pause,
+    resume,
+    paused: () => suspended !== null,
     running: () => scheduler !== null && run !== null && !run.finished,
     resumeMain: () => {
       if (!run) return
@@ -903,12 +1085,7 @@ export function createTransport({
     },
     position,
     songPosition,
-    droneBars: () => {
-      if (scheduler === null || !run?.drone) return null
-      const now = audioNow() - sink.latency
-      const c = run.droneClock.findLast((a) => a.time <= now)
-      return c ? c.bars + ((now - c.time) * c.bpm) / (60 * c.beats) : null
-    },
+    droneBars,
     pendingTimers: () => pending.size,
   }
 }

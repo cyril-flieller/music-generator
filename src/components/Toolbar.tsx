@@ -6,6 +6,7 @@ import {
   IconArrowLeft,
   IconAdjustmentsHorizontal,
   IconDice5,
+  IconPlayerPauseFilled,
   IconPlayerPlayFilled,
   IconPlayerStopFilled,
   IconRepeat,
@@ -24,8 +25,11 @@ import { ResponsiveButton } from './ResponsiveButton'
 import { ToolButton } from './ToolButton'
 
 interface PlaybackProps {
+  // The chord under the playhead while something plays or is paused, null when stopped.
   playing: number | null
+  paused: boolean
   onPlay: () => void
+  onPause: () => void
   onStop: () => void
   loop: boolean
   onToggleLoop: () => void
@@ -175,26 +179,34 @@ export function Toolbar({ page, song, back, playback, history, onRegenerate, ove
             onClick={back.onClick}
           />
         )}
-        {playback.playing === null ? (
-          <ResponsiveButton
-            label={page === 'song' ? 'Play song' : 'Play'}
-            icon={IconPlayerPlayFilled}
-            tone="transport"
-            size="xl"
-            className="play-button"
-            onClick={playback.onPlay}
-          />
-        ) : (
-          <ResponsiveButton
+        <div className="transport-play">
+          {playback.playing === null || playback.paused ? (
+            <ToolButton
+              label={page === 'song' ? 'Play song' : 'Play'}
+              icon={IconPlayerPlayFilled}
+              tone="transport"
+              className="play-button"
+              onClick={playback.onPlay}
+            />
+          ) : (
+            <ToolButton
+              label="Pause"
+              icon={IconPlayerPauseFilled}
+              tone="transport"
+              className="play-button"
+              onClick={playback.onPause}
+            />
+          )}
+          <ToolButton
             label="Stop"
             icon={IconPlayerStopFilled}
             tone="transport"
             active
-            size="xl"
-            className="play-button"
+            className="stop-button"
+            disabled={playback.playing === null}
             onClick={playback.onStop}
           />
-        )}
+        </div>
         <ToolButton
           label="Loop"
           tip={playback.loop ? 'Loop on' : 'Loop off'}

@@ -79,6 +79,7 @@ export function ChordsSection(p: Props) {
     showTab,
     showRhythm,
     playing,
+    paused,
     position,
     selected,
     active,
@@ -101,6 +102,7 @@ export function ChordsSection(p: Props) {
           bar={bar}
           locked={progression.slots.map((s) => s.locked)}
           playing={playing}
+          paused={paused}
           position={position}
           audible={chordSpans}
           options={p.options}
@@ -124,7 +126,7 @@ export function ChordsSection(p: Props) {
       }
     >
       <VisuallyHidden role="status" aria-live="polite">
-        {playing !== null && chords[playing] ? `Playing ${chords[playing].symbol}` : ''}
+        {playing !== null && chords[playing] ? `${paused ? 'Paused on' : 'Playing'} ${chords[playing].symbol}` : ''}
       </VisuallyHidden>
 
       <Group gap="md" className="legend" mb="md" aria-label={`Note colors, ${REFERENCE_LABEL[noteColors]}`}>

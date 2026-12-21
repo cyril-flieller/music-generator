@@ -76,9 +76,11 @@ export function useScenePlayback({ resolved, song, tempo, page, startAt }: Optio
     }, loop)
   }
 
+  // Play after a pause carries on from where it stopped, whichever page it is pressed on.
   const play = async () => {
-    if (page === 'song') return playSong()
     if (!(await audio.ensure())) return
+    if (transport.isPaused()) return transport.resume()
+    if (page === 'song') return playSong()
     setSongOn(false)
     setMainOn(true)
     transport.resumeMain()
@@ -89,7 +91,7 @@ export function useScenePlayback({ resolved, song, tempo, page, startAt }: Optio
     if (on && !(await audio.ensure())) return
     setImprovOn(on)
     if (on && songOn) setSongOn(false)
-    if (on && (songOn || !transport.running()))
+    if (on && (songOn || (!transport.running() && !transport.isPaused())))
       transport.play({ mainOn: false, improvOn: true, startAt: latestStart.current })
     if (!on) {
       if (!mainOn) return stop()
@@ -117,6 +119,7 @@ export function useScenePlayback({ resolved, song, tempo, page, startAt }: Optio
     bassNote,
     improvLayer,
     play,
+    pause: transport.pause,
     stop,
     playSong,
     toggleImprov,

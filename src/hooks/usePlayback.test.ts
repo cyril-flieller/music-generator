@@ -246,6 +246,63 @@ describe('transport tick loop', () => {
     })
   })
 
+  describe('pause', () => {
+    it('reports the paused state, keeps the chord and the position, and tells nothing was stopped', () => {
+      const view = mount(twoChords({ loop: true }))
+      act(() => view.hook().play())
+      advance(2.5)
+      expect(view.hook().paused).toBe(false)
+      const beat = view.hook().position()
+      act(() => view.hook().pause())
+      expect(view.hook().paused).toBe(true)
+      expect(view.hook().isPaused()).toBe(true)
+      expect(view.hook().playing).toBe(1)
+      expect(view.hook().running()).toBe(false)
+      advance(5)
+      expect(view.hook().position()).toBe(beat)
+      expect(view.hook().playing).toBe(1)
+      expect(view.history.playing.at(-1)).toBe(1)
+    })
+
+    it('resumes from the paused beat and reports the chord, without passing through stopped', () => {
+      const view = mount(twoChords({ loop: true }))
+      act(() => view.hook().play())
+      advance(2.5)
+      act(() => view.hook().pause())
+      view.resetHistory()
+      played.length = 0
+      advance(1)
+      act(() => view.hook().resume())
+      advance(0.5)
+      expect(view.hook().paused).toBe(false)
+      expect(view.hook().running()).toBe(true)
+      expect(view.history.playing).toEqual([1])
+      expect(heard(['chord']).map((e) => e[2])[0]).toEqual(F_MAJ)
+    })
+
+    it('goes back to stopped on stop', () => {
+      const view = mount(twoChords({ loop: true }))
+      act(() => view.hook().play())
+      advance(1)
+      act(() => view.hook().pause())
+      act(() => view.hook().stop())
+      expect(view.hook().paused).toBe(false)
+      expect(view.hook().playing).toBeNull()
+      expect(view.hook().position()).toBeNull()
+    })
+
+    it('goes back to stopped when the hook unmounts', () => {
+      const view = mount(twoChords({ loop: true }))
+      act(() => view.hook().play())
+      advance(1)
+      act(() => view.hook().pause())
+      cleanup()
+      played.length = 0
+      advance(3)
+      expect(played).toEqual([])
+    })
+  })
+
   it('stops everything and clears pending callbacks', () => {
     const onImprovNote = vi.fn()
     const view = mount(twoChords({ loop: true, onImprovNote }))

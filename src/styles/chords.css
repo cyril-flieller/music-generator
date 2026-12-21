@@ -145,64 +145,113 @@
   gap: var(--mantine-spacing-sm);
 }
 
+.chord-card {
+  --opt-h: 26px;
+  --opt-gap: 4px;
+  --opt-row-gap: 6px;
+  --opt-label: 13px;
+  --opt-actions-h: 34px;
+  --opt-input-h: 30px;
+}
+
+@media (pointer: coarse) {
+  .chord-card {
+    --opt-h: 28px;
+  }
+}
+
+/* The card is as tall with its options open as with its voicing: the voicing stays in the grid cell the options take, hidden
+   and out of reach, so the card keeps its height whatever the view, the width or the chord. The cell is never shorter than
+   the options need, which is what sets the height of a card whose voicing is short. */
+.card-main {
+  display: grid;
+  min-height: calc(
+    var(--opt-actions-h) + 5 * var(--opt-row-gap) + 3 * (var(--opt-label) + var(--opt-h)) + var(--opt-label) + 2 *
+      var(--opt-h) + var(--opt-gap) + var(--opt-input-h)
+  );
+}
+
+.card-main > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.card-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+.card-view[inert] {
+  visibility: hidden;
+}
+
 .card-options {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  gap: var(--opt-row-gap);
 }
 
-/* Every card lays its options out the same way, whatever the chord allows: a row of two actions, then room for the
-   seven roots and for every chord type in four columns, then the rhythm. A chord with fewer types leaves slots empty, so
-   nothing moves from one card to the next. */
-.opt-grid {
-  --opt-h: 28px;
-  --opt-gap: 4px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 8px;
-}
-
-.opt-grid .opt-btn {
+.card-options .opt-btn {
   height: var(--opt-h);
   min-width: 0;
   padding-inline: 2px;
 }
 
 .opt-actions {
-  grid-column: 1 / -1;
   display: flex;
-  justify-content: center;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--opt-actions-h);
+}
+
+.opt-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
 .opt-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
-.opt-field.wide {
-  grid-column: 1 / -1;
+.opt-rhythm {
+  min-width: 0;
 }
 
 .opt-picks {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: repeat(2, var(--opt-h));
+  grid-auto-rows: var(--opt-h);
   gap: var(--opt-gap);
+}
+
+.opt-picks.roots {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.opt-picks.qualities {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .opt-picks.choices {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: none;
-  grid-auto-rows: var(--opt-h);
 }
 
-.opt-grid .opt-btn .mantine-Button-inner {
+.opt-picks.types {
+  grid-template-rows: repeat(2, var(--opt-h));
+}
+
+.card-options .opt-btn .mantine-Button-inner {
   justify-content: center;
 }
 
-.opt-grid .opt-btn .mantine-Button-label {
+.card-options .opt-btn .mantine-Button-label {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -244,8 +293,8 @@
   border-radius: 3px;
 }
 
-/* The dynamic and the tie of a chord are drawn in the padding of its card, so a card is the same size with or without
-   them: a level bar along the bottom edge, as long as the dynamic, and the curve of a tie on the right edge. */
+/* The dynamic of a chord is drawn in the padding of its card, so a card is the same size with or without it: a level bar
+   along the bottom edge, as long as the dynamic. */
 .card-level {
   position: absolute;
   inset: auto var(--card-padding) 4px;
@@ -263,22 +312,11 @@
   background: var(--tone-ink);
 }
 
-.card-tie {
-  position: absolute;
-  top: 50%;
-  right: 2px;
-  width: calc(var(--card-padding) - 4px);
-  height: auto;
-  color: var(--tone-ink);
-  transform: translateY(-50%) rotate(-90deg);
-  pointer-events: none;
-}
-
 .opt-dynamic {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: var(--input-height-xs);
+  min-height: var(--opt-input-h);
 }
 
 .opt-marking {

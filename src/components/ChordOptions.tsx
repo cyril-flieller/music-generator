@@ -1,5 +1,5 @@
-import { Button, Switch, Text } from '@mantine/core'
-import { IconArrowsShuffle, IconLock, IconLockOpen, IconMetronome } from '@tabler/icons-react'
+import { Button, Text } from '@mantine/core'
+import { IconArrowsShuffle, IconMetronome } from '@tabler/icons-react'
 import type { ReactNode, Ref } from 'react'
 import {
   buildChord,
@@ -11,7 +11,7 @@ import {
   type Quality,
   type Seventh,
 } from '../theory/chords'
-import { markingOf } from '../theory/dynamics'
+import { markingOf } from '../theory/expression'
 import { noteName } from '../theory/notes'
 import { CHORD_RHYTHMS } from '../theory/comping'
 import type { SpelledNote } from '../theory/notes'
@@ -27,12 +27,12 @@ const SAME = '__same'
 // A type button shows what the type adds to the root, which the card already names. A bare triad says its quality.
 const QUALITY: Record<string, string> = { '': 'maj', '°': 'dim', '+': 'aug' }
 // A chord that is not the one of the key is built here: the triad it sits on, a flat or sharp root, its seventh.
-const QUALITY_CHOICES: [Quality | null, string][] = [
-  [null, 'From the key'],
-  ['major', 'Major'],
-  ['minor', 'Minor'],
-  ['dim', 'Dim'],
-  ['aug', 'Aug'],
+const QUALITY_CHOICES: [Quality | null, string, string][] = [
+  [null, 'Key', 'From the key'],
+  ['major', 'Major', 'Major'],
+  ['minor', 'Minor', 'Minor'],
+  ['dim', 'Dim', 'Dim'],
+  ['aug', 'Aug', 'Aug'],
 ]
 const ALTER_CHOICES: [Alter | null, string, string][] = [
   [-1, '♭', 'Flat root'],
@@ -59,7 +59,6 @@ interface Props {
   rhythm: string | null
   meter?: Meter
   panel: Ref<HTMLDivElement>
-  onToggleLock: () => void
   onReroll: () => void
   onSetType: (type: ChordType) => void
   onSetQuality: (quality: Quality | null) => void
@@ -68,14 +67,12 @@ interface Props {
   onSetDegree: (degree: number) => void
   onRhythm: (rhythm: string | null) => void
   onDynamic: (level: number | null) => void
-  onTie: (tie: boolean) => void
-  last?: boolean
   onSelectOpen: (open: boolean) => void
 }
 
-function Field({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className={wide ? 'opt-field wide' : 'opt-field'}>
+    <div className="opt-field">
       <Text fz={10} fw={700} c="dimmed" tt="uppercase" lh={1}>
         {label}
       </Text>
@@ -92,48 +89,62 @@ export function ChordOptions(props: Props) {
   const sevenths = chord.seventh && chord.quality ? seventhsOf(chord.type, chord.quality) : []
   return (
     <div className="card-options" role="group" aria-label={`${chord.symbol} options`} ref={props.panel}>
-      <div className="opt-grid">
-        <div className="opt-actions">
-          <ToolButton
-            label={slot.locked ? 'Unlock chord' : 'Lock chord'}
-            icon={slot.locked ? IconLock : IconLockOpen}
-            size="lg"
-            active={slot.locked}
-            onClick={props.onToggleLock}
+      <div className="opt-actions">
+        <ToolButton
+          label="Reroll chord"
+          tip={props.rerollHint}
+          icon={IconArrowsShuffle}
+          size="lg"
+          disabled={slot.locked}
+          onClick={props.onReroll}
+        />
+        <div className="opt-dynamic">
+          <Text fz={10} fw={700} c="dimmed" tt="uppercase" lh={1}>
+            Dynamic
+          </Text>
+          <DraftNumberInput
+            w={72}
+            size="xs"
+            aria-label="Chord dynamic"
+            suffix="%"
+            min={1}
+            max={100}
+            step={5}
+            allowDecimal={false}
+            allowNegative={false}
+            value={Math.round((slot.dynamic ?? 1) * 100)}
+            onCommit={(v) => props.onDynamic(v / 100)}
           />
-          <ToolButton
-            label="Reroll chord"
-            tip={props.rerollHint}
-            icon={IconArrowsShuffle}
-            size="lg"
-            disabled={slot.locked}
-            onClick={props.onReroll}
-          />
+          <Text fz="sm" fw={700} fs="italic" c="dimmed" className="opt-marking" aria-hidden="true">
+            {markingOf(slot.dynamic ?? 1)}
+          </Text>
         </div>
-        <Field label="Root" wide>
-          <div className="opt-picks" role="group" aria-label="Chord root">
-            {scale.map((_, d) => {
-              const option = buildChord(scale, d, slot.type)
-              return (
-                <Button
-                  key={d}
-                  size="compact-xs"
-                  variant="light"
-                  color="gray"
-                  className="opt-btn opt-pick"
-                  data-active={chord.degree === d || undefined}
-                  aria-pressed={chord.degree === d}
-                  aria-label={option.symbol}
-                  title={`${option.symbol} · ${option.roman}`}
-                  onClick={() => props.onSetDegree(d)}
-                >
-                  {noteName(scale[d])}
-                </Button>
-              )
-            })}
-          </div>
-        </Field>
-        <Field label="Root shift" wide>
+      </div>
+      <Field label="Root">
+        <div className="opt-picks roots" role="group" aria-label="Chord root">
+          {scale.map((_, d) => {
+            const option = buildChord(scale, d, slot.type)
+            return (
+              <Button
+                key={d}
+                size="compact-xs"
+                variant="light"
+                color="gray"
+                className="opt-btn opt-pick"
+                data-active={chord.degree === d || undefined}
+                aria-pressed={chord.degree === d}
+                aria-label={option.symbol}
+                title={`${option.symbol} · ${option.roman}`}
+                onClick={() => props.onSetDegree(d)}
+              >
+                {noteName(scale[d])}
+              </Button>
+            )
+          })}
+        </div>
+      </Field>
+      <div className="opt-pair">
+        <Field label="Root shift">
           <div className="opt-picks choices" role="group" aria-label="Chord root shift">
             {ALTER_CHOICES.map(([alter, label, name]) => (
               <Button
@@ -152,47 +163,8 @@ export function ChordOptions(props: Props) {
             ))}
           </div>
         </Field>
-        <Field label="Quality" wide>
-          <div className="opt-picks choices" role="group" aria-label="Chord quality">
-            {QUALITY_CHOICES.map(([quality, label]) => (
-              <Button
-                key={label}
-                size="compact-xs"
-                variant="light"
-                color="gray"
-                className="opt-btn opt-choice"
-                data-active={(chord.quality ?? null) === quality || undefined}
-                aria-pressed={(chord.quality ?? null) === quality}
-                disabled={quality === null && chord.alter !== undefined}
-                onClick={() => props.onSetQuality(quality)}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
-        </Field>
-        <Field label="Type" wide>
-          <div className="opt-picks" role="group" aria-label="Chord type">
-            {validTypes(scale, chord.degree, built).map((t) => (
-              <Button
-                key={t}
-                aria-label={buildChord(scale, chord.degree, t, built).symbol}
-                title={buildChord(scale, chord.degree, t, built).symbol}
-                size="compact-xs"
-                variant="light"
-                color="gray"
-                className="opt-btn opt-pick"
-                data-active={chord.type === t || undefined}
-                aria-pressed={chord.type === t}
-                onClick={() => props.onSetType(t)}
-              >
-                {suffixOf(buildChord(scale, chord.degree, t, built))}
-              </Button>
-            ))}
-          </div>
-        </Field>
-        {sevenths.length > 1 && (
-          <Field label="Seventh" wide>
+        {sevenths.length > 1 ? (
+          <Field label="Seventh">
             <div className="opt-picks choices" role="group" aria-label="Chord seventh">
               {sevenths.map((seventh) => (
                 <Button
@@ -211,55 +183,66 @@ export function ChordOptions(props: Props) {
               ))}
             </div>
           </Field>
+        ) : (
+          <div className="opt-field" aria-hidden="true" />
         )}
-        <Field label="Rhythm" wide>
-          <OptionSelect
-            size="xs"
-            variant="filled"
-            aria-label="Rhythm for this chord"
-            leftSection={<IconMetronome size={14} />}
-            data={[
-              { group: 'Progression', items: [{ value: SAME, label: 'Same as progression' }] },
-              ...genreOptions(forMeter(CHORD_RHYTHMS, props.meter, props.rhythm ?? undefined)),
-            ]}
-            value={props.rhythm ?? SAME}
-            onChange={(v) => props.onRhythm(v === SAME ? null : v)}
-            onDropdownOpen={() => props.onSelectOpen(true)}
-            onDropdownClose={() => props.onSelectOpen(false)}
-          />
-        </Field>
-        <Field label="Dynamic">
-          <div className="opt-dynamic">
-            <DraftNumberInput
-              w={84}
-              size="xs"
-              aria-label="Chord dynamic"
-              suffix="%"
-              min={1}
-              max={100}
-              step={5}
-              allowDecimal={false}
-              allowNegative={false}
-              value={Math.round((slot.dynamic ?? 1) * 100)}
-              onCommit={(v) => props.onDynamic(v / 100)}
-            />
-            <Text fz="sm" fw={700} fs="italic" c="dimmed" className="opt-marking" aria-hidden="true">
-              {markingOf(slot.dynamic ?? 1)}
-            </Text>
-          </div>
-        </Field>
-        <Field label="Tie">
-          <div className="opt-dynamic">
-            <Switch
-              size="xs"
-              label="To next chord"
-              aria-label="Tie to next chord"
-              disabled={props.last}
-              checked={slot.tie === true && !props.last}
-              onChange={(e) => props.onTie(e.currentTarget.checked)}
-            />
-          </div>
-        </Field>
+      </div>
+      <Field label="Quality">
+        <div className="opt-picks qualities" role="group" aria-label="Chord quality">
+          {QUALITY_CHOICES.map(([quality, label, name]) => (
+            <Button
+              key={label}
+              size="compact-xs"
+              variant="light"
+              color="gray"
+              className="opt-btn opt-choice"
+              aria-label={name}
+              title={name}
+              data-active={(chord.quality ?? null) === quality || undefined}
+              aria-pressed={(chord.quality ?? null) === quality}
+              disabled={quality === null && chord.alter !== undefined}
+              onClick={() => props.onSetQuality(quality)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      </Field>
+      <Field label="Type">
+        <div className="opt-picks types" role="group" aria-label="Chord type">
+          {validTypes(scale, chord.degree, built).map((t) => (
+            <Button
+              key={t}
+              aria-label={buildChord(scale, chord.degree, t, built).symbol}
+              title={buildChord(scale, chord.degree, t, built).symbol}
+              size="compact-xs"
+              variant="light"
+              color="gray"
+              className="opt-btn opt-pick"
+              data-active={chord.type === t || undefined}
+              aria-pressed={chord.type === t}
+              onClick={() => props.onSetType(t)}
+            >
+              {suffixOf(buildChord(scale, chord.degree, t, built))}
+            </Button>
+          ))}
+        </div>
+      </Field>
+      <div className="opt-rhythm">
+        <OptionSelect
+          size="xs"
+          variant="filled"
+          aria-label="Rhythm for this chord"
+          leftSection={<IconMetronome size={14} />}
+          data={[
+            { group: 'Progression', items: [{ value: SAME, label: 'Same as progression' }] },
+            ...genreOptions(forMeter(CHORD_RHYTHMS, props.meter, props.rhythm ?? undefined)),
+          ]}
+          value={props.rhythm ?? SAME}
+          onChange={(v) => props.onRhythm(v === SAME ? null : v)}
+          onDropdownOpen={() => props.onSelectOpen(true)}
+          onDropdownClose={() => props.onSelectOpen(false)}
+        />
       </div>
     </div>
   )

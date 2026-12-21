@@ -39,7 +39,7 @@ export function SceneModules({ editor, prog, melody, playback, chordRhythms, lin
 
   const playOneChord = async (i: number) => {
     if (!(await playback.audio.ensure())) return
-    playChord(derived.piano[i], 1.6, 0, chordSound)
+    playChord(derived.piano[i], 1.6, 0, chordSound, draft.chords.slots[i]?.dynamic ?? 1)
   }
 
   return (
@@ -56,7 +56,6 @@ export function SceneModules({ editor, prog, melody, playback, chordRhythms, lin
         rhythmOverrides={rhythmOverrides}
         onChordRhythm={(index, rhythm) => dispatch({ type: 'chords/rhythmAt', index, rhythm })}
         onChordDynamic={(index, dynamic) => dispatch({ type: 'chords/dynamicAt', index, dynamic })}
-        onChordTie={(index, tie) => dispatch({ type: 'chords/tieAt', index, tie })}
         guitar={{
           tuning: voicings.tuning,
           shapes: voicings.shapes,

@@ -1,5 +1,5 @@
 import { ActionIcon, Badge, Card, Group, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core'
-import { IconSettings, IconX, IconChevronLeft, IconChevronRight, IconLock } from '@tabler/icons-react'
+import { IconSettings, IconX, IconChevronLeft, IconChevronRight, IconLock, IconLockOpen } from '@tabler/icons-react'
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
 import { toneOfDegree } from '../display/tones'
 import type { ReorderDrag } from '../hooks/useReorder'
@@ -8,7 +8,7 @@ import type { View } from './sceneContext'
 import { useToneContext } from '../hooks/usePrefs'
 import type { Alter, Chord, ChordType, Quality, Seventh } from '../theory/chords'
 import { CHORD_RHYTHMS } from '../theory/comping'
-import { markingOf } from '../theory/dynamics'
+import { markingOf } from '../theory/expression'
 import { chordMarks } from '../theory/marks'
 import { noteName, type SpelledNote } from '../theory/notes'
 import type { Slot } from '../theory/presets'
@@ -18,7 +18,6 @@ import { Piano } from './Piano'
 import { useOverlay } from '../hooks/useOverlay'
 import type { Meter } from '../theory/time'
 import { ChordOptions } from './ChordOptions'
-import { TieGlyph } from './TieGlyph'
 
 const PIANO_HEIGHT = 76
 const PICK_IGNORED = 'button, input, [role="option"], [role="combobox"], .card-tools'
@@ -55,9 +54,6 @@ interface Props {
   meter?: Meter
   onRhythm: (rhythm: string | null) => void
   onDynamic: (level: number | null) => void
-  onTie: (tie: boolean) => void
-  // The last chord of the scene has no next one to tie into.
-  last?: boolean
   drag: ReorderDrag
 }
 
@@ -74,12 +70,10 @@ function Step({ dir, label, onClick }: { dir: 1 | -1; label: string; onClick: (d
 export function ChordCard(props: Props) {
   const { chord, slot, scale, view } = props
   const marking = slot.dynamic === undefined ? null : markingOf(slot.dynamic)
-  const tied = slot.tie === true && !props.last
-  const name = [chord.symbol, marking && `dynamic ${marking}`, tied && 'tied to the next chord']
-    .filter(Boolean)
-    .join(', ')
+  const name = [chord.symbol, marking && `dynamic ${marking}`].filter(Boolean).join(', ')
   const tones = useToneContext(scale)
   const [open, setOpen] = useState(false)
+  const lockLabel = !open ? 'Unlock' : slot.locked ? 'Unlock chord' : 'Lock chord'
   const [selectOpen, setSelectOpen] = useState(false)
   const card = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -142,10 +136,15 @@ export function ChordCard(props: Props) {
             </Group>
           </UnstyledButton>
           <Group gap={2} wrap="nowrap" className="card-tools">
-            {slot.locked && (
-              <Tooltip label="Unlock" openDelay={300}>
-                <ActionIcon variant="light" aria-label="Unlock" onClick={props.onToggleLock}>
-                  <IconLock size={16} />
+            {(slot.locked || open) && (
+              <Tooltip label={lockLabel} openDelay={300}>
+                <ActionIcon
+                  variant={slot.locked ? 'light' : 'subtle'}
+                  color={slot.locked ? undefined : 'gray'}
+                  aria-label={lockLabel}
+                  onClick={props.onToggleLock}
+                >
+                  {slot.locked ? <IconLock size={16} /> : <IconLockOpen size={16} />}
                 </ActionIcon>
               </Tooltip>
             )}
@@ -163,66 +162,66 @@ export function ChordCard(props: Props) {
             </Tooltip>
           </Group>
         </Group>
-        <Group justify="space-between" wrap="nowrap" gap="xs">
-          <Text fz="sm" c="dimmed" className="tones">
-            {chord.tones.map(noteName).join(' · ')}
-          </Text>
-          {props.rhythm && (
-            <Badge size="sm" variant="light" color="gray" className="rhythm-badge" title="Rhythm for this chord">
-              {CHORD_RHYTHMS[props.rhythm]?.name}
-            </Badge>
-          )}
-        </Group>
-        {open ? (
-          <ChordOptions
-            chord={chord}
-            slot={slot}
-            scale={scale}
-            rerollHint={props.rerollHint}
-            rhythm={props.rhythm}
-            meter={props.meter}
-            panel={panel}
-            onToggleLock={props.onToggleLock}
-            onReroll={props.onReroll}
-            onSetType={props.onSetType}
-            onSetQuality={props.onSetQuality}
-            onSetAlter={props.onSetAlter}
-            onSetSeventh={props.onSetSeventh}
-            onSetDegree={props.onSetDegree}
-            onRhythm={props.onRhythm}
-            onDynamic={props.onDynamic}
-            onTie={props.onTie}
-            last={props.last}
-            onSelectOpen={setSelectOpen}
-          />
-        ) : (
-          <div className="card-body">
-            {view !== 'guitar' && (
-              <div className="voicing-block">
-                <div className="shape-picker">
-                  <Step dir={-1} label="Previous piano voicing" onClick={props.onPiano} />
-                  <Piano
-                    marks={chordMarks(chord, props.pianoNotes, tones)}
-                    range={props.range}
-                    label={`${chord.symbol} on piano`}
-                    height={PIANO_HEIGHT}
-                  />
-                  <Step dir={1} label="Next piano voicing" onClick={props.onPiano} />
+        <div className="card-main">
+          <div className="card-view" inert={open} aria-hidden={open || undefined}>
+            <Group justify="space-between" wrap="nowrap" gap="xs">
+              <Text fz="sm" c="dimmed" className="tones">
+                {chord.tones.map(noteName).join(' · ')}
+              </Text>
+              {props.rhythm && (
+                <Badge size="sm" variant="light" color="gray" className="rhythm-badge" title="Rhythm for this chord">
+                  {CHORD_RHYTHMS[props.rhythm]?.name}
+                </Badge>
+              )}
+            </Group>
+            <div className="card-body">
+              {view !== 'guitar' && (
+                <div className="voicing-block">
+                  <div className="shape-picker">
+                    <Step dir={-1} label="Previous piano voicing" onClick={props.onPiano} />
+                    <Piano
+                      marks={chordMarks(chord, props.pianoNotes, tones)}
+                      range={props.range}
+                      label={`${chord.symbol} on piano`}
+                      height={PIANO_HEIGHT}
+                    />
+                    <Step dir={1} label="Next piano voicing" onClick={props.onPiano} />
+                  </div>
+                  <Text fz={11} c="dimmed" ta="center" className="voicing-label">
+                    {props.pianoLabel || 'Auto'}
+                  </Text>
                 </div>
-                <Text fz={11} c="dimmed" ta="center" className="voicing-label">
-                  {props.pianoLabel || 'Auto'}
-                </Text>
-              </div>
-            )}
-            {view !== 'piano' && (
-              <div className="shape-picker">
-                {props.shapeCount > 1 && <Step dir={-1} label="Previous guitar shape" onClick={props.onShape} />}
-                <GuitarDiagram chord={chord} shape={props.shape} tones={tones} />
-                {props.shapeCount > 1 && <Step dir={1} label="Next guitar shape" onClick={props.onShape} />}
-              </div>
-            )}
+              )}
+              {view !== 'piano' && (
+                <div className="shape-picker">
+                  {props.shapeCount > 1 && <Step dir={-1} label="Previous guitar shape" onClick={props.onShape} />}
+                  <GuitarDiagram chord={chord} shape={props.shape} tones={tones} />
+                  {props.shapeCount > 1 && <Step dir={1} label="Next guitar shape" onClick={props.onShape} />}
+                </div>
+              )}
+            </div>
           </div>
-        )}
+          {open && (
+            <ChordOptions
+              chord={chord}
+              slot={slot}
+              scale={scale}
+              rerollHint={props.rerollHint}
+              rhythm={props.rhythm}
+              meter={props.meter}
+              panel={panel}
+              onReroll={props.onReroll}
+              onSetType={props.onSetType}
+              onSetQuality={props.onSetQuality}
+              onSetAlter={props.onSetAlter}
+              onSetSeventh={props.onSetSeventh}
+              onSetDegree={props.onSetDegree}
+              onRhythm={props.onRhythm}
+              onDynamic={props.onDynamic}
+              onSelectOpen={setSelectOpen}
+            />
+          )}
+        </div>
       </Stack>
       {slot.dynamic !== undefined && (
         <span
@@ -232,7 +231,6 @@ export function ChordCard(props: Props) {
           aria-hidden="true"
         />
       )}
-      {tied && <TieGlyph className="card-tie" />}
     </Card>
   )
 }

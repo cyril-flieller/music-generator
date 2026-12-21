@@ -306,26 +306,6 @@ test('the compact chords appear as the playhead reaches them and keep their plac
   const first = await count()
   await expect.poll(count).not.toBe(first)
 
-  const last = chips.last()
-  await expect(last.getByRole('button', { includeHidden: true })).toBeDisabled()
-  const unlit = await last.evaluate((el) => {
-    const button = el.querySelector('button')!
-    const disabled = button.disabled
-    button.click()
-    return {
-      disabled,
-      hidden: el.getAttribute('aria-hidden'),
-      tabIndex: button.tabIndex,
-      pressed: button.getAttribute('aria-pressed'),
-    }
-  })
-  expect(unlit, 'a chord the playhead has not reached cannot be reached or locked').toEqual({
-    disabled: true,
-    hidden: 'true',
-    tabIndex: -1,
-    pressed: 'false',
-  })
-
   const locked = module(page, 'Chords').locator('.cs-chord-btn[aria-pressed="true"]')
   await expect(locked).toHaveCount(0)
   const reached = chips.first().getByRole('button')
@@ -333,6 +313,24 @@ test('the compact chords appear as the playhead reaches them and keep their plac
   await expect(locked).toHaveCount(1)
   await reached.click()
   await expect(locked).toHaveCount(0)
+  await expect(module(page, 'Chords')).toBeVisible()
+
+  const last = chips.last()
+  await expect(last).not.toHaveClass(/\bon\b/)
+  await expect(last.getByRole('button', { includeHidden: true })).toBeDisabled()
+  await expect(last).toHaveAttribute('aria-hidden', 'true')
+  await expect(last.getByRole('button', { includeHidden: true })).toHaveAttribute('tabindex', '-1')
+  await last.scrollIntoViewIfNeeded()
+  const at = (await last.boundingBox())!
+  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2)
+  await expect(
+    module(page, 'Chords'),
+    'a click on a chord not reached yet is a click on the empty strip: it expands',
+  ).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Collapse Chords' })).toBeVisible()
+  await page.getByRole('button', { name: 'Collapse Chords' }).click()
+  await expect(module(page, 'Chords')).toBeVisible()
+  await expect(locked, 'the click locked nothing').toHaveCount(0)
   expectSameBoxes(await boxes(chips), placed, 'the chords stay where they are while they appear')
 
   await page.getByRole('button', { name: 'Stop', exact: true }).first().click()

@@ -33,6 +33,11 @@
   opacity: 1;
 }
 
+/* A chord that is not shown yet is empty strip: a click there reaches the strip, not the disabled button. */
+.cs-rows .cs-chord.cs-reveal:not(.on) {
+  pointer-events: none;
+}
+
 /* Every collapsed module is two lines of 36px, whatever the chords and playing or not. Stopped: the options, then one line of
    what the module has. Playing: the strip over both lines. */
 .cs-frame {

@@ -1,10 +1,15 @@
 name: CI
 
 # Pull requests are the gate. main is not checked again on push: the deploy calls this workflow before it publishes.
-# The Release Please PR only bumps the version and the changelog, and runs started by its token never start anyway.
+# The Release Please PR only touches these four files, and runs started by its token never start anyway, so a pull
+# request that changes nothing else is skipped. A version or dependency change alone is still checked by the deploy.
 on:
   pull_request:
-    branches-ignore: [release-please--**]
+    paths-ignore:
+      - CHANGELOG.md
+      - .release-please-manifest.json
+      - package.json
+      - package-lock.json
   workflow_call:
 
 permissions:

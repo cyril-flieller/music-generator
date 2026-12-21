@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.10.0](https://github.com/cyril-flieller/music-generator/compare/v0.9.0...v0.10.0) (2026-12-21)
+
+
+### Features
+
+* drop the chord tie, keep the chord dynamic ([0324fff](https://github.com/cyril-flieller/music-generator/commit/0324fff220b80eb177afb601fd4f41bd8a9f249d))
+* edit the piano roll like Ableton: resize by the edge, a velocity lane, Legato, draw mode and a grid ([05cd66e](https://github.com/cyril-flieller/music-generator/commit/05cd66ea79435b77a54dc81ae434d3e3b97f4ae3))
+* keep a chord card the same size with its options open, the lock next to the options toggle ([1a48502](https://github.com/cyril-flieller/music-generator/commit/1a48502b72a36c4af2506d86989144fd252e7568))
+* play a melody note for its written length on a 32nd note grid, like a DAW clip ([4c5a2ca](https://github.com/cyril-flieller/music-generator/commit/4c5a2ca0a800f306b703b5343723f6719fb5fe93))
+
+
+### Bug Fixes
+
+* **ci:** skip the release PR by the files it touches, a branch filter only matches the base ([90cb4a8](https://github.com/cyril-flieller/music-generator/commit/90cb4a8055121d36f6746ce140c9a90080263eb9))
+* **ci:** skip the release PR, drop the duplicate main run and run e2e in parallel jobs ([e49a562](https://github.com/cyril-flieller/music-generator/commit/e49a562f340924165da37fe9dee1ac1ba2aa4bcc))
+* end a long track name with an ellipsis in the compact view ([c855f14](https://github.com/cyril-flieller/music-generator/commit/c855f14af97dd31d726c08370172ec7b1c267d81))
+* outline a note out of the scale with a solid edge and a ghost note with a dashed one ([904afad](https://github.com/cyril-flieller/music-generator/commit/904afad4ed22bee40d1787175b1e78a714457e2a))
+* resume a paused note without replaying it once it has ended ([e1b01a5](https://github.com/cyril-flieller/music-generator/commit/e1b01a52cb71a240334475388f9bcfcc3c4e586c))
+
 ## [0.9.0](https://github.com/cyril-flieller/music-generator/compare/v0.8.1...v0.9.0) (2026-12-21)
 
 

@@ -115,16 +115,6 @@ describe('resolveScene chords', () => {
     expect(resolveScene(waltz, song.bpm).chordRhythms).toEqual(['waltz34', 'waltz34', 'waltz34', 'waltz34'])
   })
 
-  it('passes the tie of each chord through, false for a chord without one', () => {
-    const slots = [
-      { ...slot(0, 'triad'), tie: true },
-      slot(4, 'triad'),
-      { ...slot(5, '7'), tie: true },
-      slot(3, 'triad'),
-    ]
-    expect(resolveScene(withChords({ slots }), song.bpm).chordTies).toEqual([true, false, true, false])
-  })
-
   it('lets a rhythm override win over the phrase', () => {
     const out = resolveScene(withChords({ rhythmOverrides: [null, 'halves', null, 'sustain'] }), song.bpm)
     expect(out.chordRhythms).toEqual(['quarters', 'halves', 'quarters', 'sustain'])

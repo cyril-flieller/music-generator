@@ -837,47 +837,8 @@ describe('the dynamic of a chord', () => {
   })
 })
 
-describe('the tie of a chord', () => {
-  const ties = (s: EditorState) => chordsState(s).slots.map((slot) => slot.tie)
-
-  it('ties one chord to the next and drops the field when it is untied', () => {
-    const s = act(start(), { type: 'chords/tieAt', index: 1, tie: true })
-    expect(ties(s)).toEqual([undefined, true, ...Array(s.length - 2).fill(undefined)])
-    const untied = reducer(s, { type: 'chords/tieAt', index: 1, tie: false })
-    expect(ties(untied)).toEqual(Array(s.length).fill(undefined))
-    expect(Object.keys(chordsState(untied).slots[1])).not.toContain('tie')
-  })
-
-  it('leaves the chord, its dynamic and the progression as they were', () => {
-    const s = act(start(), { type: 'chords/dynamicAt', index: 0, dynamic: 0.3 })
-    const next = reducer(s, { type: 'chords/tieAt', index: 0, tie: true })
-    expect(chordsState(next).slots[0]).toEqual({ ...chordsState(s).slots[0], tie: true })
-    expect(chordsState(next).modified).toBe(chordsState(s).modified)
-    expect(chordsState(next).slots.slice(1)).toEqual(chordsState(s).slots.slice(1))
-  })
-
-  it('keeps the tie through the edits of the chord and stays on its position in a swap', () => {
-    const s = act(start(), { type: 'chords/tieAt', index: 0, tie: true })
-    expect(ties(reducer(s, { type: 'progression/setType', index: 0, chordType: '7' }))[0]).toBe(true)
-    expect(ties(reducer(s, { type: 'progression/setType', index: 1, chordType: '7' }))[0]).toBe(true)
-    expect(ties(reducer(s, { type: 'progression/swap', from: 0, to: 1 })).slice(0, 2)).toEqual([true, undefined])
-  })
-
-  it('is one undoable step with a label of its own', () => {
-    expect(describeAction({ type: 'chords/tieAt', index: 2, tie: true }, start())).toMatchObject({
-      kind: 'record',
-      label: 'Tie chord to the next',
-    })
-    expect(describeAction({ type: 'chords/tieAt', index: 2, tie: false }, start())).toMatchObject({
-      kind: 'record',
-      label: 'Untie chord',
-    })
-  })
-})
-
 describe('the expression of a position', () => {
   const levels = (s: EditorState) => chordsState(s).slots.map((slot) => slot.dynamic)
-  const ties = (s: EditorState) => chordsState(s).slots.map((slot) => slot.tie)
   const chordsAt = (s: EditorState) => chordsState(s).slots.map(({ degree, type }) => `${degree}:${type}`)
 
   const expressive = (source = 'Pop axis add9') =>
@@ -885,15 +846,11 @@ describe('the expression of a position', () => {
       start(source),
       { type: 'chords/dynamicAt', index: 0, dynamic: 0.3 },
       { type: 'chords/dynamicAt', index: 2, dynamic: 0.6 },
-      { type: 'chords/tieAt', index: 1, tie: true },
-      { type: 'chords/tieAt', index: 2, tie: true },
     )
   const LEVELS = [0.3, undefined, 0.6, undefined]
-  const TIES = [undefined, true, true, undefined]
 
   const kept = (s: EditorState) => {
     expect(levels(s)).toEqual(LEVELS)
-    expect(ties(s)).toEqual(TIES)
   }
 
   it.each([1, 2, 3, 4, 5])('survives a regenerate and the dice (seed %i)', (seed) => {
@@ -964,37 +921,31 @@ describe('the expression of a position', () => {
     kept(next)
   })
 
-  it('keeps the expression of the positions that stay when the length shrinks and drops the tie of the new last one', () => {
+  it('keeps the dynamic of the positions that stay when the length shrinks', () => {
     const next = reducer(expressive(), { type: 'progression/length', length: 3, seed: 2, groove: false })
     expect(chordsState(next).slots).toHaveLength(3)
     expect(levels(next)).toEqual([0.3, undefined, 0.6])
-    expect(ties(next)).toEqual([undefined, true, undefined])
   })
 
   it('keeps the expression when the length shrinks with a random progression', () => {
     const random = act(expressive(), { type: 'progression/choose', source: RANDOM, seed: 2, groove: false })
     const next = reducer(random, { type: 'progression/length', length: 3, seed: 2, groove: false })
     expect(levels(next)).toEqual([0.3, undefined, 0.6])
-    expect(ties(next)).toEqual([undefined, true, undefined])
-    expect(chordsState(next).slots.at(-1)).not.toHaveProperty('tie')
   })
 
   it('gives no expression to the positions a longer progression adds', () => {
     const s = expressive()
     const next = reducer(s, { type: 'progression/length', length: 6, seed: 2, groove: false })
     expect(levels(next)).toEqual([...LEVELS, undefined, undefined])
-    expect(ties(next)).toEqual([...TIES, undefined, undefined])
     const random = act(s, { type: 'progression/choose', source: RANDOM, seed: 2, groove: false })
     const longer = reducer(random, { type: 'progression/length', length: 6, seed: 2, groove: false })
     expect(levels(longer)).toEqual([...LEVELS, undefined, undefined])
-    expect(ties(longer)).toEqual([...TIES, undefined, undefined])
   })
 
-  it('never ties the last chord out when a shorter preset lands', () => {
+  it('keeps the dynamics when a shorter preset lands', () => {
     const short = reducer(expressive(), { type: 'progression/choose', source: 'Plagal bounce', seed: 1, groove: false })
     expect(chordsState(short).slots).toHaveLength(3)
     expect(levels(short)).toEqual([0.3, undefined, 0.6])
-    expect(ties(short)).toEqual([undefined, true, undefined])
     expect(chordsState(short).modified).toBe(false)
   })
 })

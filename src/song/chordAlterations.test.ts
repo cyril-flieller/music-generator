@@ -268,23 +268,15 @@ describe('the demo grammar for chords outside the key', () => {
   })
 })
 
-describe('the demo grammar for the tie of a chord', () => {
-  const ties = (chords: string) => slotsOf(chords).map((s) => s.tie)
-
-  it('ties a chord to the next with a ~ after it', () => {
-    expect(ties('1~ 4 5~ 1')).toEqual([true, undefined, true, undefined])
-    expect(slotsOf('1~ 4')[1]).not.toHaveProperty('tie')
+describe('the demo grammar for a chord', () => {
+  it('rejects a tie mark, a chord has none', () => {
+    for (const chords of ['1~ 4', '1 4~', 'mp b7:maj:7~ 1']) {
+      expect(() => slotsOf(chords), chords).toThrow(/Bad chord degree|Unknown chord part/)
+    }
   })
 
-  it('reads a tie on a chord with parts, a dynamic or a moved root', () => {
-    expect(slotsOf('mp b7:maj:7~ 1')[0]).toEqual(
-      slot(6, { alter: -1, quality: 'major', type: '7', dynamic: 0.6, tie: true }),
-    )
-  })
-
-  it('ignores a tie on the last chord', () => {
-    expect(ties('1 4~')).toEqual([undefined, undefined])
-    expect(slotsOf('1 4~')[1]).not.toHaveProperty('tie')
+  it('reads a chord with parts, a dynamic and a moved root', () => {
+    expect(slotsOf('mp b7:maj:7 1')[0]).toEqual(slot(6, { alter: -1, quality: 'major', type: '7', dynamic: 0.6 }))
   })
 })
 

@@ -41,7 +41,6 @@ export type ChordsAction =
   | { type: 'chords/rhythm'; rhythm: string }
   | { type: 'chords/rhythmAt'; index: number; rhythm: string | null }
   | { type: 'chords/dynamicAt'; index: number; dynamic: number | null }
-  | { type: 'chords/tieAt'; index: number; tie: boolean }
   | { type: 'chords/changes'; changes: string }
   | { type: 'chords/phrase'; phrase: string }
   | { type: 'chords/tuning'; tuningId: string }

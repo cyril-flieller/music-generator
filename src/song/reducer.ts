@@ -277,10 +277,6 @@ function withDynamic({ dynamic: _dynamic, ...slot }: Slot, level: number | null)
   return dynamic < 1 ? { ...slot, dynamic } : slot
 }
 
-function withTie({ tie: _tie, ...slot }: Slot, tie: boolean): Slot {
-  return tie ? { ...slot, tie } : slot
-}
-
 function swap(s: EditorState, from: number, to: number): EditorState {
   const { slots, rhythmOverrides, source } = s.editor.draft.chords
   if (from === to || from < 0 || to < 0 || from >= slots.length || to >= slots.length) return s
@@ -439,11 +435,6 @@ export function reducer(s: EditorState, a: Action): EditorState {
       return mapSection(s, 'chords', (c) => ({
         ...c,
         slots: c.slots.map((slot, j) => (j === a.index ? withDynamic(slot, a.dynamic) : slot)),
-      }))
-    case 'chords/tieAt':
-      return mapSection(s, 'chords', (c) => ({
-        ...c,
-        slots: c.slots.map((slot, j) => (j === a.index ? withTie(slot, a.tie) : slot)),
       }))
     case 'chords/changes':
       return mapSection(s, 'chords', (c) => ({ ...c, changes: a.changes }))

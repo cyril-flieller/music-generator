@@ -153,7 +153,7 @@ describe.each(SCHEMES)('%s scheme', (scheme: Scheme) => {
 
     describe('out', () => {
       const { ink, edge } = solid('out')
-      it('is hollow: ink and a dashed edge on the surfaces', () => {
+      it('is hollow: ink and a solid edge on the surfaces', () => {
         expect(toneRule('out', scope).fill).toBe('transparent')
         for (const [name, surface] of surfaces) {
           expect(contrast(ink, surface), name).toBeGreaterThanOrEqual(4.5)

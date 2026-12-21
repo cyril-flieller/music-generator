@@ -277,20 +277,20 @@
 }
 
 .cs-note-chip[data-tone='out'] {
-  --edge: inset 0 0 0 0 transparent;
-  color: var(--tone-ink);
-  outline: 1px dashed var(--tone-edge);
-  outline-offset: -1px;
-}
-
-/* A ghost note is a hollow chip with its tone as the edge; an approach note has a dashed outline. */
-.cs-note-chip.art-ghost {
   --edge: inset 0 0 0 1.5px var(--tone-edge);
   color: var(--tone-ink);
-  background: transparent;
 }
 
-.cs-note-chip.art-approach {
+/* A ghost note is a hollow chip with a dashed edge of its tone; an approach note keeps its fill under a dashed outline. */
+.cs-note-chip.role-ghost {
+  --edge: inset 0 0 0 0 transparent;
+  color: var(--tone-ink);
+  background: transparent;
+  outline: 1.5px dashed var(--tone-edge);
+  outline-offset: -2px;
+}
+
+.cs-note-chip.role-approach {
   outline: 1.5px dashed var(--tone-edge);
   outline-offset: -2px;
 }

@@ -411,12 +411,13 @@ test('the collapsed drone shows its held notes while it plays', async ({ page })
   await expect(strip).toBeVisible()
   // One row per voice. A note appears when the playhead reaches it and stays, the ones to come are not drawn yet.
   await expect(strip.locator('.cs-drone-note.on')).not.toHaveCount(0)
-  const opacities = await strip.evaluate((el) => ({
-    lit: [...el.querySelectorAll('.cs-drone-note.on')].map((n) => getComputedStyle(n).opacity),
-    coming: [...el.querySelectorAll('.cs-drone-note:not(.on)')].map((n) => getComputedStyle(n).opacity),
-  }))
-  expect(opacities.lit.every((o) => Number(o) > 0)).toBe(true)
-  expect(opacities.coming.every((o) => Number(o) < 1)).toBe(true)
+  const opacities = () =>
+    strip.evaluate((el) => ({
+      lit: [...el.querySelectorAll('.cs-drone-note.on')].map((n) => getComputedStyle(n).opacity),
+      coming: [...el.querySelectorAll('.cs-drone-note:not(.on)')].map((n) => getComputedStyle(n).opacity),
+    }))
+  await expect.poll(async () => (await opacities()).lit.every((o) => Number(o) === 1)).toBe(true)
+  await expect.poll(async () => (await opacities()).coming.every((o) => Number(o) === 0)).toBe(true)
   await page.getByRole('button', { name: 'Stop' }).click()
   await expect(strip).toHaveCount(0)
   await expect(page.locator('.module-summary .cs-frame-line .cs-tag').first()).toBeVisible()
@@ -468,17 +469,35 @@ test('play and stop with the drone open', async ({ page, isMobile }) => {
 
 const picture = (page: Page) => page.locator('.drone-pad-canvas').evaluate((c) => (c as HTMLCanvasElement).toDataURL())
 
+// How many times the pad picture changes over `count` animation frames. Counting frames instead of reading the canvas twice in a
+// row keeps the answer the same on a slow machine: a still pad changes 0 times, a pad that animates changes on every frame.
+const changesOver = (page: Page, count: number) =>
+  page.locator('.drone-pad-canvas').evaluate(async (c, count) => {
+    const canvas = c as HTMLCanvasElement
+    let last = canvas.toDataURL()
+    let changes = 0
+    for (let i = 0; i < count; i++) {
+      await new Promise((done) => requestAnimationFrame(done))
+      const now = canvas.toDataURL()
+      if (now !== last) changes++
+      last = now
+    }
+    return changes
+  }, count)
+
 test('the pad animates while it plays, and holds still when motion is reduced', async ({ page, isMobile }) => {
   await addDrone(page)
   await show(page, isMobile, 'Texture')
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
-  const first = await picture(page)
-  await expect.poll(() => picture(page)).not.toBe(first)
+  // The loop only runs while the pad is on screen, and on a wide screen it sits below the chords.
+  await page.locator('.drone-pad-canvas').scrollIntoViewIfNeeded()
+  // The pad only moves once the audio clock has reached the first bar, so it can stay still for a moment after Play.
+  await expect.poll(() => changesOver(page, 10), { timeout: 15_000 }).toBeGreaterThan(0)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect.poll(async () => (await picture(page)) === (await picture(page))).toBe(true)
-  const still = await picture(page)
-  await expect.poll(() => picture(page), { intervals: [200, 200, 200] }).toBe(still)
+  // The last animated frame and the one still frame the loop draws on stopping may land after this call returns.
+  await expect.poll(() => changesOver(page, 10), { timeout: 15_000 }).toBe(0)
+  await expect.poll(() => changesOver(page, 10), { timeout: 15_000 }).toBe(0)
   await page.getByRole('button', { name: 'Stop' }).click()
 })
 

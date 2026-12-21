@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.8.0](https://github.com/cyril-flieller/music-generator/compare/v0.7.0...v0.8.0) (2026-12-21)
+
+
+### Features
+
+* choose a roll or notes compact view for piano roll tracks ([4c4ff75](https://github.com/cyril-flieller/music-generator/commit/4c4ff75ce8654f465a6f28eb382ddc15bff9e90f))
+* Danse macabre demo ([f7ba84f](https://github.com/cyril-flieller/music-generator/commit/f7ba84ff732397a3632e0f37c9b9d644d24108cd))
+* set the compact view of every piano roll track at once in Settings ([4c4ff75](https://github.com/cyril-flieller/music-generator/commit/4c4ff75ce8654f465a6f28eb382ddc15bff9e90f))
+* ties between chords, chord dynamics on the card and articulation marks in the piano roll ([6560600](https://github.com/cyril-flieller/music-generator/commit/6560600e2fdd0c2e3a51d8f68276d42e3e59c218))
+
+
+### Bug Fixes
+
+* bring the intros of Greensleeves, Michao and Korobeiniki up to their verses ([2e4db0b](https://github.com/cyril-flieller/music-generator/commit/2e4db0b95db43abd97f7c2a655adfb5a84024538))
+* build Promenade up part by part and check the loudness steps of every demo ([7e02483](https://github.com/cyril-flieller/music-generator/commit/7e02483aaaf82bc221f07e581f93ebc5bd0aa8d7))
+* even out the loudness between the parts of Four Seasons and Symphony 40 ([1eba5d9](https://github.com/cyril-flieller/music-generator/commit/1eba5d9597b09de970750f6d7d052757def738b3))
+* fade the drone out before its scene ends ([80bdb15](https://github.com/cyril-flieller/music-generator/commit/80bdb15c0fda9f9d1d39c00239c3e1b62a059f3f))
+* measure demo loudness to BS.1770 over whole parts, Canon included ([6ba8e4c](https://github.com/cyril-flieller/music-generator/commit/6ba8e4ce47d8a054351c9d4e9a157a1123aa77a3))
+* move transpose into the piano roll More menu so its header fits on the title row ([4c4ff75](https://github.com/cyril-flieller/music-generator/commit/4c4ff75ce8654f465a6f28eb382ddc15bff9e90f))
+* reveal compact chords as they play ([f6387a7](https://github.com/cyril-flieller/music-generator/commit/f6387a777a71163657f335ffe552d84523830c0f))
+* smooth the loudness steps of Mountain King, Promenade and Danse macabre ([11ef053](https://github.com/cyril-flieller/music-generator/commit/11ef053874d8bf76d4ca64d3ab06f0aefd0ede33))
+
 ## [0.7.0](https://github.com/cyril-flieller/music-generator/compare/v0.6.0...v0.7.0) (2026-12-20)
 
 

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, test } from './fixtures.ts'
+import { expect, frames, test } from './fixtures.ts'
 
 type Zone = 'Texture' | 'Notes' | 'Sound' | 'Motion'
 
@@ -29,9 +29,24 @@ const flip = (page: Page, name: string) =>
 
 const slider = (page: Page, name: string) => page.getByRole('slider', { name, exact: true })
 
-async function drag(page: Page, target: Locator, from: number, to: number) {
+// The box of an element once the layout around it has stopped moving: two reads a couple of frames apart agree.
+async function settledBox(page: Page, target: Locator) {
   await target.scrollIntoViewIfNeeded()
-  const box = (await target.boundingBox())!
+  let last = await target.boundingBox()
+  await expect
+    .poll(async () => {
+      await frames(page, 2)
+      const now = await target.boundingBox()
+      const still = JSON.stringify(now) === JSON.stringify(last)
+      last = now
+      return still
+    })
+    .toBe(true)
+  return last!
+}
+
+async function drag(page: Page, target: Locator, from: number, to: number) {
+  const box = await settledBox(page, target)
   const y = box.y + box.height / 2
   await page.mouse.move(box.x + box.width * from, y)
   await page.mouse.down()
@@ -354,11 +369,18 @@ test('the amount of a route snaps to zero under the pointer and never under the 
   await addDrone(page)
   await show(page, isMobile, 'Motion')
   await page.getByRole('button', { name: 'Add route to Wave 1' }).click()
+  const menu = page.getByRole('menu', { name: 'Add route to Wave 1' })
+  await expect(menu).toBeVisible()
   await page.getByRole('menuitem', { name: 'Cutoff' }).click()
   const amount = slider(page, 'Wave 1 to Cutoff')
-  await amount.focus()
-  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft')
-  await expect(amount).toHaveAttribute('aria-valuenow', '-5')
+  // The menu is gone, and the new slider has the focus the module gave it: the keys go to it and not to the menu button.
+  await expect(menu).toBeHidden()
+  await expect(amount).toBeFocused()
+  // Each key reads the value the last one left: wait for it to be drawn before the next, and see that zero is stepped over.
+  for (const expected of ['25', '20', '15', '10', '5', '-5']) {
+    await page.keyboard.press('ArrowLeft')
+    await expect(amount).toHaveAttribute('aria-valuenow', expected)
+  }
   await page.keyboard.press('Home')
   await expect(amount).toHaveAttribute('aria-valuenow', '-100')
 

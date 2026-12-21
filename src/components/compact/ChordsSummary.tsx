@@ -21,6 +21,7 @@ interface Props {
   bar?: number
   locked: boolean[]
   playing: number | null
+  paused?: boolean
   position?: Position
   // Where each chord is heard, when that differs from its column: a pushed change sounds before its bar.
   audible?: ChordSpan[]
@@ -79,6 +80,7 @@ export function ChordsSummary({
   bar,
   locked,
   playing,
+  paused,
   position,
   audible,
   options,
@@ -140,7 +142,7 @@ export function ChordsSummary({
       }
     >
       <VisuallyHidden role="status" aria-live="polite">
-        {playing !== null && chords[playing] ? `Playing ${chords[playing].symbol}` : ''}
+        {playing !== null && chords[playing] ? `${paused ? 'Paused on' : 'Playing'} ${chords[playing].symbol}` : ''}
       </VisuallyHidden>
       <ChordRows lengths={lengths} count={chords.length} bar={bar} label="Chords">
         {(row) => chords.slice(row.from, row.to).map((c, k) => chip(c, row.from + k, 'li'))}

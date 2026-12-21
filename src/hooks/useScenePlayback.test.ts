@@ -123,3 +123,77 @@ describe('Play from the selected chord', () => {
     expect(view.result.current.playback.transport.playing).toBe(0)
   })
 })
+
+describe('Pause and play', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    resetPlayback()
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+  })
+
+  const playing = async (view: ReturnType<typeof mount>) => {
+    await rtlAct(() => view.result.current.playback.play())
+    advance(1)
+  }
+  const now = (view: ReturnType<typeof mount>) => view.result.current.playback
+
+  it('plays again from the paused beat, not from the selected chord', async () => {
+    const view = mount()
+    act(() => view.result.current.select(2))
+    await playing(view)
+    const beat = now(view).transport.position()
+    expect(beat).toBeGreaterThan(8)
+    act(() => now(view).pause())
+    expect(now(view).transport.paused).toBe(true)
+    expect(now(view).mainOn).toBe(true)
+    played.length = 0
+    advance(2)
+    await rtlAct(() => now(view).play())
+    expect(now(view).transport.paused).toBe(false)
+    expect(now(view).transport.position()).toBe(beat)
+    advance(0.5)
+    expect(now(view).transport.playing).toBe(2)
+    expect(firstChords()[0][1]).toEqual(CMAJ)
+  })
+
+  it('resumes on the song page, in the part it was in', async () => {
+    const view = mount('song')
+    await playing(view)
+    act(() => now(view).pause())
+    const at = now(view).transport.songPosition()
+    expect(at?.partId).toBe(song.parts[0].id)
+    await rtlAct(() => now(view).play())
+    expect(now(view).songOn).toBe(true)
+    expect(now(view).transport.songPosition()).toEqual(at)
+  })
+
+  it('goes back to stopped on stop, so the next play starts over', async () => {
+    const view = mount()
+    await playing(view)
+    act(() => now(view).pause())
+    act(() => now(view).stop())
+    expect(now(view).transport.paused).toBe(false)
+    expect(now(view).mainOn).toBe(false)
+    played.length = 0
+    await rtlAct(() => now(view).play())
+    advance(0.2)
+    expect(now(view).transport.playing).toBe(0)
+    expect(now(view).transport.position()).toBeCloseTo(0.1, 0)
+  })
+
+  it('does not start the melody on its own over a paused scene when the layer is switched on', async () => {
+    const view = mount()
+    await playing(view)
+    act(() => now(view).pause())
+    played.length = 0
+    await rtlAct(() => now(view).toggleImprov(true))
+    expect(now(view).transport.paused).toBe(true)
+    expect(now(view).transport.running()).toBe(false)
+    expect(played).toEqual([])
+    expect(now(view).improvOn).toBe(true)
+  })
+})

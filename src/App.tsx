@@ -78,7 +78,7 @@ export default function App() {
   const startAt = selected === null ? 0 : (derived.timeline.starts[selected] ?? 0)
   const playback = useScenePlayback({ resolved, song, tempo, page, startAt })
   const { audio, transport, loop, mainOn, songOn } = playback
-  const { playing, segment, position } = transport
+  const { playing, paused, segment, position } = transport
   const playingPart = songOn ? (segment?.partId ?? null) : null
   const { lengths: chordLengths, spans: chordSpans, bar } = derived.timeline
   const { meter } = draft
@@ -145,6 +145,7 @@ export default function App() {
       showRhythm,
       playing,
       mainPlaying: mainOn ? playing : null,
+      paused,
       position,
       selected,
       active: playing ?? selected,
@@ -164,6 +165,7 @@ export default function App() {
       showRhythm,
       playing,
       mainOn,
+      paused,
       position,
       selected,
       select,
@@ -215,7 +217,9 @@ export default function App() {
           back={{ label: song.name, onClick: pages.back }}
           playback={{
             playing: songOn || mainOn ? (playing ?? 0) : null,
+            paused,
             onPlay: playback.play,
+            onPause: playback.pause,
             onStop: playback.stop,
             loop,
             onToggleLoop: playback.toggleLoop,
@@ -293,6 +297,7 @@ export default function App() {
             parts={editor.parts}
             bpm={bpm}
             songOn={songOn}
+            paused={paused}
             loop={loop}
             playingId={playingPart}
             playingRep={segment?.rep ?? 0}

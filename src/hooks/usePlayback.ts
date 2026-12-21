@@ -51,6 +51,7 @@ export function usePlayback(inputs: PlaybackInputs) {
   const [playing, setPlaying] = useState<number | null>(null)
   const [barStart, setBarStart] = useState(0)
   const [segment, setSegment] = useState<{ partId: string; rep: number } | null>(null)
+  const [paused, setPaused] = useState(false)
   const live = useLatest(inputs)
   const [transport] = useState(() =>
     createTransport({
@@ -61,13 +62,30 @@ export function usePlayback(inputs: PlaybackInputs) {
       onPlaying: setPlaying,
       onBarStart: setBarStart,
       onTempo: setTempo,
+      onPaused: setPaused,
       onSegment: (partId, rep) => setSegment(partId === null ? null : { partId, rep }),
     }),
   )
 
   useEffect(() => transport.stop, [transport])
 
-  const { play, stop, running, resumeMain, position, songPosition, droneBars } = transport
+  const { play, stop, pause, resume, running, resumeMain, position, songPosition, droneBars } = transport
   const playSong = (segments: () => Segment[], loop: boolean) => play({ segments, loop })
-  return { playing, barStart, segment, play, playSong, stop, running, resumeMain, position, songPosition, droneBars }
+  return {
+    playing,
+    paused,
+    isPaused: transport.paused,
+    barStart,
+    segment,
+    play,
+    playSong,
+    stop,
+    pause,
+    resume,
+    running,
+    resumeMain,
+    position,
+    songPosition,
+    droneBars,
+  }
 }

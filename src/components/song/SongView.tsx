@@ -12,6 +12,7 @@ interface Props {
   parts: PartInfo[]
   bpm: number
   songOn: boolean
+  paused: boolean
   loop: boolean
   playingId: PartId | null
   // The repetition being played, from 0.
@@ -104,7 +105,7 @@ export function SongView(props: Props) {
 
       <VisuallyHidden role="status">
         {songOn && props.playingId
-          ? `Playing ${parts.find((p) => p.id === props.playingId)?.name ?? ''}, repeat ${props.playingRep + 1}`
+          ? `${props.paused ? 'Paused on' : 'Playing'} ${parts.find((p) => p.id === props.playingId)?.name ?? ''}, repeat ${props.playingRep + 1}`
           : moved}
       </VisuallyHidden>
 

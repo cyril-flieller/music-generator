@@ -33,3 +33,14 @@ export async function openSettings(page: Page) {
   await page.getByRole('button', { name: 'Settings' }).click()
   await expect(page.locator('.toolbar-panel > :has(.settings-panel)')).not.toHaveAttribute('style', /height/)
 }
+
+// Lets the page draw this many frames, so a value that should have held still had every chance to move.
+export const frames = (page: Page, count = 30) =>
+  page.evaluate(
+    (n) =>
+      new Promise<void>((done) => {
+        const next = (left: number) => (left === 0 ? done() : requestAnimationFrame(() => next(left - 1)))
+        next(n)
+      }),
+    count,
+  )

@@ -14,7 +14,9 @@ const setup = (name = 'Untitled song') => {
       song={{ name, onRename }}
       playback={{
         playing: null,
+        paused: false,
         onPlay: noop,
+        onPause: noop,
         onStop: noop,
         loop: false,
         onToggleLoop: noop,
@@ -70,7 +72,9 @@ describe('the tempo in the top bar', () => {
         song={{ name: 'S', onRename: () => {} }}
         playback={{
           playing: null,
+          paused: false,
           onPlay: () => {},
+          onPause: () => {},
           onStop: () => {},
           loop: false,
           onToggleLoop: () => {},
@@ -107,5 +111,77 @@ describe('the tempo in the top bar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Use song tempo' }))
     expect(onReset).toHaveBeenCalledOnce()
     expect(document.activeElement).toBe(screen.getByLabelText('Part tempo in BPM'))
+  })
+})
+
+describe('the transport buttons', () => {
+  const transport = (state: { playing: number | null; paused: boolean }, page: 'scene' | 'song' = 'scene') => {
+    const handlers = { onPlay: vi.fn(), onPause: vi.fn(), onStop: vi.fn() }
+    renderUi(
+      <Toolbar
+        page={page}
+        song={{ name: 'S', onRename: () => {} }}
+        playback={{
+          ...state,
+          ...handlers,
+          loop: false,
+          onToggleLoop: () => {},
+          bpm: 90,
+          onBpm: () => {},
+          bpmLabel: 'Tempo in BPM',
+        }}
+        history={{
+          canUndo: false,
+          canRedo: false,
+          undoLabel: null,
+          redoLabel: null,
+          onUndo: () => {},
+          onRedo: () => {},
+        }}
+        onRegenerate={() => {}}
+        overview={{ name: 'C', tonality: 'major', notes: [] }}
+        now={null}
+        panel={null}
+        onPanel={() => {}}
+      />,
+    )
+    const names = (label: string) => screen.queryAllByRole('button', { name: label })
+    return { ...handlers, names, press: (label: string) => userEvent.click(names(label)[0]) }
+  }
+
+  it('offers Play with a disabled Stop while stopped', async () => {
+    const { names, press, onPlay, onStop } = transport({ playing: null, paused: false })
+    expect(names('Pause')).toHaveLength(0)
+    expect(names('Stop').every((b) => (b as HTMLButtonElement).disabled)).toBe(true)
+    await press('Play')
+    expect(onPlay).toHaveBeenCalledOnce()
+    await press('Stop')
+    expect(onStop).not.toHaveBeenCalled()
+  })
+
+  it('swaps Play for Pause and enables Stop while playing', async () => {
+    const { names, press, onPause, onStop } = transport({ playing: 0, paused: false })
+    expect(names('Play')).toHaveLength(0)
+    expect(names('Stop').every((b) => !(b as HTMLButtonElement).disabled)).toBe(true)
+    await press('Pause')
+    expect(onPause).toHaveBeenCalledOnce()
+    await press('Stop')
+    expect(onStop).toHaveBeenCalledOnce()
+  })
+
+  it('shows Play again while paused, which resumes, and keeps Stop enabled', async () => {
+    const { names, press, onPlay, onPause, onStop } = transport({ playing: 2, paused: true })
+    expect(names('Pause')).toHaveLength(0)
+    expect(names('Stop').every((b) => !(b as HTMLButtonElement).disabled)).toBe(true)
+    await press('Play')
+    expect(onPlay).toHaveBeenCalledOnce()
+    expect(onPause).not.toHaveBeenCalled()
+    await press('Stop')
+    expect(onStop).toHaveBeenCalledOnce()
+  })
+
+  it('names the play button after the song on the song page', () => {
+    const { names } = transport({ playing: null, paused: false }, 'song')
+    expect(names('Play song').length).toBeGreaterThan(0)
   })
 })

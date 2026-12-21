@@ -637,7 +637,7 @@ const storm: SceneSpec = {
   chords: 'f 3 7 6 3 4 3 ff 4:maj:7 4:maj:7 4:maj:7 4:maj:7 f 7:7 3:min 7:7 3:min',
   rhythm: 'sustain',
   sound: 'brass',
-  tracks: orchestra(STORM, { cello: 'spiccato' }, 0.55),
+  tracks: orchestra(STORM, { cello: 'spiccato' }, 0.45),
 }
 
 const second: SceneSpec = {

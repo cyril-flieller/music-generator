@@ -120,7 +120,7 @@ export function Fretboard({ strings, frets: [from, to], marks, lines = [], label
         <g
           key={`${m.string}:${m.fret}`}
           data-tone={m.tone}
-          data-art={m.art}
+          data-role={m.art}
           className={clsx(m.fade && `fade-${m.fade}`, m.sounding && 'sounding')}
         >
           <title>{markTitle(m)}</title>

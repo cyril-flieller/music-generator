@@ -42,5 +42,5 @@ export const forMeter = <T extends MeterTagged>(items: Record<string, T>, meter?
 export const EPS = 1e-6
 
 // Share of a note's length that sounds, the rest is the gap before the next note.
-export const LEGATO_WRITTEN = 0.95
-export const LEGATO_IMPROV = 0.92
+export const DEFAULT_GATE = 0.95
+export const IMPROV_GATE = 0.92

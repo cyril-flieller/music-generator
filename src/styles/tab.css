@@ -47,14 +47,14 @@
   fill: var(--tone-edge);
 }
 
-[data-art='ghost'] .tab-duration,
-[data-art='approach'] .tab-duration {
+[data-role='ghost'] .tab-duration,
+[data-role='approach'] .tab-duration {
   fill: none;
   stroke: var(--tone-edge);
   stroke-width: 1;
 }
 
-[data-art='approach'] .tab-duration {
+[data-role='approach'] .tab-duration {
   stroke-dasharray: 2 2;
 }
 

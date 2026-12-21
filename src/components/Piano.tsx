@@ -54,7 +54,7 @@ export function Piano({ marks, range, label, height }: Props) {
           <g
             key={k.midi}
             data-tone={mark?.tone}
-            data-art={mark?.art}
+            data-role={mark?.art}
             className={clsx(
               'piano-key',
               black ? 'black' : 'white',

@@ -15,7 +15,7 @@ const SECONDS = 45
 const ARRANGEMENT_STEP = 3
 
 // A step the score itself marks: the dynamic changes at the boundary, p to f, f to p. It may be as large as the
-// difference between the two markings (20 log10 of the ratio of their velocities, DYNAMICS in src/demos/build.ts) plus
+// difference between the two markings (20 log10 of the ratio of their velocities, DYNAMICS in src/theory/expression.ts) plus
 // this margin for the arrangement, and it has to go the way the markings go.
 const MARKED_MARGIN = 2
 
@@ -154,7 +154,7 @@ for (const id of IDS) {
       { id, seconds: SECONDS },
     )
     const dynamics: Record<Dynamic, number> = await page.evaluate(async () => {
-      const source = '/src/demos/build.ts'
+      const source = '/src/theory/expression.ts'
       const { DYNAMICS } = await import(/* @vite-ignore */ source)
       return DYNAMICS
     })

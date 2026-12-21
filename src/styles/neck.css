@@ -43,8 +43,8 @@ svg.neck {
 
 /* A note outside the scale, a muted one and a passing one have no fill of their own: a quiet wash of their ink. */
 g[data-tone='out'] .neck-dot,
-g[data-art='ghost'] .neck-dot,
-g[data-art='approach'] .neck-dot {
+g[data-role='ghost'] .neck-dot,
+g[data-role='approach'] .neck-dot {
   fill: var(--tone-ink);
   fill-opacity: var(--dot-soft);
 }

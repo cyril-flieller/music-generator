@@ -55,12 +55,12 @@ svg.piano g[data-tone='scale'] > .key-label {
 }
 
 svg.piano g[data-tone='out'] > .key-label,
-svg.piano g[data-art='ghost'] > .key-label {
+svg.piano g[data-role='ghost'] > .key-label {
   fill: var(--tone-ink);
 }
 
 svg.piano g[data-tone='out'] > .key,
-svg.piano g[data-art='ghost'] > .key {
+svg.piano g[data-role='ghost'] > .key {
   fill: var(--key-white);
 }
 
@@ -76,13 +76,13 @@ svg.piano g.lit > .key-label {
 
 svg.piano g.lit[data-tone='scale'] > .key,
 svg.piano g.lit[data-tone='out'] > .key,
-svg.piano g.lit[data-art='ghost'] > .key {
+svg.piano g.lit[data-role='ghost'] > .key {
   fill: var(--scale-ink);
 }
 
 svg.piano g.lit[data-tone='scale'] > .key-label,
 svg.piano g.lit[data-tone='out'] > .key-label,
-svg.piano g.lit[data-art='ghost'] > .key-label {
+svg.piano g.lit[data-role='ghost'] > .key-label {
   fill: var(--key-lit-on);
 }
 

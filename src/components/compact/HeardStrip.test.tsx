@@ -28,14 +28,8 @@ const mount = (playing: number | null, audible?: ChordSpan[]) => {
     />
   )
   const view = renderUi(strip(playing))
-  const hear = (
-    loop: number,
-    beat: number,
-    midi: number,
-    beats = 1,
-    articulation?: HeardNote['articulation'],
-    room?: number,
-  ) => act(() => sounding.set({ loop, beat, midi, beats, articulation, room }))
+  const hear = (loop: number, beat: number, midi: number, beats = 1, role?: HeardNote['role'], room?: number) =>
+    act(() => sounding.set({ loop, beat, midi, beats, role, room }))
   const chips = () => [...view.container.querySelectorAll('.cs-note-chip')].map((c) => c.getAttribute('title'))
   return {
     hear,
@@ -132,11 +126,11 @@ describe('HeardStrip', () => {
     hear(1, 1, 35, 1, 'approach')
     hear(1, 2, 36)
     const [ghost, approach, plain] = [...view.container.querySelectorAll('.cs-note-chip')]
-    expect(ghost.classList.contains('art-ghost')).toBe(true)
+    expect(ghost.classList.contains('role-ghost')).toBe(true)
     expect(ghost.getAttribute('data-tone')).toBe('s1')
     expect(ghost.getAttribute('title')).toBe('C, root, ghost')
-    expect(approach.classList.contains('art-approach')).toBe(true)
-    expect(plain.className).not.toMatch(/art-/)
+    expect(approach.classList.contains('role-approach')).toBe(true)
+    expect(plain.className).not.toMatch(/role-/)
   })
 
   it('starts over with the first note of the next pass', () => {

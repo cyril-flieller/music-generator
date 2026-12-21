@@ -147,11 +147,11 @@ export function NoteStrip({ notes, chords, lengths, bar, scaleNotes, audible }: 
                 return (
                   <span
                     key={`${note.loop}:${n}`}
-                    title={[name, role, note.articulation].filter(Boolean).join(', ')}
+                    title={[name, role, note.role].filter(Boolean).join(', ')}
                     data-tone={tone}
                     data-target={target || undefined}
                     data-level={spot.kind === 'wide' ? 'wide' : spot.level}
-                    className={clsx('cs-note-chip', spot.kind, note.articulation && `art-${note.articulation}`)}
+                    className={clsx('cs-note-chip', spot.kind, note.role && `role-${note.role}`)}
                     style={style}
                   >
                     {spot.kind === 'wide' ? name : <Name text={label} />}

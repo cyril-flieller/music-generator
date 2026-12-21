@@ -199,7 +199,7 @@ export function Tab({
                       <g
                         key={k}
                         data-tone={n.tone}
-                        data-art={n.art}
+                        data-role={n.art}
                         data-start={offsets[b] + n.beat}
                         data-end={offsets[b] + n.beat + Math.max(n.beats, 0.25)}
                       >

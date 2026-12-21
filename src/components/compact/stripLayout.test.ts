@@ -133,7 +133,7 @@ describe('an append-only layout', () => {
           loop: 1,
           beat: i * 4 + n.beat,
           beats: n.hold ?? n.beats,
-          articulation: n.role === 'ghost' || n.role === 'approach' ? n.role : undefined,
+          role: n.role === 'ghost' || n.role === 'approach' ? n.role : undefined,
         }),
       ),
     )
@@ -147,7 +147,7 @@ describe('an append-only layout', () => {
     return Array.from({ length: count }, () => {
       const beats = [0.25, 0.25, 0.5, 0.5, 1, 1.5, 2, 3, 4][Math.floor(rng() * 9)]
       const note: HeardNote = { midi: 36 + Math.floor(rng() * 12), loop: 1, beat: Math.min(15.75, beat), beats }
-      if (rng() < 0.2) note.articulation = rng() < 0.5 ? 'ghost' : 'approach'
+      if (rng() < 0.2) note.role = rng() < 0.5 ? 'ghost' : 'approach'
       beat += rng() < 0.15 ? 0 : [0.25, 0.5, 0.5, 1][Math.floor(rng() * 4)]
       return note
     })

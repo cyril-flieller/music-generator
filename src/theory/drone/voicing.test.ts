@@ -18,20 +18,20 @@ const chords = PROGRESSION.map(([d, t]) => buildChord(A_MINOR, d, t))
 const A2 = 45
 const E3 = 52
 const A3 = 57
-const B4 = 71
+const E4 = 64
 
 describe('droneVoicing', () => {
-  it('holds tonic, fifth, octave and ninth of the key over every chord in Key mode', () => {
+  it('holds tonic, fifth, octave and upper fifth of the key over every chord in Key mode', () => {
     const v = droneVoicing('key', A_MINOR, chords)
     expect(v).toHaveLength(4)
-    for (const voices of v) expect(voices).toEqual([B4, A3, E3, A2])
+    for (const voices of v) expect(voices).toEqual([E4, A3, E3, A2])
   })
 
-  it('takes the fifth and the second of the mode when they are altered', () => {
+  it('takes the fifth of the mode when it is altered', () => {
     const locrian = scaleOf('B', 'major-6')
     const [v] = droneVoicing('key', locrian, [buildChord(locrian, 0, 'triad')])
     const b2 = 47
-    expect(v).toEqual([b2 + 24 + 1, b2 + 12, b2 + 6, b2])
+    expect(v).toEqual([b2 + 12 + 6, b2 + 12, b2 + 6, b2])
   })
 
   it('plays root, fifth, octave and upper fifth of each chord in Chord root mode', () => {
@@ -43,7 +43,7 @@ describe('droneVoicing', () => {
 
   it('moves every voice by an octave with the octave setting', () => {
     expect(droneVoicing('root', A_MINOR, chords, 1)[0]).toEqual([64 + 12, A3 + 12, E3 + 12, A2 + 12])
-    expect(droneVoicing('key', A_MINOR, chords, -1)[0]).toEqual([B4 - 12, A3 - 12, E3 - 12, A2 - 12])
+    expect(droneVoicing('key', A_MINOR, chords, -1)[0]).toEqual([E4 - 12, A3 - 12, E3 - 12, A2 - 12])
   })
 
   describe('Shared notes', () => {

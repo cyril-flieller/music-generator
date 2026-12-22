@@ -23,8 +23,7 @@ function stack(root: number, pcs: number[]): number[] {
 function keyVoicing(scale: SpelledNote[], octave: number): number[] {
   const tonic = rootMidi(scale[0].pc, octave)
   const fifth = mod(scale[4].pc - scale[0].pc, 12)
-  const second = mod(scale[1].pc - scale[0].pc, 12)
-  return [tonic, tonic + fifth, tonic + 12, tonic + 24 + second]
+  return [tonic, tonic + fifth, tonic + 12, tonic + 12 + fifth]
 }
 
 function rootVoicing(chord: Chord, octave: number): number[] {

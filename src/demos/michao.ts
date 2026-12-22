@@ -69,7 +69,7 @@ const scene = (which: Line[], spec: Omit<SceneSpec, 'chords' | 'key' | 'mode'>):
 const intro = scene(['refrain', 'refrain'], {
   rhythm: 'sustain',
   sound: 'accordion',
-  drone: 'Bowed metal',
+  drone: 'Pipe drone',
   bass: band.bass,
   tracks: [bombarde(lines(['refrain', 'refrain'], ['refrain', 'verse']))],
 })
@@ -110,7 +110,7 @@ const hiver = scene(['hiver', 'verse'], {
   ...band,
   rhythm: 'rockEighths',
   drums: { pattern: 'rockDrive', kit: 'rock' },
-  drone: 'Bowed metal',
+  drone: 'Pipe drone',
   tracks: [
     {
       name: 'Bagpipe',

@@ -64,7 +64,7 @@ export const defaultDrone = (): SceneDrone => ({
     gLevel: [18, 52, 34, 92],
     gSize: [88, 54, 70, 16],
     gDensity: [30, 46, 58, 94],
-    gScatter: [4, 50, 16, 82],
+    gScatter: [2, 14, 6, 40],
     aLevel: [30, 14, 22, 66],
     aColor: [24, 82, 48, 66],
     aFlutter: [16, 8, 36, 84],

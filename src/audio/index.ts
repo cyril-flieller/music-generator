@@ -41,5 +41,6 @@ export {
 export { BASS_SOUNDS, CHORD_SOUNDS, MELODY_SOUNDS } from './instruments'
 export { playBass, playChord, playMelody } from './play'
 export { DRUM_KITS, playDrum } from './drums'
+export { banksReady, setSongBanks } from './samples'
 export { stopAll } from './voice'
 export { sendDrone, stopDrone } from './drone/voice'

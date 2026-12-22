@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { setTempo, stopAll } from '../audio'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { banksReady, setSongBanks, setTempo, stopAll } from '../audio'
+import { MELODY_SOUNDS } from '../audio/instruments'
+import { banksOfInputs, banksOfSong } from '../song/banks'
 import { createSongCompiler, sameSegments } from '../song/compile'
 import type { ResolvedScene } from '../song/resolve'
 import type { PartId, Song } from '../song/types'
@@ -20,7 +22,7 @@ interface Options {
 
 // The three ways to play: the scene on a loop, the improv line alone, and the parts of the song one after the other.
 export function useScenePlayback({ resolved, song, tempo, page, startAt }: Options) {
-  const audio = useAudioGate()
+  const gate = useAudioGate()
   const [loop, setLoop] = useState(true)
   const [mainOn, setMainOn] = useState(false)
   const [improvOn, setImprovOn] = useState(false)
@@ -28,6 +30,24 @@ export function useScenePlayback({ resolved, song, tempo, page, startAt }: Optio
   const [improvNote] = useState(() => createSignal<ImprovNote | null>(null))
   const [bassNote] = useState(() => createSignal<HeardNote | null>(null))
   const improvLayer = useRef<ImprovLayer | null>(null)
+  // The recordings the song plays are requested as soon as it is known, and a press on play waits a moment for them.
+  const bankKey = useMemo(
+    () => [...new Set([...banksOfSong(song), ...banksOfInputs(resolved)])].sort().join(','),
+    [song, resolved],
+  )
+  const banks = useLatest(bankKey ? bankKey.split(',') : [])
+  useEffect(() => {
+    void setSongBanks(bankKey ? bankKey.split(',') : [])
+  }, [bankKey])
+  const audio = {
+    blocked: gate.blocked,
+    ensure: async () => {
+      const ok = await gate.ensure()
+      const improv = MELODY_SOUNDS[improvLayer.current?.sound ?? '']?.sample
+      if (ok) await banksReady(improv ? [...banks.current, improv] : banks.current)
+      return ok
+    },
+  }
   const [compile] = useState(createSongCompiler)
   const latestSong = useLatest(song)
   const latestStart = useLatest(startAt)

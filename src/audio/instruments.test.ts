@@ -6,13 +6,15 @@ interface FakeNode {
   curve: Float32Array | null
   gain: { value: number; calls: number[] }
   frequency: { value: number; calls: number[] }
-  detune: { value: number }
+  detune: { value: number; calls: number[] }
   Q: { value: number }
   connect: (target: FakeNode) => FakeNode
   start: () => void
   stop: () => void
   onended: (() => void) | null
   buffer: { length: number; getChannelData: () => Float32Array } | null
+  loop: boolean
+  setPeriodicWave: (wave: unknown) => void
 }
 
 const created: FakeNode[] = []
@@ -38,13 +40,15 @@ const make = (kind: string): FakeNode => {
     curve: null,
     gain: param(),
     frequency: param(),
-    detune: { value: 0 },
+    detune: param(),
     Q: { value: 0 },
     connect: (target: FakeNode) => target,
     start: () => {},
     stop: () => {},
     onended: null,
     buffer: null,
+    loop: false,
+    setPeriodicWave: () => {},
   }
   created.push(node)
   return node
@@ -63,6 +67,7 @@ vi.mock('./graph', () => ({
       createBiquadFilter: () => make('biquad'),
       createWaveShaper: () => make('shaper'),
       createOscillator: () => make('oscillator'),
+      createPeriodicWave: (real: Float32Array, imag: Float32Array) => ({ real, imag }),
     },
     master: make('master'),
   }),
@@ -122,6 +127,19 @@ describe('instrument catalogs', () => {
           expect(Math.max(...samples)).toBeGreaterThan(0)
           const env = created.find((n) => n.kind === 'gain' && n.gain.calls.length > 0)
           expect(Math.max(...(env?.gain.calls ?? [0]))).toBeLessThanOrEqual(level)
+          return
+        }
+
+        if (inst.engine) {
+          const sounding = created.filter((n) => n.kind === 'oscillator' || n.kind === 'bufferSource')
+          expect(sounding.length).toBeGreaterThan(0)
+          for (const n of created) {
+            for (const v of [n.frequency.value, n.gain.value, ...n.frequency.calls, ...n.gain.calls])
+              expect(Number.isFinite(v)).toBe(true)
+          }
+          const env = created.find((n) => n.kind === 'gain')
+          expect(Math.max(...(env?.gain.calls ?? [0]))).toBeLessThanOrEqual(level)
+          expect(Math.max(...(env?.gain.calls ?? [0]))).toBeGreaterThan(0)
           return
         }
 

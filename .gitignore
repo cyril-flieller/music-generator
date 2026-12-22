@@ -26,5 +26,6 @@ dist-ssr
 # Test reports
 .vitest
 playwright-report/
-test-results/
+test-results*/
 blob-report/
+__pycache__/

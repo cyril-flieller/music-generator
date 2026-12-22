@@ -1,4 +1,6 @@
+import type { EngineSpec } from './engines'
 import type { PluckedString } from './pluck'
+import { banjoString, mandolinString } from './stringModels'
 
 export interface Instrument {
   name: string
@@ -19,6 +21,15 @@ export interface Instrument {
   drive?: number
   // A plucked string in place of the oscillators, which are left empty. The envelope and the filter still apply.
   string?: PluckedString
+  // A synthesis engine (see engines.ts) in place of the oscillators, which stay as the recipe it replaces. The envelope and
+  // the filter still apply.
+  engine?: EngineSpec
+  // Octaves the cutoff drops from velocity 1 to velocity 0. Follows how percussive the sound is when absent.
+  velocityFilter?: number
+  // How much longer the attack is at velocity 0 than at velocity 1, as a share of it. Follows how percussive when absent.
+  velocityAttack?: number
+  // A bank of recordings in public/samples (see samples.ts). The oscillators stay as what plays while it is not loaded.
+  sample?: string
 }
 
 // What the envelope does to a plucked string: nothing but let it ring until the note ends.
@@ -39,6 +50,22 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
     sustain: 0.35,
     release: 0.15,
     filter: 2800,
+    engine: {
+      kind: 'modal',
+      level: 0.85,
+      tilt: 0.8,
+      decayKey: 0.3,
+      tick: { hz: 500, q: 0.8, gain: 0.12, t60: 0.03 },
+      partials: [
+        { ratio: 1, gain: 1, t60: 3 },
+        { ratio: 2.001, gain: 0.5, t60: 1.8 },
+        { ratio: 3.003, gain: 0.22, t60: 1.1 },
+        { ratio: 4.007, gain: 0.1, t60: 0.7 },
+        { ratio: 5.012, gain: 0.05, t60: 0.45 },
+        { ratio: 6.018, gain: 0.03, t60: 0.3 },
+      ],
+    },
+    velocityFilter: 0.2,
   },
   epiano: {
     name: 'Electric piano',
@@ -47,11 +74,22 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
       { type: 'sine', ratio: 4, gain: 0.25 },
       { type: 'triangle', ratio: 1, gain: 0.3, detune: 6 },
     ],
-    attack: 0.005,
+    attack: 0.003,
     decay: 1.2,
     sustain: 0.25,
     release: 0.3,
     filter: 4000,
+    engine: {
+      kind: 'fm',
+      sensitivity: 0.8,
+      keyScale: 0.35,
+      level: 0.75,
+      pairs: [
+        { carrier: { ratio: 1, gain: 1, t60: 7 }, mod: { ratio: 1, index: 1.4, floor: 0.3, t60: 2.5 } },
+        { carrier: { ratio: 1, gain: 0.35, t60: 1.2 }, mod: { ratio: 14, index: 0.9, floor: 0, t60: 0.35 } },
+      ],
+    },
+    velocityFilter: 0.2,
   },
   organ: {
     name: 'Organ',
@@ -66,6 +104,13 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
     sustain: 0.85,
     release: 0.08,
     filter: 5000,
+    engine: {
+      kind: 'organ',
+      drawbars: [3, 0, 8, 6, 5, 3, 0, 0, 1],
+      click: 0.15,
+      rotary: { rate: 5.6, amplitude: 0.06, vibrato: 5 },
+      level: 0.74,
+    },
   },
   pad: {
     name: 'Warm pad',
@@ -92,6 +137,7 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
     sustain: 0.8,
     release: 0.4,
     filter: 2200,
+    sample: 'strings',
   },
   bell: {
     name: 'Bell keys',
@@ -105,6 +151,24 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
     sustain: 0.1,
     release: 0.4,
     filter: 6000,
+    engine: {
+      kind: 'modal',
+      level: 0.8,
+      tilt: 0.9,
+      decayKey: 0.4,
+      tick: { hz: 3000, q: 1, gain: 0.15, t60: 0.015 },
+      partials: [
+        { ratio: 0.5, gain: 0.35, t60: 3.5 },
+        { ratio: 1, gain: 1, t60: 2.8, beat: 1.1 },
+        { ratio: 1.183, gain: 0.6, t60: 2.2 },
+        { ratio: 1.506, gain: 0.5, t60: 2 },
+        { ratio: 2, gain: 0.7, t60: 1.6 },
+        { ratio: 2.514, gain: 0.35, t60: 1 },
+        { ratio: 2.662, gain: 0.3, t60: 0.9 },
+        { ratio: 3.011, gain: 0.25, t60: 0.6 },
+      ],
+    },
+    velocityFilter: 0,
   },
   pluck: {
     name: 'Pluck',
@@ -131,6 +195,7 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
     sustain: 0.25,
     release: 0.4,
     filter: 3500,
+    sample: 'rhodes',
   },
   wurli: {
     name: 'Wurlitzer',
@@ -144,6 +209,7 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
     release: 0.25,
     filter: 2000,
     filterEnv: 1500,
+    sample: 'wurli',
   },
   clav: {
     name: 'Clavinet',
@@ -157,6 +223,15 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
     release: 0.08,
     filter: 1500,
     filterEnv: 3000,
+    string: {
+      decay: 0.45,
+      brightness: 0.92,
+      pick: 0.1,
+      pickup: 0.2,
+      tick: { hz: 2800, decay: 0.003, gain: 0.2 },
+      wander: 0.1,
+      variants: 2,
+    },
   },
   choir: {
     name: 'Choir pad',
@@ -197,6 +272,7 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
     sustain: 0.8,
     release: 1.0,
     filter: 4000,
+    sample: 'glass',
   },
   harp: {
     name: 'Harp',
@@ -210,6 +286,7 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
     release: 0.3,
     filter: 2500,
     filterEnv: 2000,
+    sample: 'harp',
   },
   accordion: {
     name: 'Accordion',
@@ -223,6 +300,7 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
     release: 0.1,
     filter: 2200,
     vibrato: { rate: 6, depth: 5 },
+    sample: 'accordion',
   },
   piano: {
     name: 'Piano',
@@ -241,6 +319,7 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
     filterEnv: 4200,
     filterDecay: 0.3,
     keyTrack: 0.8,
+    sample: 'piano',
   },
   harpsichord: {
     name: 'Harpsichord',
@@ -256,6 +335,7 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
     filter: 2200,
     filterEnv: 2500,
     filterDecay: 0.35,
+    sample: 'harpsichord',
   },
   tuttiStrings: {
     name: 'Tutti strings',
@@ -274,6 +354,7 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
     resonance: 1.6,
     poles: 4,
     vibrato: { rate: 5, depth: 9 },
+    sample: 'strings',
   },
   spiccato: {
     name: 'Spiccato strings',
@@ -290,6 +371,7 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
     filterEnv: 2400,
     resonance: 1.5,
     keyTrack: 0.5,
+    sample: 'spiccato',
   },
   acousticGuitar: {
     name: 'Acoustic guitar',
@@ -298,7 +380,14 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
       decay: 1.8,
       brightness: 0.5,
       pick: 0.16,
-      body: { hz: 190, decay: 0.05, gain: 0.35 },
+      bodies: [
+        { hz: 100, decay: 0.09, gain: 0.25 },
+        { hz: 200, decay: 0.06, gain: 0.3 },
+        { hz: 400, decay: 0.035, gain: 0.12 },
+      ],
+      tick: { hz: 3200, decay: 0.004, gain: 0.1 },
+      wander: 0.15,
+      variants: 2,
       strum: 0.012,
     },
   },
@@ -317,6 +406,7 @@ export const BASS_SOUNDS: Record<string, Instrument> = {
     sustain: 0.55,
     release: 0.09,
     filter: 900,
+    sample: 'finger',
   },
   synth: {
     name: 'Synth bass',
@@ -354,6 +444,11 @@ export const BASS_SOUNDS: Record<string, Instrument> = {
     sustain: 0.7,
     release: 0.12,
     filter: 1200,
+    engine: {
+      kind: 'bass',
+      glide: { cents: -40, time: 0.06 },
+      mwah: { from: 450, to: 1300, time: 0.35, q: 3, mix: 0.5 },
+    },
   },
   acid: {
     name: 'Acid',
@@ -381,6 +476,7 @@ export const BASS_SOUNDS: Record<string, Instrument> = {
     release: 0.05,
     filter: 900,
     filterEnv: 2500,
+    sample: 'picked',
   },
   upright: {
     name: 'Upright',
@@ -395,6 +491,7 @@ export const BASS_SOUNDS: Record<string, Instrument> = {
     release: 0.08,
     filter: 900,
     filterEnv: 600,
+    sample: 'upright',
   },
   moog: {
     name: 'Moog',
@@ -453,6 +550,11 @@ export const BASS_SOUNDS: Record<string, Instrument> = {
     release: 0.05,
     filter: 1200,
     filterEnv: 5000,
+    engine: {
+      kind: 'bass',
+      pop: { hz: 2400, q: 1.2, gain: 0.5, t60: 0.03 },
+      thump: { gain: 0.35, drop: 1, t60: 0.09 },
+    },
   },
   bass808: {
     name: '808 bass',
@@ -465,6 +567,7 @@ export const BASS_SOUNDS: Record<string, Instrument> = {
     sustain: 0.6,
     release: 0.15,
     filter: 900,
+    engine: { kind: 'bass', glide: { cents: 600, time: 0.04 } },
   },
   acousticBass: {
     name: 'Acoustic bass',
@@ -474,7 +577,13 @@ export const BASS_SOUNDS: Record<string, Instrument> = {
       decay: 1.2,
       brightness: 0.2,
       pick: 0.2,
-      body: { hz: 85, decay: 0.07, gain: 0.5 },
+      bodies: [
+        { hz: 85, decay: 0.07, gain: 0.5 },
+        { hz: 170, decay: 0.05, gain: 0.25 },
+      ],
+      tick: { hz: 1200, decay: 0.006, gain: 0.08 },
+      wander: 0.15,
+      variants: 2,
     },
   },
 }
@@ -503,6 +612,7 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     sustain: 0.15,
     release: 0.05,
     filter: 5000,
+    sample: 'marimba',
   },
   guitar: {
     name: 'Nylon pluck',
@@ -516,29 +626,19 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     release: 0.05,
     filter: 1500,
     filterEnv: 2500,
+    sample: 'guitar',
   },
   banjo: {
     name: 'Banjo',
     ...PLUCKED,
     release: 0.05,
-    string: {
-      decay: 0.7,
-      brightness: 0.8,
-      pick: 0.1,
-      body: { hz: 460, decay: 0.03, gain: 0.5 },
-    },
+    string: banjoString(),
   },
   mandolin: {
     name: 'Mandolin',
     ...PLUCKED,
     release: 0.06,
-    string: {
-      decay: 1.1,
-      brightness: 0.68,
-      pick: 0.14,
-      courses: [-4, 4],
-      body: { hz: 560, decay: 0.02, gain: 0.2 },
-    },
+    string: mandolinString(),
   },
   acousticGuitar: CHORD_SOUNDS.acousticGuitar,
   epiano: CHORD_SOUNDS.epiano,
@@ -554,6 +654,7 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     release: 0.1,
     filter: 3000,
     vibrato: { rate: 5, depth: 12 },
+    sample: 'flute',
   },
   squareLead: {
     name: 'Square lead',
@@ -588,6 +689,7 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     sustain: 0.1,
     release: 0.3,
     filter: 6000,
+    sample: 'vibes',
   },
   kalimba: {
     name: 'Kalimba',
@@ -600,6 +702,7 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     sustain: 0.05,
     release: 0.2,
     filter: 5000,
+    sample: 'kalimba',
   },
   whistle: {
     name: 'Whistle',
@@ -652,6 +755,7 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     filter: 1800,
     resonance: 4,
     vibrato: { rate: 4.5, depth: 8 },
+    sample: 'reed',
   },
   steelDrum: {
     name: 'Steel drum',
@@ -665,6 +769,21 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     sustain: 0.1,
     release: 0.15,
     filter: 6000,
+    engine: {
+      kind: 'modal',
+      level: 0.7,
+      tilt: 1,
+      decayKey: 0.3,
+      tick: { hz: 1800, q: 1, gain: 0.12, t60: 0.02 },
+      partials: [
+        { ratio: 1, gain: 1, t60: 0.9, beat: 0.7 },
+        { ratio: 2, gain: 0.55, t60: 0.6, beat: 1.1 },
+        { ratio: 3.01, gain: 0.3, t60: 0.35 },
+        { ratio: 4.17, gain: 0.12, t60: 0.2 },
+        { ratio: 5.46, gain: 0.06, t60: 0.12 },
+      ],
+    },
+    velocityFilter: 0,
   },
   ocarina: {
     name: 'Ocarina',
@@ -675,6 +794,7 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     release: 0.1,
     filter: 1800,
     vibrato: { rate: 5, depth: 6 },
+    sample: 'ocarina',
   },
   synthPluck: {
     name: 'Synth pluck',
@@ -702,6 +822,18 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     sustain: 0.02,
     release: 0.4,
     filter: 8000,
+    engine: {
+      kind: 'modal',
+      level: 1.15,
+      tilt: 0.7,
+      decayKey: 0.3,
+      tick: { hz: 6000, q: 2, gain: 0.1, t60: 0.01 },
+      partials: [
+        { ratio: 2, gain: 1, t60: 1.6 },
+        { ratio: 12.53, gain: 0.35, t60: 0.35 },
+      ],
+    },
+    velocityFilter: 0,
   },
   piano: CHORD_SOUNDS.piano,
   tuttiStrings: CHORD_SOUNDS.tuttiStrings,
@@ -723,6 +855,7 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     resonance: 2.2,
     poles: 4,
     vibrato: { rate: 5.8, depth: 18 },
+    sample: 'violin',
   },
   detache: {
     name: 'Violin, fast bowing',
@@ -743,6 +876,7 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     poles: 4,
     keyTrack: 0.4,
     vibrato: { rate: 6, depth: 14 },
+    sample: 'violin',
   },
   cello: {
     name: 'Cello',
@@ -760,6 +894,7 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     resonance: 2,
     poles: 4,
     vibrato: { rate: 5.2, depth: 14 },
+    sample: 'cello',
   },
   organ: {
     name: 'Organ',
@@ -775,6 +910,13 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     sustain: 0.95,
     release: 0.06,
     filter: 5000,
+    engine: {
+      kind: 'organ',
+      drawbars: [7, 0, 8, 6, 5, 3, 0, 2, 0],
+      click: 0.15,
+      rotary: { rate: 5.6, amplitude: 0.06, vibrato: 5 },
+      level: 0.61,
+    },
   },
   oboe: {
     name: 'Oboe',
@@ -790,6 +932,7 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     filter: 2600,
     resonance: 6,
     vibrato: { rate: 5, depth: 5 },
+    sample: 'oboe',
   },
   clarinet: {
     name: 'Clarinet',
@@ -803,6 +946,7 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     release: 0.08,
     filter: 1700,
     vibrato: { rate: 4.8, depth: 3 },
+    sample: 'clarinet',
   },
   bassoon: {
     name: 'Bassoon',
@@ -817,6 +961,7 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     release: 0.1,
     filter: 1100,
     resonance: 3,
+    sample: 'bassoon',
   },
   horn: {
     name: 'French horn',
@@ -831,6 +976,7 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     release: 0.15,
     filter: 1300,
     filterEnv: 600,
+    sample: 'horn',
   },
   bombarde: {
     name: 'Bombarde',
@@ -839,14 +985,29 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
       { type: 'sawtooth', ratio: 1, gain: 0.5, detune: 7 },
       { type: 'sawtooth', ratio: 2, gain: 0.25 },
     ],
-    attack: 0.025,
+    attack: 0.012,
     decay: 0.15,
     sustain: 0.85,
     release: 0.06,
-    filter: 2600,
-    resonance: 5,
-    drive: 2,
+    filter: 5500,
+    filterEnv: 3000,
+    filterDecay: 0.08,
+    resonance: 1.5,
+    drive: 1.6,
     vibrato: { rate: 5, depth: 6 },
+    engine: {
+      kind: 'reed',
+      duty: 0.18,
+      tilt: 0.6,
+      formants: [
+        { hz: 1250, q: 2.5, db: 7 },
+        { hz: 2900, q: 3, db: 6 },
+      ],
+      beat: 9,
+      scoop: { cents: 35, time: 0.05 },
+      breath: 0.05,
+      level: 1.5,
+    },
   },
   bagpipe: {
     name: 'Bagpipe',
@@ -861,5 +1022,6 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     release: 0.04,
     filter: 1900,
     resonance: 3,
+    sample: 'bagpipe',
   },
 }

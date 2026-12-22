@@ -16,6 +16,8 @@ vi.mock('../audio', async () => {
     LATENCY: h.sink.latency,
     audioTime: () => h.clock.ms / 1000,
     resumeAudio: async () => true,
+    setSongBanks: async () => {},
+    banksReady: async () => {},
     setTempo,
     trackBus: h.sink.trackBus,
     stopAll: h.sink.stopAll,

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/cyril-flieller/music-generator/compare/v0.11.0...v0.11.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **test:** check banjo samples in one assertion, the per-sample expects timed out on CI ([3a26104](https://github.com/cyril-flieller/music-generator/commit/3a26104cf557544fe11dbe5fee66531d400cce31))
+
 ## [0.11.0](https://github.com/cyril-flieller/music-generator/compare/v0.10.0...v0.11.0) (2026-12-22)
 
 

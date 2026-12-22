@@ -175,10 +175,12 @@ describe('the banjo and the mandolin', () => {
   it('stay finite and under full scale', () => {
     for (const spec of [banjoString(), mandolinString()]) {
       for (const midi of [43, 55, 67, 79, 91]) {
+        let peak = 0
         for (const v of renderString(spec, midi, RATE, 0.5, 1)) {
-          expect(Number.isFinite(v)).toBe(true)
-          expect(Math.abs(v)).toBeLessThanOrEqual(0.9 + 1e-6)
+          if (!Number.isFinite(v)) peak = Infinity
+          else peak = Math.max(peak, Math.abs(v))
         }
+        expect(peak, `midi ${midi}`).toBeLessThanOrEqual(0.9 + 1e-6)
       }
     }
   })

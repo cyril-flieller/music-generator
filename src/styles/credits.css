@@ -1,0 +1,38 @@
+.credit-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.credit-group:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.credit-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.credit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.credit-text {
+  margin-top: 4px;
+  padding-left: 12px;
+  border-left: 3px solid var(--mantine-color-default-border);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.credit-code {
+  margin: 0;
+  padding-left: 18px;
+}

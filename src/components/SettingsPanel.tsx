@@ -1,4 +1,5 @@
 import {
+  Anchor,
   Center,
   Collapse,
   Button,
@@ -12,7 +13,7 @@ import {
   useMantineColorScheme,
 } from '@mantine/core'
 import { IconArrowsShuffle, IconGuitarPick, IconPiano } from '@tabler/icons-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { COMPACT_VIEWS, type CompactView } from '../audio/transport'
 import { THEMES, type Theme } from '../display/prefs'
@@ -25,6 +26,7 @@ import { METER_IDS, type Meter } from '../theory/time'
 import type { View } from './sceneContext'
 import { usePanelSlot, type Panel } from './panelSlot'
 import { OptionSelect } from './OptionSelect'
+import { CreditsModal } from './Credits'
 import { SongLibrary } from './SongLibrary'
 import { clsx } from '../util/clsx'
 
@@ -88,6 +90,7 @@ function Settings({
   const { family } = getMode(tonality.mode)
   const { noteColors, rollView, set } = usePrefs()
   const { colorScheme, setColorScheme } = useMantineColorScheme()
+  const [credits, setCredits] = useState(false)
   return (
     <Stack gap="md">
       {page === 'scene' && (
@@ -204,9 +207,15 @@ function Settings({
       </Stack>
       <Divider />
       <SongLibrary {...songs} />
-      <Text fz={10} c="dimmed" ta="right">
-        v{__APP_VERSION__}
-      </Text>
+      <Group justify="flex-end" gap="sm">
+        <Anchor component="button" type="button" fz={11} c="dimmed" onClick={() => setCredits(true)}>
+          Credits
+        </Anchor>
+        <Text fz={10} c="dimmed">
+          v{__APP_VERSION__}
+        </Text>
+      </Group>
+      <CreditsModal opened={credits} onClose={() => setCredits(false)} />
     </Stack>
   )
 }

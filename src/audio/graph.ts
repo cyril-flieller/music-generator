@@ -1,6 +1,16 @@
 import { isTrackBus, type Bus, type FixedBus, type FxSlot, type FxType, type ReverbSpace, type TrackBus } from './fx'
 import { loadDrone } from './drone/load'
-import { SMOOTH, createFx, impulse, setParam, type FxNode } from './fxNodes'
+import {
+  MEASURED_SPACES,
+  SMOOTH,
+  createFx,
+  createSpace,
+  setParam,
+  type FxNode,
+  type Measured,
+  type SpaceNode,
+} from './fxNodes'
+import { bufferFor, loadBanks } from './samples'
 import { channelOf, getMix, isAudible, subscribeMix, subscribeSolo } from './mixStore'
 
 const TRIM: Record<FixedBus, number> = { chords: 0.75, bass: 1.15, drums: 0.9, melody: 0.9, drone: 0.8 }
@@ -52,8 +62,35 @@ interface Graph {
   strip: (bus: Bus) => Strip
   out: GainNode
   space: (space: ReverbSpace) => AudioNode
+  spaces: Partial<Record<ReverbSpace, SpaceNode>>
+  arriving: Promise<void>[]
   taps: Map<string, Tap>
   fresh: boolean
+}
+
+// The measured impulse of a bank when it is decoded and already at the rate of the context, which a convolver needs.
+function measuredOf(ctx: AudioContext, bank: string): Measured | null {
+  const hit = bufferFor(bank, 0, 1)
+  return hit && hit.buffer.sampleRate === ctx.sampleRate ? { buffer: hit.buffer, trim: hit.gain } : null
+}
+
+// Loads the bank if nobody did, and brings it to the rate of the context. Null when it is not there.
+async function measuredLater(ctx: AudioContext, bank: string): Promise<Measured | null> {
+  await loadBanks([bank])
+  const hit = bufferFor(bank, 0, 1)
+  if (!hit) return null
+  const { buffer } = hit
+  if (buffer.sampleRate === ctx.sampleRate) return { buffer, trim: hit.gain }
+  const offline = new OfflineAudioContext(
+    buffer.numberOfChannels,
+    Math.ceil(buffer.duration * ctx.sampleRate),
+    ctx.sampleRate,
+  )
+  const source = offline.createBufferSource()
+  source.buffer = buffer
+  source.connect(offline.destination)
+  source.start()
+  return { buffer: await offline.startRendering(), trim: hit.gain }
 }
 
 let graph: Graph | null = null
@@ -72,17 +109,25 @@ function build(): Graph {
 
   // One convolver per space, created the first time a reverb slot asks for it and shared by every channel.
   // The return goes straight to the master, so a muted channel still lets its tail ring out.
-  const spaces: Partial<Record<ReverbSpace, GainNode>> = {}
+  const spaces: Partial<Record<ReverbSpace, SpaceNode>> = {}
+  const arriving: Promise<void>[] = []
   const space = (name: ReverbSpace): AudioNode => {
-    let input = spaces[name]
-    if (!input) {
-      input = ctx.createGain()
-      const convolver = ctx.createConvolver()
-      convolver.buffer = impulse(ctx, name)
-      input.connect(convolver).connect(out)
-      spaces[name] = input
+    let node = spaces[name]
+    if (!node) {
+      const bank = MEASURED_SPACES[name]
+      const there = bank ? measuredOf(ctx, bank) : null
+      node = createSpace(ctx, name, out, there)
+      spaces[name] = node
+      if (bank && !there) {
+        const made = node
+        arriving.push(
+          measuredLater(ctx, bank).then((measured) => {
+            if (measured) made.use(measured)
+          }),
+        )
+      }
     }
-    return input
+    return node.input
   }
 
   const strip = (bus: Bus): Strip => {
@@ -127,7 +172,7 @@ function build(): Graph {
     }
     return self
   }
-  const g: Graph = { ctx, strips: {}, strip, out, space, taps: new Map(), fresh: true }
+  const g: Graph = { ctx, strips: {}, strip, out, space, spaces, arriving, taps: new Map(), fresh: true }
   return g
 }
 
@@ -245,6 +290,12 @@ export function channelInput(bus: Bus): AudioNode {
 }
 
 export const stripBuses = (): string[] => Object.keys(graph?.strips ?? {})
+
+// Which impulse a space runs on, null while no channel has built it.
+export const reverbSource = (space: ReverbSpace) => graph?.spaces[space]?.source() ?? null
+
+// Resolves when the measured impulses that were on their way have come in, or have failed.
+export const reverbsReady = () => Promise.all(graph?.arriving ?? []).then(() => {})
 
 export function dropStrip(bus: TrackBus) {
   graph?.strips[bus]?.dispose()

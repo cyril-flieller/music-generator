@@ -1,3 +1,4 @@
+import { seededRng } from '../theory/random'
 import { DIVISION_BEATS, type FxParams, type FxSlot, type FxType, type ReverbSpace } from './fx'
 
 export interface FxEnv {
@@ -39,21 +40,198 @@ function tanhCurve() {
   return driveCurve
 }
 
-const SPACES: Record<ReverbSpace, { seconds: number; decay: number }> = {
-  room: { seconds: 0.7, decay: 2.5 },
-  hall: { seconds: 2.4, decay: 3 },
-  plate: { seconds: 1.6, decay: 2 },
+interface Space {
+  seconds: number
+  seed: number
+  // Silence before the first reflection, in seconds.
+  preDelay: number
+  // Reflection times after the pre-delay per channel, in seconds, with their gains.
+  early: { left: number[]; right: number[]; gains: number[] }
+  // Rise of the diffuse tail, in seconds.
+  attack: number
+  // Crossovers between the low, mid and high bands of the tail, in Hz.
+  split: [number, number]
+  // Decay time of the mid and high bands as a share of the low band, which reaches -60 dB at `seconds`.
+  decayShare: [number, number]
+  // RMS of the previous white-noise impulse of this space, so the wet level stays where it was.
+  rms: number
 }
 
+const SPACES: Record<ReverbSpace, Space> = {
+  room: {
+    seconds: 0.7,
+    seed: 0x5eed01,
+    preDelay: 0.008,
+    early: {
+      left: [0, 0.0053, 0.0117, 0.0191, 0.0279],
+      right: [0.0019, 0.0071, 0.0143, 0.0233, 0.0311],
+      gains: [1, 0.7, 0.55, 0.4, 0.3],
+    },
+    attack: 0.006,
+    split: [500, 3000],
+    decayShare: [0.75, 0.4],
+    rms: 0.236,
+  },
+  hall: {
+    seconds: 2.4,
+    seed: 0x5eed02,
+    preDelay: 0.025,
+    early: {
+      left: [0, 0.0091, 0.0197, 0.0313, 0.0469, 0.0631],
+      right: [0.0037, 0.0133, 0.0269, 0.0407, 0.0553, 0.0719],
+      gains: [0.9, 0.8, 0.65, 0.55, 0.4, 0.3],
+    },
+    attack: 0.04,
+    split: [400, 2500],
+    decayShare: [0.6, 0.25],
+    rms: 0.218,
+  },
+  plate: {
+    seconds: 1.6,
+    seed: 0x5eed03,
+    preDelay: 0.003,
+    early: { left: [], right: [], gains: [] },
+    attack: 0.003,
+    split: [800, 5000],
+    decayShare: [0.9, 0.6],
+    rms: 0.258,
+  },
+}
+
+// A tap is a single sample, so it takes a height well above the noise to be heard as a reflection.
+const EARLY_LEVEL = 5
+
+const LN_1000 = Math.log(1000)
+
+// Pre-delay, a few early reflections and a diffuse tail whose highs die faster than its lows. The noise is seeded per
+// space and channel, so every render of a space is the same.
 export function impulse(ctx: AudioContext, space: ReverbSpace) {
-  const { seconds, decay } = SPACES[space]
-  const length = Math.floor(ctx.sampleRate * seconds)
-  const buffer = ctx.createBuffer(2, length, ctx.sampleRate)
+  const { sampleRate } = ctx
+  const spec = SPACES[space]
+  const length = Math.floor(sampleRate * spec.seconds)
+  const start = Math.floor(sampleRate * spec.preDelay)
+  const decaySeconds = spec.seconds - spec.preDelay
+  const buffer = ctx.createBuffer(2, length, sampleRate)
+  const pole = (hz: number) => 1 - Math.exp((-2 * Math.PI * hz) / sampleRate)
+  const [lowPole, midPole] = spec.split.map(pole)
+  const [midShare, highShare] = spec.decayShare
+  const rate = (share: number) => LN_1000 / (decaySeconds * share * sampleRate)
+  const [lowRate, midRate, highRate] = [rate(1), rate(midShare), rate(highShare)]
+  const attack = 1 / (spec.attack * sampleRate)
+  const channels = [spec.early.left, spec.early.right]
+  let sum = 0
   for (let c = 0; c < 2; c++) {
     const data = buffer.getChannelData(c)
-    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** decay
+    const rng = seededRng(spec.seed + c * 0x3c6ef372)
+    const taps = channels[c]
+    let low = 0
+    let mid = 0
+    let weight = 0
+    const shape = new Float64Array(length)
+    for (let i = start; i < length; i++) {
+      const n = i - start
+      const noise = rng() * 2 - 1
+      low += lowPole * (noise - low)
+      mid += midPole * (noise - mid)
+      const rise = 1 - Math.exp(-n * attack)
+      const envelope = Math.exp(-n * lowRate) * rise
+      data[i] =
+        low * envelope + (mid - low) * Math.exp(-n * midRate) * rise + (noise - mid) * Math.exp(-n * highRate) * rise
+      shape[i] = envelope
+      weight += envelope
+    }
+    taps.forEach((time, k) => {
+      const at = start + Math.round(time * sampleRate)
+      if (at < length) data[at] += (rng() < 0.5 ? -1 : 1) * spec.early.gains[k] * EARLY_LEVEL
+    })
+    // The tail is zero mean on average only: take the rest out along its own envelope, which keeps the pre-delay silent.
+    let total = 0
+    for (let i = 0; i < length; i++) total += data[i]
+    const offset = total / weight
+    for (let i = start; i < length; i++) {
+      data[i] -= offset * shape[i]
+      sum += data[i] * data[i]
+    }
+  }
+  const scale = spec.rms / Math.sqrt(sum / (2 * length))
+  for (let c = 0; c < 2; c++) {
+    const data = buffer.getChannelData(c)
+    for (let i = 0; i < length; i++) data[i] *= scale
   }
   return buffer
+}
+
+// The spaces that have a measured impulse, as the sample bank that holds it. The others stay procedural.
+export const MEASURED_SPACES: Partial<Record<ReverbSpace, string>> = { hall: 'ir/hall' }
+
+export interface Measured {
+  buffer: AudioBuffer
+  // A trim on the wet level, so the measured space sits where the procedural one sat.
+  trim: number
+}
+
+export interface SpaceNode {
+  input: GainNode
+  source: () => 'procedural' | 'measured'
+  // Brings the measured impulse in: a second convolver takes it while it hears nothing, then the input moves over to it
+  // across CROSSFADE seconds and the procedural one is let go once its tail is out. The measured impulse is not replaced.
+  use: (measured: Measured) => void
+}
+
+// How long the procedural and the measured impulse overlap on the input, in seconds, and how long the procedural one is
+// kept after that to ring out.
+export const CROSSFADE = 0.12
+export const RING = 3
+
+// The convolver of a space on a shared input. It starts on the procedural impulse, or on the measured one when it is
+// already there.
+export function createSpace(
+  ctx: AudioContext,
+  name: ReverbSpace,
+  out: AudioNode,
+  measured?: Measured | null,
+): SpaceNode {
+  const input = ctx.createGain()
+  if (!MEASURED_SPACES[name]) {
+    const convolver = ctx.createConvolver()
+    convolver.buffer = impulse(ctx, name)
+    input.connect(convolver).connect(out)
+    return { input, source: () => 'procedural', use: () => {} }
+  }
+  let source: 'procedural' | 'measured' = measured ? 'measured' : 'procedural'
+  // The gain sits before the convolver: the old one stops taking input and rings out by itself, with nothing cut.
+  const branch = (buffer: AudioBuffer, level: number) => {
+    const gain = ctx.createGain()
+    gain.gain.value = level
+    const convolver = ctx.createConvolver()
+    convolver.buffer = buffer
+    input.connect(gain).connect(convolver).connect(out)
+    return { convolver, gain }
+  }
+  let current = measured ? branch(measured.buffer, measured.trim) : branch(impulse(ctx, name), 1)
+  return {
+    input,
+    source: () => source,
+    use: (next) => {
+      if (source === 'measured') return
+      source = 'measured'
+      const old = current
+      current = branch(next.buffer, 0)
+      const t = ctx.currentTime
+      old.gain.gain.cancelScheduledValues(t)
+      old.gain.gain.setValueAtTime(old.gain.gain.value, t)
+      old.gain.gain.linearRampToValueAtTime(0, t + CROSSFADE)
+      current.gain.gain.setValueAtTime(0, t)
+      current.gain.gain.linearRampToValueAtTime(next.trim, t + CROSSFADE)
+      setTimeout(
+        () => {
+          old.gain.disconnect()
+          old.convolver.disconnect()
+        },
+        (CROSSFADE + RING) * 1000,
+      )
+    },
+  }
 }
 
 interface Built<T extends FxType> {

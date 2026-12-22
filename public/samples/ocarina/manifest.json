@@ -1,0 +1,53 @@
+{
+ "gain": 10.8,
+ "layers": [
+  {
+   "from": 0.0,
+   "to": 1.0,
+   "samples": [
+    {
+     "root": 66,
+     "file": "soft-66",
+     "loopStart": 0.425,
+     "loopEnd": 0.84923
+    },
+    {
+     "root": 73,
+     "file": "soft-73",
+     "loopStart": 1.39969,
+     "loopEnd": 2.5866
+    },
+    {
+     "root": 74,
+     "file": "soft-74",
+     "loopStart": 0.739,
+     "loopEnd": 1.47648
+    },
+    {
+     "root": 78,
+     "file": "soft-78",
+     "loopStart": 1.39508,
+     "loopEnd": 2.59294
+    },
+    {
+     "root": 81,
+     "file": "soft-81",
+     "loopStart": 1.39444,
+     "loopEnd": 2.59292
+    },
+    {
+     "root": 83,
+     "file": "soft-83",
+     "loopStart": 0.79685,
+     "loopEnd": 1.61098
+    },
+    {
+     "root": 88,
+     "file": "soft-88",
+     "loopStart": 0.61935,
+     "loopEnd": 1.17852
+    }
+   ]
+  }
+ ]
+}

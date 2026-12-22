@@ -1,0 +1,137 @@
+{
+ "gain": 5.8,
+ "layers": [
+  {
+   "from": 0.0,
+   "to": 0.6,
+   "samples": [
+    {
+     "root": 29,
+     "file": "soft-29"
+    },
+    {
+     "root": 35,
+     "file": "soft-35"
+    },
+    {
+     "root": 40,
+     "file": "soft-40"
+    },
+    {
+     "root": 45,
+     "file": "soft-45"
+    },
+    {
+     "root": 50,
+     "file": "soft-50"
+    },
+    {
+     "root": 55,
+     "file": "soft-55"
+    },
+    {
+     "root": 59,
+     "file": "soft-59"
+    },
+    {
+     "root": 62,
+     "file": "soft-62"
+    },
+    {
+     "root": 65,
+     "file": "soft-65"
+    },
+    {
+     "root": 71,
+     "file": "soft-71"
+    },
+    {
+     "root": 76,
+     "file": "soft-76"
+    },
+    {
+     "root": 81,
+     "file": "soft-81"
+    },
+    {
+     "root": 86,
+     "file": "soft-86"
+    },
+    {
+     "root": 91,
+     "file": "soft-91"
+    },
+    {
+     "root": 96,
+     "file": "soft-96"
+    }
+   ]
+  },
+  {
+   "from": 0.6,
+   "to": 1.0,
+   "samples": [
+    {
+     "root": 29,
+     "file": "loud-29"
+    },
+    {
+     "root": 35,
+     "file": "loud-35"
+    },
+    {
+     "root": 40,
+     "file": "loud-40"
+    },
+    {
+     "root": 45,
+     "file": "loud-45"
+    },
+    {
+     "root": 50,
+     "file": "loud-50"
+    },
+    {
+     "root": 55,
+     "file": "loud-55"
+    },
+    {
+     "root": 59,
+     "file": "loud-59"
+    },
+    {
+     "root": 62,
+     "file": "loud-62"
+    },
+    {
+     "root": 65,
+     "file": "loud-65"
+    },
+    {
+     "root": 71,
+     "file": "loud-71"
+    },
+    {
+     "root": 76,
+     "file": "loud-76"
+    },
+    {
+     "root": 81,
+     "file": "loud-81"
+    },
+    {
+     "root": 86,
+     "file": "loud-86"
+    },
+    {
+     "root": 91,
+     "file": "loud-91"
+    },
+    {
+     "root": 96,
+     "file": "loud-96"
+    }
+   ]
+  }
+ ]
+}

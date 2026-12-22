@@ -1,0 +1,35 @@
+{
+ "gain": 6.3,
+ "layers": [
+  {
+   "from": 0.0,
+   "to": 1.0,
+   "samples": [
+    {
+     "root": 75,
+     "file": "soft-75",
+     "loopStart": 1.67152,
+     "loopEnd": 3.17027
+    },
+    {
+     "root": 78,
+     "file": "soft-78",
+     "loopStart": 1.72805,
+     "loopEnd": 3.19088
+    },
+    {
+     "root": 82,
+     "file": "soft-82",
+     "loopStart": 1.67283,
+     "loopEnd": 3.17014
+    },
+    {
+     "root": 86,
+     "file": "soft-86",
+     "loopStart": 1.09161,
+     "loopEnd": 2.21027
+    }
+   ]
+  }
+ ]
+}

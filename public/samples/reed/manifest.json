@@ -1,0 +1,137 @@
+{
+ "gain": 10.2,
+ "layers": [
+  {
+   "from": 0.0,
+   "to": 0.6,
+   "samples": [
+    {
+     "root": 60,
+     "file": "soft-60",
+     "loopStart": 1.4098,
+     "loopEnd": 2.58533
+    },
+    {
+     "root": 64,
+     "file": "soft-64",
+     "loopStart": 1.40356,
+     "loopEnd": 2.599
+    },
+    {
+     "root": 67,
+     "file": "soft-67",
+     "loopStart": 1.42311,
+     "loopEnd": 2.58132
+    },
+    {
+     "root": 72,
+     "file": "soft-72",
+     "loopStart": 1.3919,
+     "loopEnd": 2.57451
+    },
+    {
+     "root": 76,
+     "file": "soft-76",
+     "loopStart": 1.39261,
+     "loopEnd": 2.58252
+    },
+    {
+     "root": 79,
+     "file": "soft-79",
+     "loopStart": 1.4119,
+     "loopEnd": 2.59995
+    },
+    {
+     "root": 84,
+     "file": "soft-84",
+     "loopStart": 1.38649,
+     "loopEnd": 2.59179
+    },
+    {
+     "root": 88,
+     "file": "soft-88",
+     "loopStart": 0.93639,
+     "loopEnd": 1.79032
+    },
+    {
+     "root": 91,
+     "file": "soft-91",
+     "loopStart": 0.89082,
+     "loopEnd": 1.8012
+    },
+    {
+     "root": 96,
+     "file": "soft-96",
+     "loopStart": 0.88009,
+     "loopEnd": 1.79993
+    }
+   ]
+  },
+  {
+   "from": 0.6,
+   "to": 1.0,
+   "samples": [
+    {
+     "root": 60,
+     "file": "loud-60",
+     "loopStart": 1.40061,
+     "loopEnd": 2.58327
+    },
+    {
+     "root": 64,
+     "file": "loud-64",
+     "loopStart": 1.42816,
+     "loopEnd": 2.58029
+    },
+    {
+     "root": 67,
+     "file": "soft-67",
+     "loopStart": 1.42311,
+     "loopEnd": 2.58132
+    },
+    {
+     "root": 72,
+     "file": "loud-72",
+     "loopStart": 1.38372,
+     "loopEnd": 2.58175
+    },
+    {
+     "root": 76,
+     "file": "loud-76",
+     "loopStart": 1.39163,
+     "loopEnd": 2.5739
+    },
+    {
+     "root": 79,
+     "file": "loud-79",
+     "loopStart": 1.37778,
+     "loopEnd": 2.57519
+    },
+    {
+     "root": 84,
+     "file": "loud-84",
+     "loopStart": 1.40256,
+     "loopEnd": 2.59696
+    },
+    {
+     "root": 88,
+     "file": "loud-88",
+     "loopStart": 0.89932,
+     "loopEnd": 1.81601
+    },
+    {
+     "root": 91,
+     "file": "loud-91",
+     "loopStart": 0.88018,
+     "loopEnd": 1.81789
+    },
+    {
+     "root": 96,
+     "file": "loud-96",
+     "loopStart": 0.88007,
+     "loopEnd": 1.79188
+    }
+   ]
+  }
+ ]
+}

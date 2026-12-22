@@ -1,0 +1,97 @@
+{
+ "gain": 5.6,
+ "layers": [
+  {
+   "from": 0.0,
+   "to": 0.6,
+   "samples": [
+    {
+     "root": 53,
+     "file": "soft-53"
+    },
+    {
+     "root": 57,
+     "file": "soft-57"
+    },
+    {
+     "root": 60,
+     "file": "soft-60"
+    },
+    {
+     "root": 64,
+     "file": "soft-64"
+    },
+    {
+     "root": 67,
+     "file": "soft-67"
+    },
+    {
+     "root": 71,
+     "file": "soft-71"
+    },
+    {
+     "root": 74,
+     "file": "soft-74"
+    },
+    {
+     "root": 77,
+     "file": "soft-77"
+    },
+    {
+     "root": 81,
+     "file": "soft-81"
+    },
+    {
+     "root": 84,
+     "file": "soft-84"
+    }
+   ]
+  },
+  {
+   "from": 0.6,
+   "to": 1.0,
+   "samples": [
+    {
+     "root": 53,
+     "file": "loud-53"
+    },
+    {
+     "root": 57,
+     "file": "loud-57"
+    },
+    {
+     "root": 60,
+     "file": "loud-60"
+    },
+    {
+     "root": 64,
+     "file": "loud-64"
+    },
+    {
+     "root": 67,
+     "file": "loud-67"
+    },
+    {
+     "root": 71,
+     "file": "loud-71"
+    },
+    {
+     "root": 74,
+     "file": "loud-74"
+    },
+    {
+     "root": 77,
+     "file": "loud-77"
+    },
+    {
+     "root": 81,
+     "file": "loud-81"
+    },
+    {
+     "root": 84,
+     "file": "loud-84"
+    }
+   ]
+  }
+ ]
+}

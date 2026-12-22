@@ -14,7 +14,7 @@ Web app that generates chord progressions in a key and mode, and shows each chor
 - Drone: a held texture over the chords, rendered in an AudioWorklet. Four voices follow the key, shared notes or the root. Five layers (Swarm, Harmonics, Grain, Air, Filter) morph between four corners of a pad, the puck still or moving on an orbit, a wander or a drawn path. Two waves, a drift and a follow on the kick, drums, bass or chords are routed to ten destinations. Ten presets, per-layer locks and a seeded Vary.
 - Playback with loop. Each part has its own sound.
 - Song library in the settings: songs are kept in the browser (IndexedDB), with open, new, rename, duplicate, delete, import and export of one song or all of them. A demo opens as a copy in the library.
-- Demo songs to load from the settings: Korobeiniki, In the Hall of the Mountain King, Canon in D, Mozart's Symphony No. 40 (first movement for a full orchestra), The Four Seasons (Vivaldi, 4/4 and 3/4 for a string orchestra), Greensleeves (6/8, borrowed major chords), Gymnopedie No. 1 (3/4), Gnossienne No. 1, Eine kleine Nachtmusik, Mussorgsky's Promenade played as prog rock and La jument de Michao, arranged in parts with their own scenes.
+- Demo songs to load from the settings: Korobeiniki, In the Hall of the Mountain King, Canon in D, Mozart's Symphony No. 40 (first movement for a full orchestra), The Four Seasons (Vivaldi, 4/4 and 3/4 for a string orchestra), Greensleeves (6/8, borrowed major chords), Gymnopedie No. 1 (3/4), Gnossienne No. 1, Eine kleine Nachtmusik, Mussorgsky's Promenade played as prog rock, La jument de Michao, Tri Martolod (Breton) and Old Joe Clark (bluegrass, banjo and mandolin), arranged in parts with their own scenes.
 
 ## Stack
 

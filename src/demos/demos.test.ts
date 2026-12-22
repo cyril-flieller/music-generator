@@ -221,6 +221,8 @@ describe('written notes', () => {
     'symphony-40': 1042999012,
     promenade: 3566761720,
     michao: 4189835173,
+    'old-joe-clark': 1973921747,
+    'tri-martolod': 517778492,
   }
   const fingerprint = (song: Song) => {
     const text = Object.values(song.scenes)
@@ -254,7 +256,7 @@ describe('marked notes', () => {
   })
 
   it('leaves the pieces whose source marks nothing without any marking', () => {
-    for (const id of ['korobeiniki', 'michao']) {
+    for (const id of ['korobeiniki', 'michao', 'tri-martolod', 'old-joe-clark']) {
       const song = DEMOS.find((d) => d.id === id)!.build()
       expect(
         notes(song).filter((n) => n.velocity !== undefined),

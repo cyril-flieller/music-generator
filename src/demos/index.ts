@@ -8,8 +8,10 @@ import { korobeiniki } from './korobeiniki'
 import { michao } from './michao'
 import { mountainKing } from './mountainKing'
 import { nachtmusik } from './nachtmusik'
+import { oldJoeClark } from './oldJoeClark'
 import { promenade } from './promenade'
 import { symphony40 } from './symphony40'
+import { triMartolod } from './triMartolod'
 
 export interface Demo {
   id: string
@@ -30,4 +32,6 @@ export const DEMOS: Demo[] = [
   { id: 'symphony-40', name: 'Symphony No. 40', build: symphony40 },
   { id: 'promenade', name: 'Promenade', build: promenade },
   { id: 'michao', name: 'La jument de Michao', build: michao },
+  { id: 'tri-martolod', name: 'Tri Martolod', build: triMartolod },
+  { id: 'old-joe-clark', name: 'Old Joe Clark', build: oldJoeClark },
 ]

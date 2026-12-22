@@ -12,6 +12,7 @@ interface FakeNode {
   start: () => void
   stop: () => void
   onended: (() => void) | null
+  buffer: { length: number; getChannelData: () => Float32Array } | null
 }
 
 const created: FakeNode[] = []
@@ -43,6 +44,7 @@ const make = (kind: string): FakeNode => {
     start: () => {},
     stop: () => {},
     onended: null,
+    buffer: null,
   }
   created.push(node)
   return node
@@ -51,6 +53,12 @@ const make = (kind: string): FakeNode => {
 vi.mock('./graph', () => ({
   context: () => ({
     ctx: {
+      sampleRate: 48000,
+      createBuffer: (_: number, length: number) => {
+        const data = new Float32Array(length)
+        return { length, getChannelData: () => data }
+      },
+      createBufferSource: () => make('bufferSource'),
       createGain: () => make('gain'),
       createBiquadFilter: () => make('biquad'),
       createWaveShaper: () => make('shaper'),
@@ -90,12 +98,32 @@ describe('instrument catalogs', () => {
     }
   })
 
+  it('ships a banjo, a mandolin, an acoustic guitar and an acoustic bass as plucked strings', () => {
+    expect(MELODY_SOUNDS.banjo.string).toBeDefined()
+    expect(MELODY_SOUNDS.mandolin.string?.courses).toHaveLength(2)
+    expect(CHORD_SOUNDS.acousticGuitar.string?.strum).toBeGreaterThan(0)
+    expect(MELODY_SOUNDS.acousticGuitar).toBe(CHORD_SOUNDS.acousticGuitar)
+    expect(BASS_SOUNDS.acousticBass.string).toBeDefined()
+  })
+
   for (const [bus, sounds] of Object.entries(catalogs)) {
     for (const [id, inst] of Object.entries(sounds)) {
       it(`renders ${bus}/${id} with finite values and a sane peak`, () => {
         created.length = 0
         const level = 0.5
         note(60, 0, 1, level, inst, bus as 'chords' | 'bass')
+
+        if (inst.string) {
+          const sources = created.filter((n) => n.kind === 'bufferSource')
+          expect(sources).toHaveLength(1)
+          expect(created.filter((n) => n.kind === 'oscillator')).toHaveLength(0)
+          const samples = sources[0].buffer?.getChannelData() ?? new Float32Array()
+          expect(samples.length).toBeGreaterThan(0)
+          expect(Math.max(...samples)).toBeGreaterThan(0)
+          const env = created.find((n) => n.kind === 'gain' && n.gain.calls.length > 0)
+          expect(Math.max(...(env?.gain.calls ?? [0]))).toBeLessThanOrEqual(level)
+          return
+        }
 
         const oscs = created.filter((n) => n.kind === 'oscillator' && n.frequency.value > 0)
         expect(oscs.length).toBe(inst.oscs.length + (inst.vibrato ? 1 : 0))

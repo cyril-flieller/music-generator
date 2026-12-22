@@ -1,3 +1,5 @@
+import type { PluckedString } from './pluck'
+
 export interface Instrument {
   name: string
   oscs: { type: OscillatorType; ratio: number; gain: number; detune?: number }[]
@@ -15,7 +17,15 @@ export interface Instrument {
   resonance?: number
   poles?: 2 | 4
   drive?: number
+  // A plucked string in place of the oscillators, which are left empty. The envelope and the filter still apply.
+  string?: PluckedString
 }
+
+// What the envelope does to a plucked string: nothing but let it ring until the note ends.
+const PLUCKED = { oscs: [], attack: 0.001, decay: 1, sustain: 1, release: 0.08, filter: 16000 } satisfies Omit<
+  Instrument,
+  'name'
+>
 
 export const CHORD_SOUNDS: Record<string, Instrument> = {
   keys: {
@@ -281,6 +291,17 @@ export const CHORD_SOUNDS: Record<string, Instrument> = {
     resonance: 1.5,
     keyTrack: 0.5,
   },
+  acousticGuitar: {
+    name: 'Acoustic guitar',
+    ...PLUCKED,
+    string: {
+      decay: 1.8,
+      brightness: 0.5,
+      pick: 0.16,
+      body: { hz: 190, decay: 0.05, gain: 0.35 },
+      strum: 0.012,
+    },
+  },
 }
 
 export const BASS_SOUNDS: Record<string, Instrument> = {
@@ -445,6 +466,17 @@ export const BASS_SOUNDS: Record<string, Instrument> = {
     release: 0.15,
     filter: 900,
   },
+  acousticBass: {
+    name: 'Acoustic bass',
+    ...PLUCKED,
+    release: 0.12,
+    string: {
+      decay: 1.2,
+      brightness: 0.2,
+      pick: 0.2,
+      body: { hz: 85, decay: 0.07, gain: 0.5 },
+    },
+  },
 }
 
 export const MELODY_SOUNDS: Record<string, Instrument> = {
@@ -485,6 +517,30 @@ export const MELODY_SOUNDS: Record<string, Instrument> = {
     filter: 1500,
     filterEnv: 2500,
   },
+  banjo: {
+    name: 'Banjo',
+    ...PLUCKED,
+    release: 0.05,
+    string: {
+      decay: 0.7,
+      brightness: 0.8,
+      pick: 0.1,
+      body: { hz: 460, decay: 0.03, gain: 0.5 },
+    },
+  },
+  mandolin: {
+    name: 'Mandolin',
+    ...PLUCKED,
+    release: 0.06,
+    string: {
+      decay: 1.1,
+      brightness: 0.68,
+      pick: 0.14,
+      courses: [-4, 4],
+      body: { hz: 560, decay: 0.02, gain: 0.2 },
+    },
+  },
+  acousticGuitar: CHORD_SOUNDS.acousticGuitar,
   epiano: CHORD_SOUNDS.epiano,
   flute: {
     name: 'Flute',

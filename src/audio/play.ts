@@ -9,7 +9,7 @@ export function playChord(midis: number[], duration = 1.6, delay = 0, sound = 'k
   const level = (0.5 * velocity) / Math.max(midis.length, 1)
   const inst = CHORD_SOUNDS[sound] ?? CHORD_SOUNDS.keys
   const ordered = stroke === 'up' ? [...midis].sort((a, b) => b - a) : [...midis].sort((a, b) => a - b)
-  ordered.forEach((m, i) => note(m, start + (stroke ? i * 0.02 : 0), duration, level, inst))
+  ordered.forEach((m, i) => note(m, start + (stroke ? i * (inst.string?.strum ?? 0.02) : 0), duration, level, inst))
 }
 
 export function playBass(midi: number, duration: number, delay = 0, sound = 'finger', velocity = 1) {

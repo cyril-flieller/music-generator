@@ -1,6 +1,7 @@
 import type { Bus } from './fx'
 import { context } from './graph'
 import type { Instrument } from './instruments'
+import { pluckBuffer } from './pluck'
 
 let active: { bus: Bus; stop: () => void }[] = []
 
@@ -31,7 +32,7 @@ export function note(
 ) {
   const { ctx, master } = context(bus)
   const end = start + duration
-  const attack = Math.min(Math.max(inst.attack, bus === 'bass' ? 0.012 : 0), duration * 0.3)
+  const attack = Math.min(Math.max(inst.attack, bus === 'bass' ? (inst.string ? 0.004 : 0.012) : 0), duration * 0.3)
   const release = Math.max(Math.min(inst.release, duration * 0.3), 0.01)
   const releaseStart = end - release
 
@@ -73,6 +74,15 @@ export function note(
     lfo.start(start)
     lfo.stop(end + release * 2)
     lfos.push(lfo)
+  }
+  if (inst.string) {
+    const source = ctx.createBufferSource()
+    source.buffer = pluckBuffer(ctx, inst.string, midi)
+    source.connect(filter)
+    source.start(start)
+    source.stop(end + release * 2)
+    track([source], bus)
+    return
   }
   const total = inst.oscs.reduce((s, o) => s + o.gain, 0)
   const oscs = inst.oscs.map((o) => {

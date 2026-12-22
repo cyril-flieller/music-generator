@@ -1,0 +1,169 @@
+{
+ "gain": 1.1,
+ "layers": [
+  {
+   "from": 0.0,
+   "to": 0.6,
+   "samples": [
+    {
+     "root": 36,
+     "file": "soft-36"
+    },
+    {
+     "root": 40,
+     "file": "soft-40"
+    },
+    {
+     "root": 43,
+     "file": "soft-43"
+    },
+    {
+     "root": 47,
+     "file": "soft-47"
+    },
+    {
+     "root": 50,
+     "file": "soft-50"
+    },
+    {
+     "root": 55,
+     "file": "soft-55"
+    },
+    {
+     "root": 57,
+     "file": "soft-57"
+    },
+    {
+     "root": 60,
+     "file": "soft-60"
+    },
+    {
+     "root": 64,
+     "file": "soft-64"
+    },
+    {
+     "root": 67,
+     "file": "soft-67"
+    },
+    {
+     "root": 69,
+     "file": "soft-69"
+    },
+    {
+     "root": 72,
+     "file": "soft-72"
+    },
+    {
+     "root": 76,
+     "file": "soft-76"
+    },
+    {
+     "root": 79,
+     "file": "soft-79"
+    },
+    {
+     "root": 81,
+     "file": "soft-81"
+    },
+    {
+     "root": 84,
+     "file": "soft-84"
+    },
+    {
+     "root": 88,
+     "file": "soft-88"
+    },
+    {
+     "root": 91,
+     "file": "soft-91"
+    },
+    {
+     "root": 93,
+     "file": "soft-93"
+    }
+   ]
+  },
+  {
+   "from": 0.6,
+   "to": 1.0,
+   "samples": [
+    {
+     "root": 36,
+     "file": "loud-36"
+    },
+    {
+     "root": 40,
+     "file": "loud-40"
+    },
+    {
+     "root": 43,
+     "file": "loud-43"
+    },
+    {
+     "root": 47,
+     "file": "loud-47"
+    },
+    {
+     "root": 50,
+     "file": "loud-50"
+    },
+    {
+     "root": 55,
+     "file": "loud-55"
+    },
+    {
+     "root": 57,
+     "file": "loud-57"
+    },
+    {
+     "root": 60,
+     "file": "loud-60"
+    },
+    {
+     "root": 64,
+     "file": "loud-64"
+    },
+    {
+     "root": 67,
+     "file": "loud-67"
+    },
+    {
+     "root": 69,
+     "file": "loud-69"
+    },
+    {
+     "root": 72,
+     "file": "loud-72"
+    },
+    {
+     "root": 76,
+     "file": "loud-76"
+    },
+    {
+     "root": 79,
+     "file": "loud-79"
+    },
+    {
+     "root": 81,
+     "file": "loud-81"
+    },
+    {
+     "root": 84,
+     "file": "loud-84"
+    },
+    {
+     "root": 88,
+     "file": "loud-88"
+    },
+    {
+     "root": 91,
+     "file": "loud-91"
+    },
+    {
+     "root": 93,
+     "file": "loud-93"
+    }
+   ]
+  }
+ ]
+}

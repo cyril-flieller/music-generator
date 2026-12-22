@@ -487,7 +487,7 @@ const summer: SceneSpec = {
   chords: '1 1 1 1 1 5:maj:7 5:maj:7 5:maj:7 5:maj:7 5:maj:7 1 1 4 4 6 6',
   rhythm: 'waltz34',
   sound: 'harpsichord',
-  tracks: orchestra(SUMMER, driving, 0.22, 0.45),
+  tracks: orchestra(SUMMER, driving, 0.22, 0.64),
 }
 
 const autumn: SceneSpec = {
@@ -516,7 +516,7 @@ const birds: SceneSpec = {
   chords: 'p 1 1 1 1 1 6 6 1 6:7 6:7 6:7 6:7 1 1',
   rhythm: 'sustain',
   sound: 'harpsichord',
-  tracks: orchestra(BIRDS, singing, 0.22, 1.5),
+  tracks: orchestra(BIRDS, singing, 0.22, 1.6),
 }
 
 const summerStorm: SceneSpec = {
@@ -526,7 +526,7 @@ const summerStorm: SceneSpec = {
   chords: '1 1 1 1 5:maj:7 5:maj:7 1 5:maj:7 5:maj:7 5:maj:7 1 5:maj:7 1 1 1 1',
   rhythm: 'waltz34',
   sound: 'harpsichord',
-  tracks: orchestra(STORM, driving, 0.15, 0.45),
+  tracks: orchestra(STORM, driving, 0.15, 0.57),
 }
 
 const drunkard: SceneSpec = {
@@ -547,7 +547,7 @@ const largo: SceneSpec = {
   changes: 'half',
   rhythm: 'sustain',
   sound: 'harpsichord',
-  tracks: orchestra(LARGO, { lead: 'violin', second: 'spiccato', viola: 'tuttiStrings', cello: 'cello' }, 0.36),
+  tracks: orchestra(LARGO, { lead: 'violin', second: 'spiccato', viola: 'tuttiStrings', cello: 'cello' }, 0.36, 0.85),
 }
 
 export const fourSeasons = () =>

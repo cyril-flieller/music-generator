@@ -1,0 +1,161 @@
+{
+ "gain": 4.47,
+ "layers": [
+  {
+   "from": 0.0,
+   "to": 0.6,
+   "samples": [
+    {
+     "root": 36,
+     "file": "soft-36",
+     "loopStart": 1.42637,
+     "loopEnd": 2.58134
+    },
+    {
+     "root": 40,
+     "file": "soft-40",
+     "loopStart": 1.37116,
+     "loopEnd": 2.58615
+    },
+    {
+     "root": 43,
+     "file": "soft-43",
+     "loopStart": 1.38524,
+     "loopEnd": 2.59476
+    },
+    {
+     "root": 47,
+     "file": "soft-47",
+     "loopStart": 1.40757,
+     "loopEnd": 2.58664
+    },
+    {
+     "root": 50,
+     "file": "soft-50",
+     "loopStart": 1.42846,
+     "loopEnd": 2.57676
+    },
+    {
+     "root": 53,
+     "file": "soft-53",
+     "loopStart": 1.42834,
+     "loopEnd": 2.58651
+    },
+    {
+     "root": 57,
+     "file": "soft-57",
+     "loopStart": 1.40238,
+     "loopEnd": 2.5815
+    },
+    {
+     "root": 60,
+     "file": "soft-60",
+     "loopStart": 1.41905,
+     "loopEnd": 2.5963
+    },
+    {
+     "root": 64,
+     "file": "soft-64",
+     "loopStart": 1.41039,
+     "loopEnd": 2.57694
+    },
+    {
+     "root": 67,
+     "file": "soft-67",
+     "loopStart": 1.39925,
+     "loopEnd": 2.59417
+    },
+    {
+     "root": 71,
+     "file": "soft-71",
+     "loopStart": 1.41336,
+     "loopEnd": 2.58526
+    },
+    {
+     "root": 74,
+     "file": "soft-74",
+     "loopStart": 1.37671,
+     "loopEnd": 2.572
+    }
+   ]
+  },
+  {
+   "from": 0.6,
+   "to": 1.0,
+   "samples": [
+    {
+     "root": 36,
+     "file": "loud-36",
+     "loopStart": 1.40687,
+     "loopEnd": 2.57261
+    },
+    {
+     "root": 40,
+     "file": "loud-40",
+     "loopStart": 1.4017,
+     "loopEnd": 2.57259
+    },
+    {
+     "root": 43,
+     "file": "loud-43",
+     "loopStart": 1.38707,
+     "loopEnd": 2.57694
+    },
+    {
+     "root": 47,
+     "file": "loud-47",
+     "loopStart": 1.37476,
+     "loopEnd": 2.5793
+    },
+    {
+     "root": 50,
+     "file": "loud-50",
+     "loopStart": 1.37014,
+     "loopEnd": 2.59896
+    },
+    {
+     "root": 53,
+     "file": "loud-53",
+     "loopStart": 1.38315,
+     "loopEnd": 2.5839
+    },
+    {
+     "root": 57,
+     "file": "loud-57",
+     "loopStart": 1.42361,
+     "loopEnd": 2.59052
+    },
+    {
+     "root": 60,
+     "file": "loud-60",
+     "loopStart": 1.37975,
+     "loopEnd": 2.57283
+    },
+    {
+     "root": 64,
+     "file": "loud-64",
+     "loopStart": 1.40011,
+     "loopEnd": 2.59757
+    },
+    {
+     "root": 67,
+     "file": "loud-67",
+     "loopStart": 1.37,
+     "loopEnd": 2.58295
+    },
+    {
+     "root": 71,
+     "file": "loud-71",
+     "loopStart": 1.38907,
+     "loopEnd": 2.57923
+    },
+    {
+     "root": 74,
+     "file": "loud-74",
+     "loopStart": 1.37941,
+     "loopEnd": 2.57637
+    }
+   ]
+  }
+ ]
+}

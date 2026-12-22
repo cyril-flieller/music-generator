@@ -617,7 +617,7 @@ const rise: SceneSpec = {
   chords: 'p 1 4:dim 3 4:dim 3 #6:dim 6:maj:7',
   rhythm: 'sustain',
   sound: 'tuttiStrings',
-  tracks: orchestra(RISE, {}, 1.2),
+  tracks: orchestra(RISE, {}, 1),
 }
 
 const tutti: SceneSpec = {
@@ -641,7 +641,7 @@ const second: SceneSpec = {
   chords: 'p 5:7 7:7 1 7 6 1:7 7:7 3',
   rhythm: 'sustain',
   sound: 'tuttiStrings',
-  tracks: orchestra(SECOND, {}, 1.3),
+  tracks: orchestra(SECOND, {}, 1.1),
 }
 
 export const symphony40 = () =>

@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.11.0](https://github.com/cyril-flieller/music-generator/compare/v0.10.0...v0.11.0) (2026-12-22)
+
+
+### Features
+
+* a measured concert hall impulse for the hall reverb ([3307ac8](https://github.com/cyril-flieller/music-generator/commit/3307ac8cee2456b21373e5ec6959f5d36c62779e))
+* add a credits screen for the sample libraries ([40b946d](https://github.com/cyril-flieller/music-generator/commit/40b946d1d104b7caf812bd2c0e094747bfbc7534))
+* add plucked string sounds: banjo, mandolin, acoustic guitar and acoustic bass ([d11d4a1](https://github.com/cyril-flieller/music-generator/commit/d11d4a113a1c5972dcdca2b9d37b4f8cc41f8872))
+* add the Tri Martolod and Old Joe Clark demos ([b4d6160](https://github.com/cyril-flieller/music-generator/commit/b4d6160f69b30b227689f79df0e99b34a20ea5a5))
+* FM, modal, organ, reed and bass engines, plus metallic drum machine hats ([82d927d](https://github.com/cyril-flieller/music-generator/commit/82d927d5b34b366829c52163736216c00666c601))
+* let the banjo and mandolin ring, with head resonances and sympathetic strings ([8da6d6b](https://github.com/cyril-flieller/music-generator/commit/8da6d6bed27d33738d67227bdcdbed7f598e8684))
+* let velocity shape the timbre, not only the level ([8433980](https://github.com/cyril-flieller/music-generator/commit/84339805a0e9ad704b00ffb5abc439d8acab2673))
+* play sampled instruments with the synth as fallback, starting with a Splendid Grand piano ([868e784](https://github.com/cyril-flieller/music-generator/commit/868e78461b35eac3e0bf957236c9981bea6cafd3))
+* rework the reverb impulses with pre-delay, early reflections and a damped tail ([b3aef97](https://github.com/cyril-flieller/music-generator/commit/b3aef9730270db4ec8adc26f3afd687eff4aa793))
+* sampled acoustic, rock, vintage, lofi and brush drum kits ([f2c4a77](https://github.com/cyril-flieller/music-generator/commit/f2c4a772f8ea05b284cd9136d79b49cb5e82041b))
+* sampled basses, folk instruments, mallets and electric pianos ([ca0319e](https://github.com/cyril-flieller/music-generator/commit/ca0319e9c9a0292c40468b2faef6f96b81b6007e))
+* sampled strings, winds, horn, harp and harpsichord ([15892e0](https://github.com/cyril-flieller/music-generator/commit/15892e07f92772f294e106e71046c2b7fb3dcc80))
+
+
+### Bug Fixes
+
+* **e2e:** pan the roll with touch events, the CI headless shell does not scroll on a synthesized gesture ([772cc4f](https://github.com/cyril-flieller/music-generator/commit/772cc4f4341dc8c19d22cdc0a809f62cb07a10b1))
+* keep every drone preset on its key or chord tones, with a new Pipe drone preset ([59af378](https://github.com/cyril-flieller/music-generator/commit/59af378c9ef36a52295dee7bbf4f2e918f861ce4))
+
 ## [0.10.0](https://github.com/cyril-flieller/music-generator/compare/v0.9.0...v0.10.0) (2026-12-21)
 
 
